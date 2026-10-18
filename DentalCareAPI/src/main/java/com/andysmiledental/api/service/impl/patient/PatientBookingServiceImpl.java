@@ -491,7 +491,6 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                         .doctorAvatarUrl(ds.getDoctor().getAvatarUrl())
                         .workDate(ds.getWorkDate())
                         .startTime(ds.getStartTime())
-                        .endTime(ds.getEndTime())
                         .remainingSlots(ds.getMaxSlots() - ds.getCurrentSlots())
                         .roomName(ds.getRoom() != null ? ds.getRoom().getRoomName() : null)
                         .serviceName(ds.getService().getServiceName())

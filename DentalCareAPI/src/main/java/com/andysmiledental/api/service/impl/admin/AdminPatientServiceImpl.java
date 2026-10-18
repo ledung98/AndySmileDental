@@ -260,7 +260,7 @@ public class AdminPatientServiceImpl implements IAdminPatientService {
         }
         if (booking.getDoctorSchedule() != null) {
             DoctorSchedule ds = booking.getDoctorSchedule();
-            b.workDate(ds.getWorkDate()).startTime(ds.getStartTime()).endTime(ds.getEndTime());
+            b.workDate(ds.getWorkDate()).startTime(ds.getStartTime());
             if (ds.getDoctor() != null) b.doctorName(ds.getDoctor().getFullName());
             if (ds.getService() != null) b.serviceName(ds.getService().getServiceName());
         }
