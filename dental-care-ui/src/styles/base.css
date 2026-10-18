@@ -1,0 +1,46 @@
+/* Global base styles — html/body reset và dark mode */
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Override surface tokens sang nền tối khi bật dark mode */
+  --color-surface: #0f172a;
+  --color-surface-raised: #1e293b;
+  --color-surface-subtle: #1e293b;
+
+  /* Override neutral scale — bg-neutral-50/100/200/300 và text-neutral-* tự đổi toàn app */
+  --color-neutral-50:  #1e293b;
+  --color-neutral-100: #334155;
+  --color-neutral-200: #475569;
+  --color-neutral-300: #64748b;
+  --color-neutral-400: #94a3b8;
+  --color-neutral-500: #94a3b8;
+  --color-neutral-600: #cbd5e1;
+  --color-neutral-700: #e2e8f0;
+  --color-neutral-800: #f1f5f9;
+  --color-neutral-900: #f8fafc;
+}
+
+/* Màu text mặc định toàn app theo dark mode — tránh chữ tối mất vào nền */
+:root {
+  color: var(--color-neutral-800);
+}
+
+.dark {
+  color: var(--color-neutral-100);
+
+  /* bg-white là Tailwind built-in, không phải token, override tập trung ở đây */
+  & .bg-white, &.bg-white {
+    background-color: var(--color-surface-raised);
+  }
+}
+
+@variant dark (&:where(.dark, .dark *));

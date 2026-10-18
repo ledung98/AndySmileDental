@@ -1,0 +1,58 @@
+import axios from 'axios'
+import { toast } from 'sonner'
+import useAuthStore from '../store/authStore'
+
+// Instance Axios dùng chung toàn app, base URL trỏ về BE Spring Boot
+const axiosInstance = axios.create({
+  baseURL: '/api',
+  withCredentials: true, // gửi httpOnly cookie JWT theo mỗi request
+  headers: {
+    'Content-Type': 'application/json',
+  },
+})
+
+// Cờ tránh redirect/toast nhiều lần khi nhiều request cùng rớt lỗi gần nhau
+let sessionExpiredHandled = false
+let serviceUnavailableHandled = false
+
+// Interceptor response:
+// - 401/403: phiên đăng nhập hết hạn → xoá auth, redirect về /login
+// - 502/503: server không phản hồi hoặc đang bảo trì → redirect về /service-unavailable
+// - Network Error (error.response === undefined): mất kết nối hoàn toàn → redirect về /service-unavailable
+// Các lỗi còn lại (400, 404, 409, 500...) để từng trang tự xử lý bằng toast.error()
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status
+
+    // Phiên đăng nhập hết hạn hoặc không đủ quyền
+    if (status === 401 || status === 403) {
+      useAuthStore.getState().clearAuth()
+      if (!sessionExpiredHandled) {
+        sessionExpiredHandled = true
+        toast.warning('Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại')
+        setTimeout(() => {
+          sessionExpiredHandled = false
+        }, 3000)
+      }
+      window.location.href = '/login'
+      return Promise.reject(error)
+    }
+
+    // Server không khả dụng hoặc mất kết nối hoàn toàn
+    const isServerDown = status === 502 || status === 503
+    const isNetworkError = !error.response && error.request
+    if ((isServerDown || isNetworkError) && !serviceUnavailableHandled) {
+      serviceUnavailableHandled = true
+      setTimeout(() => {
+        serviceUnavailableHandled = false
+      }, 5000)
+      window.location.href = '/service-unavailable'
+      return Promise.reject(error)
+    }
+
+    return Promise.reject(error)
+  }
+)
+
+export default axiosInstance

@@ -1,0 +1,25 @@
+# ── Backend ──────────────────────────────────────────────────
+DentalCareAPI/target/
+DentalCareAPI/.mvn/
+DentalCareAPI/*.iml
+
+# Credentials that -- KHONG commit
+DentalCareAPI/src/main/resources/application-dev.properties
+
+# ── Frontend ──────────────────────────────────────────────────
+dental-care-ui/node_modules/
+dental-care-ui/dist/
+dental-care-ui/.env
+dental-care-ui/.env.local
+
+# ── Tài liệu nội bộ ──────────────────────────────────────────
+doc/
+_deprecated/
+
+# ── IDE / OS ──────────────────────────────────────────────────
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+DentalCareAPI/.m2/

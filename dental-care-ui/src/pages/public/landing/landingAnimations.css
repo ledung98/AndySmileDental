@@ -1,0 +1,302 @@
+/*
+ * landingAnimations.css
+ * Keyframes và utility class RIÊNG cho trang Landing Page.
+ * Các trang khác (DoctorListPage, DoctorPublicProfilePage...) KHÔNG import file này.
+ * File animations.css chung ở src/ vẫn giữ nguyên cho toàn app.
+ *
+ * Thêm hiệu ứng mới cho landing vào đây — không đụng animations.css chung.
+ */
+
+/* ── Hero: slogan fade in/out ── */
+@keyframes heroFadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes heroFadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(-8px); }
+}
+
+/* ── Hero: blob nền floating ── */
+@keyframes blobFloat1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%       { transform: translate(18px, -22px) scale(1.04); }
+  66%       { transform: translate(-12px, 14px) scale(0.97); }
+}
+
+@keyframes blobFloat2 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40%       { transform: translate(-20px, 16px) scale(1.05); }
+  70%       { transform: translate(14px, -10px) scale(0.96); }
+}
+
+/* ── TabSlider: progress bar tự động ── */
+@keyframes progressBar {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+/* ── TabSlider: content slide in ── */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(28px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ── Reveal: scroll-triggered fade up (dùng trong Reveal component) ── */
+/* Class .landing-reveal-visible và .landing-reveal-hidden được toggle qua JS */
+.landing-reveal {
+  transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+}
+.landing-reveal-hidden {
+  opacity: 0;
+  transform: translateY(2rem);
+}
+.landing-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/*
+ * ── VÙNG MỞ RỘNG ──
+ * Thêm các hiệu ứng landing mới vào phía dưới đây.
+ * Ví dụ: parallax, counter, typewriter, particle, shimmer...
+ */
+
+/* ── WhyUs Slideshow: chữ tracking-in (slide vào) ── */
+@keyframes trackingInContract {
+  0%   { letter-spacing: 1em; opacity: 0; }
+  40%  { opacity: 0.6; }
+  100% { letter-spacing: normal; opacity: 1; }
+}
+
+/* ── WhyUs Slideshow: chữ tracking-in từ trên xuống ── */
+@keyframes trackingInContractBckTop {
+  0%   { letter-spacing: 1em; transform: translateZ(400px) translateY(-300px); opacity: 0; }
+  40%  { opacity: 0.6; }
+  100% { transform: translateZ(0) translateY(0); opacity: 1; }
+}
+
+/* ── WhyUs Slideshow: chữ tracking-out lên trên (slide ra) ── */
+@keyframes trackingOutContractBckTop {
+  0%   { transform: translateZ(0) translateY(0); opacity: 1; }
+  60%  { opacity: 1; }
+  100% { letter-spacing: -0.5em; transform: translateZ(-500px) translateY(-300px); opacity: 0; }
+}
+
+/* ── WhyUs Slideshow: hình slide vào từ trái ── */
+@keyframes slideInLeft {
+  0%   { transform: translateX(-1000px); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+/* ── WhyUs Slideshow: hình slide ra sang phải ── */
+@keyframes slideOutRight {
+  0%   { transform: translateX(0); opacity: 1; }
+  100% { transform: translateX(1000px); opacity: 0; }
+}
+
+.whyus-img-in {
+  animation: slideInLeft 0.7s cubic-bezier(0.25, 0.46, 0.45, 0.94) both;
+}
+.whyus-img-out {
+  animation: slideOutRight 0.5s cubic-bezier(0.55, 0.085, 0.68, 0.53) both;
+}
+
+.whyus-text-in {
+  animation: trackingInContractBckTop 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  perspective: 700px;
+}
+.whyus-text-simple-in {
+  animation: trackingInContract 0.8s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+.whyus-text-out {
+  animation: trackingOutContractBckTop 0.6s cubic-bezier(0.55, 0.085, 0.68, 0.53) both;
+  perspective: 700px;
+}
+
+/* ── WhyUs: chữ intro nổi ra từ xa (tracking-in-expand-fwd) — dùng cho tiêu đề lớn ── */
+@keyframes trackingInExpandFwd {
+  0%   { letter-spacing: -0.5em; transform: translateZ(-700px); opacity: 0; }
+  40%  { opacity: 0.6; }
+  100% { transform: translateZ(0); opacity: 1; }
+}
+
+/* ── WhyUs: chữ thu lại ra xa để ẩn ── */
+@keyframes trackingOutContractFwd {
+  0%   { transform: translateZ(0); opacity: 1; }
+  60%  { opacity: 0.6; }
+  100% { letter-spacing: -0.5em; transform: translateZ(-700px); opacity: 0; }
+}
+
+/* ── WhyUs: hình nền fade in + nhẹ zoom out ── */
+@keyframes whyusBgFadeIn {
+  0%   { opacity: 0; transform: scale(1.06); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ── WhyUs: hình nền fade out ── */
+@keyframes whyusBgFadeOut {
+  0%   { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.03); }
+}
+
+/* Utility classes — duration dài để người dùng đọc kịp */
+.whyus-intro-in {
+  animation: trackingInExpandFwd 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  perspective: 800px;
+}
+.whyus-intro-out {
+  animation: trackingOutContractFwd 1.1s cubic-bezier(0.55, 0.085, 0.68, 0.53) both;
+  perspective: 800px;
+}
+.whyus-slide-text-in {
+  animation: trackingInExpandFwd 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  perspective: 800px;
+}
+.whyus-slide-text-out {
+  animation: trackingOutContractFwd 1s cubic-bezier(0.55, 0.085, 0.68, 0.53) both;
+  perspective: 800px;
+}
+.whyus-bg-in {
+  animation: whyusBgFadeIn 1.4s ease both;
+}
+.whyus-bg-out {
+  animation: whyusBgFadeOut 1s ease both;
+}
+
+/* ── WhyUs: focus-in-expand — blur + letter-spacing mở rộng ── */
+@keyframes focusInExpand {
+  0%   { letter-spacing: -0.5em; filter: blur(12px); opacity: 0; }
+  100% { filter: blur(0); opacity: 1; }
+}
+
+/* ── WhyUs: focus-in-expand-fwd — blur + zoom từ xa lại ── */
+@keyframes focusInExpandFwd {
+  0%   { letter-spacing: -0.5em; transform: translateZ(-800px); filter: blur(12px); opacity: 0; }
+  100% { transform: translateZ(0); filter: blur(0); opacity: 1; }
+}
+
+/* ── WhyUs: focus-in-contract — blur + letter-spacing thu lại ── */
+@keyframes focusInContract {
+  0%   { letter-spacing: 1em; filter: blur(12px); opacity: 0; }
+  100% { filter: blur(0); opacity: 1; }
+}
+
+/* ── WhyUs: focus-in-contract-bck — blur + zoom từ gần ra ── */
+@keyframes focusInContractBck {
+  0%   { letter-spacing: 1em; transform: translateZ(300px); filter: blur(12px); opacity: 0; }
+  100% { transform: translateZ(12px); filter: blur(0); opacity: 1; }
+}
+
+/* ── HERO REFACTOR — thêm vào phía dưới, không đụng phần cũ ── */
+
+/* ── Hero: slogan cao cấp — opacity + blur + translateY + scale ── */
+@keyframes heroSlideIn {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes heroSlideOut {
+  from {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translateY(-14px) scale(0.98);
+  }
+}
+
+/* ── Hero: CTA pulse-glow delay — override btn-pulse-glow để delay 2.5s ── */
+.hero-cta-primary {
+  animation-delay: 2.5s;
+}
+
+/* ── Hero: scroll indicator bounce nhẹ ── */
+@keyframes heroScrollBounce {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50%       { transform: translateY(6px); opacity: 1; }
+}
+
+.hero-scroll-arrow {
+  animation: heroScrollBounce 1.8s ease-in-out infinite;
+}
+.hero-scroll-arrow:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.hero-scroll-arrow:nth-child(3) {
+  animation-delay: 0.36s;
+}
+
+/* ── Hero: blob lớn hơn, chậm hơn, opacity thấp hơn — ghi đè blobFloat ── */
+@keyframes blobFloat1Slow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33%       { transform: translate(22px, -28px) scale(1.04); }
+  66%       { transform: translate(-15px, 18px) scale(0.97); }
+}
+
+@keyframes blobFloat2Slow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  40%       { transform: translate(-24px, 20px) scale(1.05); }
+  70%       { transform: translate(16px, -14px) scale(0.96); }
+}
+
+/* ── WhyUs: fade out chung cho slide text ── */
+@keyframes whyusTextFadeOut {
+  0%   { opacity: 1; filter: blur(0); }
+  100% { opacity: 0; filter: blur(8px); }
+}
+
+/* Utility classes — slide text dùng xen kẽ 4 kiểu in, 1 kiểu out */
+.whyus-focus-expand {
+  animation: focusInExpand 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+.whyus-focus-expand-fwd {
+  animation: focusInExpandFwd 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  perspective: 800px;
+}
+.whyus-focus-contract {
+  animation: focusInContract 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+}
+.whyus-focus-contract-bck {
+  animation: focusInContractBck 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) both;
+  perspective: 800px;
+}
+.whyus-text-fade-out {
+  animation: whyusTextFadeOut 0.9s ease both;
+}
+
+/* ── Hero 3.3: Floating Badge bob animation ── */
+/* Hai badge dùng timing lệch nhau để không đồng bộ, trông tự nhiên hơn */
+@keyframes badgeFloat1 {
+  0%, 100% { transform: translateY(0px); }
+  45%       { transform: translateY(-7px); }
+  70%       { transform: translateY(-4px); }
+}
+
+@keyframes badgeFloat2 {
+  0%, 100% { transform: translateY(0px); }
+  35%       { transform: translateY(-9px); }
+  65%       { transform: translateY(-3px); }
+}
+
+/* ── CTA Shine: lướt sáng qua nút khi hover ── */
+@keyframes shine {
+  from { transform: translateX(-100%) skewX(-12deg); }
+  to   { transform: translateX(250%) skewX(-12deg); }
+}
+
+.animate-shine {
+  animation: shine 0.6s ease forwards;
+}

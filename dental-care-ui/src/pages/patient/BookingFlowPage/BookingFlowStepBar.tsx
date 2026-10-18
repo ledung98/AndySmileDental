@@ -1,0 +1,97 @@
+import { Check } from "lucide-react";
+
+// Thanh tiến độ 4 bước đặt lịch
+// current: bước đang active (0-3)
+// Cải tiến: connector flex-1 tự co giãn (không vỡ mobile), ring animation cho active,
+// label chỉ hiện đủ trên desktop — mobile chỉ hiện label bước đang active
+interface StepBarProps {
+  current: number;
+}
+
+export default function BookingFlowStepBar({ current }: StepBarProps) {
+  const steps = ["Dịch vụ", "Bác sĩ", "Khung giờ", "Xác nhận"];
+
+  return (
+    <div className="flex items-center w-full">
+      {steps.map((label, i) => {
+        const done = i < current;
+        const active = i === current;
+
+        return (
+          <div key={i} className="flex items-center flex-1 last:flex-none">
+            {/* Vòng tròn bước */}
+            <div className="flex flex-col items-center shrink-0">
+              <div
+                className={[
+                  "w-9 h-9 rounded-full flex items-center justify-center text-sm font-medium border-2 transition-all duration-300",
+                  done
+                    ? "bg-dental-600 border-dental-600 text-white"
+                    : active
+                    ? "border-dental-500 text-dental-600 bg-white ring-4 ring-dental-100"
+                    : "border-neutral-300 text-neutral-500 bg-white",
+                ].join(" ")}
+              >
+                {done ? <Check size={15} strokeWidth={2.5} /> : i + 1}
+              </div>
+
+              {/* Label: desktop hiện tất cả, mobile chỉ hiện bước active */}
+              <span
+                className={[
+                  "text-xs mt-1.5 font-medium whitespace-nowrap transition-colors duration-200",
+                  active
+                    ? "text-dental-600 block"
+                    : done
+                    ? "text-dental-400 hidden sm:block"
+                    : "text-neutral-400 hidden sm:block",
+                ].join(" ")}
+              >
+                {label}
+              </span>
+
+              {/* Mobile: chỉ hiện "Đang chọn" dưới bước active */}
+              {active && (
+                <span className="text-[10px] text-dental-400 font-medium mt-0.5 sm:hidden">
+                  Đang chọn
+                </span>
+              )}
+            </div>
+
+            {/* Connector line: flex-1 tự co giãn, không hardcode w-14 */}
+            {i < steps.length - 1 && (
+              <div className="flex-1 h-0.5 mx-2 mb-6 relative bg-neutral-200 overflow-hidden rounded-full">
+                <div
+                  className="absolute inset-y-0 left-0 bg-dental-500 transition-all duration-500 rounded-full"
+                  style={{ width: done ? "100%" : "0%" }}
+                />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Skeleton card dùng ở bước 1, 2, 3 khi đang tải danh sách dịch vụ/bác sĩ/slot
+export function BookingFlowCardSkeleton({ count = 3 }: { count?: number }) {
+  return (
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      {Array.from({ length: count }).map((_, i) => (
+        <div key={i} className="card animate-pulse space-y-3 p-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-neutral-100 shrink-0" />
+            <div className="flex-1 space-y-2">
+              <div className="h-3.5 bg-neutral-100 rounded w-3/4" />
+              <div className="h-3 bg-neutral-100 rounded w-1/2" />
+            </div>
+          </div>
+          <div className="h-px bg-neutral-100" />
+          <div className="flex justify-between">
+            <div className="h-3 bg-neutral-100 rounded w-1/4" />
+            <div className="h-3 bg-neutral-100 rounded w-1/5" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}

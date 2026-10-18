@@ -1,0 +1,117 @@
+/* Keyframe animations dùng chung trong toàn bộ app (app layout và landing page) */
+
+/* Hero blob float */
+@keyframes blobFloat1 {
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  33%       { transform: translate(18px, -22px) scale(1.04); }
+  66%       { transform: translate(-12px, 14px) scale(0.97); }
+}
+
+@keyframes blobFloat2 {
+  0%, 100% { transform: translate(0px, 0px) scale(1); }
+  40%       { transform: translate(-20px, 18px) scale(1.05); }
+  70%       { transform: translate(14px, -10px) scale(0.96); }
+}
+
+/* Hero headline fade */
+@keyframes heroFadeIn {
+  0%   { opacity: 0; transform: translateY(12px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes heroFadeOut {
+  0%   { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-12px); }
+}
+
+/* Offer card pulse */
+@keyframes offerPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 87, 184, 0); border-color: transparent; }
+  40%       { box-shadow: 0 0 0 3px rgba(0, 87, 184, 0.16); border-color: var(--color-dental-300); }
+  60%       { box-shadow: 0 0 0 3px rgba(0, 87, 184, 0.08); border-color: var(--color-dental-200); }
+}
+
+/* Section background hue shift */
+@keyframes sectionBgHue {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Card background hue shift */
+@keyframes cardBgHue {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Button blue gradient shift */
+@keyframes blueGradientShift {
+  0%   { background-position: 0% 50%; }
+  50%  { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes blueBlur {
+  to { filter: blur(6px); transform: scale(1.04); }
+}
+
+/* Button spin border angle */
+@property --btn-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes btnSpinAngle {
+  to { --btn-angle: 360deg; }
+}
+
+/* Button pulse glow */
+@keyframes btnPulseIdle {
+  0%   { box-shadow: 0 0 0 0 rgba(0, 87, 184, 0.35); }
+  70%  { box-shadow: 0 0 0 10px rgba(0, 87, 184, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 87, 184, 0); }
+}
+
+/* Page transition — route change fade (dùng trong PageTransition.tsx) */
+@keyframes pageIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-pageIn {
+  animation: pageIn 0.2s ease-out both;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.2s ease-out both;
+}
+
+/* Accessibility — tắt animation khi người dùng bật prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .btn-pulse-glow,
+  .btn-rainbow-glow,
+  .btn-rainbow-glow::before,
+  .btn-rainbow-glow::after,
+  .btn-spin-glow:hover::after,
+  .card-hue-hover:hover,
+  .card-hue-hover-slow:hover,
+  .why-us-bg-hue {
+    animation: none;
+  }
+
+  .btn,
+  .nav-item,
+  .nav-draw,
+  .card,
+  .card-hue-hover,
+  .card-hue-hover-slow {
+    transition: none;
+  }
+}

@@ -1,0 +1,52 @@
+/* Form system — .form-input và .form-label dùng trong toàn bộ app */
+
+.form-input {
+  @apply w-full px-3.5 py-2.5 text-[14px] rounded-xl text-neutral-800 outline-hidden
+    dark:bg-neutral-800 dark:text-neutral-200;
+
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-neutral-200);
+
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.form-input:hover {
+  border-color: var(--color-neutral-300);
+}
+
+.form-input:focus {
+  border-color: var(--color-dental-500);
+  box-shadow: 0 0 0 3px rgba(91, 155, 248, 0.16);
+  outline: none;
+}
+
+.form-input::placeholder {
+  color: var(--color-neutral-400);
+}
+
+.form-input:is(.dark *) {
+  border-color: var(--color-neutral-700);
+  color-scheme: dark;
+}
+
+.form-input:is(.dark *):hover {
+  border-color: var(--color-neutral-600);
+}
+
+.form-input:is(.dark *):focus {
+  border-color: var(--color-dental-400);
+  box-shadow: 0 0 0 3px rgba(126, 173, 248, 0.18);
+}
+
+.form-label {
+  @apply block text-[13px] font-medium mb-1.5;
+
+  color: var(--color-neutral-600);
+}
+
+.form-label:is(.dark *) {
+  color: var(--color-neutral-300);
+}

@@ -1,0 +1,45 @@
+/* Table system — .data-table dùng cho toàn bộ trang danh sách trong app */
+
+.data-table {
+  @apply w-full text-[14px] border-collapse;
+}
+
+.data-table th {
+  @apply px-5 py-3 text-left text-[12px] font-bold uppercase tracking-wider border-b;
+
+  color: var(--color-neutral-500);
+  background: var(--color-surface-subtle);
+  border-color: var(--color-neutral-200);
+}
+
+.data-table th:is(.dark *) {
+  background: rgba(30, 41, 59, 0.45);
+  color: var(--color-neutral-400);
+  border-color: var(--color-neutral-700);
+}
+
+.data-table td {
+  @apply px-5 py-3.5 border-b;
+
+  color: var(--color-neutral-600);
+  border-color: var(--color-neutral-100);
+}
+
+.data-table td:is(.dark *) {
+  color: var(--color-neutral-300);
+  border-color: rgba(30, 41, 59, 0.7);
+}
+
+.data-table tbody tr {
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.data-table tbody tr:hover {
+  background: var(--color-dental-50);
+}
+
+.data-table tbody tr:hover:is(.dark *) {
+  background: rgba(74, 144, 245, 0.08);
+}

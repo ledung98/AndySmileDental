@@ -1,0 +1,210 @@
+/* Design tokens — toàn bộ @theme (màu sắc, shadow, font) cho hệ thống AndySmileDental */
+
+@theme {
+
+  /* =========================================================
+     BRAND BLUE — Fresh Dental Blue
+     Main brand direction:
+     bright, clean, modern healthcare
+  ========================================================= */
+
+  --color-dental-50:  #F0F7FF;
+
+  --color-dental-100: #E0EFFE;
+
+  --color-dental-200: #BAE0FD;
+
+  --color-dental-300: #7CC8F9;
+
+  --color-dental-400: #36BFFA;
+
+  --color-dental-500: #0C9EE9;
+
+  --color-dental-600: #0284C7;
+
+  --color-dental-700: #0369A1;
+
+  --color-dental-800: #075985;
+
+  --color-dental-900: #0C4A6E;
+
+  --color-dental-950: #082F49;
+
+
+  /* =========================================================
+     NEUTRAL — Cool Blue Gray
+     Không dùng warm gray / beige
+  ========================================================= */
+
+  --color-neutral-50: #F8FAFC;
+
+  --color-neutral-100: #F1F5F9;
+
+  --color-neutral-200: #E2E8F0;
+
+  --color-neutral-300: #CBD5E1;
+
+  --color-neutral-400: #94A3B8;
+
+  --color-neutral-500: #64748B;
+
+  --color-neutral-600: #475569;
+
+  --color-neutral-700: #334155;
+
+  --color-neutral-800: #1E293B;
+
+  --color-neutral-900: #0F172A;
+
+  --color-neutral-950: #020617;
+
+
+  /* =========================================================
+     SURFACES — Clean / Fresh / Cool
+  ========================================================= */
+
+  /* Main page background */
+  --color-surface: #F8FAFC;
+
+  /* Cards / Modals */
+  --color-surface-raised: #FFFFFF;
+
+  /* Secondary section background — Sidebar / Filter Bar / Table Header */
+  --color-surface-subtle: #F1F5F9;
+
+
+  /* =========================================================
+     SUCCESS — Fresh Healthcare Green
+  ========================================================= */
+
+  --color-green-50: #ECFDF5;
+
+  --color-green-100: #D1FAE5;
+
+  --color-green-200: #A7F3D0;
+
+  --color-green-400: #4CD68A;
+
+  --color-green-500: #22C77A;
+
+  --color-green-600: #16A867;
+
+  --color-green-700: #0F8752;
+
+  --color-green-800: #0B6B42;
+
+
+  /* =========================================================
+     WARNING — Soft Amber
+     Chỉ dùng cho warning / pending / attention
+  ========================================================= */
+
+  --color-yellow-50: #FFFBEB;
+
+  --color-yellow-100: #FEF3C7;
+
+  --color-yellow-200: #FDE68A;
+
+  --color-yellow-500: #F59E0B;
+
+  --color-yellow-600: #D97706;
+
+  --color-yellow-700: #B45309;
+
+  --color-yellow-800: #92400E;
+
+
+  /* =========================================================
+     DANGER
+  ========================================================= */
+
+  --color-red-50: #FEF2F2;
+
+  --color-red-100: #FEE2E2;
+
+  --color-red-200: #FECACA;
+
+  --color-red-400: #FB7770;
+
+  --color-red-500: #EF5B52;
+
+  --color-red-600: #DC3F35;
+
+  --color-red-700: #B8322A;
+
+  --color-red-800: #922923;
+
+  --color-red-900: #76211D;
+
+
+  /* =========================================================
+     ACCENT — Fresh Sky / Cyan
+     Thay thế Accent Orange cũ
+     Dùng cho info, decoration, secondary highlight
+  ========================================================= */
+
+  --color-accent-50:  #F0FDFA;
+
+  --color-accent-100: #CCFBF1;
+
+  --color-accent-200: #99F6E4;
+
+  --color-accent-400: #2DD4BF;
+
+  --color-accent-500: #14B8A6;
+
+  --color-accent-600: #0D9488;
+
+  --color-accent-700: #0F766E;
+
+
+  /* =========================================================
+     GOLD — Rating / Promotion only
+     Không dùng làm page background
+  ========================================================= */
+
+  --color-gold-400: #FBBF24;
+
+  --color-gold-500: #F59E0B;
+
+  --color-gold-600: #D97706;
+
+
+  /* =========================================================
+     SHADOWS — Cool Blue Tinted
+  ========================================================= */
+
+  --shadow-card:
+    0px 1px 2px 0px rgba(15, 23, 42, 0.04),
+    0px 4px 12px -2px rgba(15, 23, 42, 0.03);
+
+  --shadow-raised:
+    0px 4px 6px -1px rgba(15, 23, 42, 0.05),
+    0px 10px 24px -4px rgba(15, 23, 42, 0.08);
+
+  --shadow-overlay:
+    0 16px 32px -8px rgba(30, 41, 59, 0.14),
+    0 4px 8px rgba(30, 41, 59, 0.06);
+
+  /* Primary blue glow */
+  --shadow-dental:
+    0 6px 20px -4px rgba(2, 132, 199, 0.30);
+
+  /* Sky accent glow */
+  --shadow-accent:
+    0 6px 20px -4px rgba(56, 189, 248, 0.24);
+
+
+  /* =========================================================
+     FONT
+  ========================================================= */
+
+  --font-sans:
+    "Inter",
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+}

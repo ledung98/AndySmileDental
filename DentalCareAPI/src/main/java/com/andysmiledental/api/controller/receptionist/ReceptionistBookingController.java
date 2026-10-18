@@ -1,0 +1,109 @@
+package com.andysmiledental.api.controller.receptionist;
+
+import com.andysmiledental.api.dto.request.receptionist.EmergencyRescheduleRequest;
+import com.andysmiledental.api.dto.response.ApiResponse;
+import com.andysmiledental.api.dto.response.PageResponse;
+import com.andysmiledental.api.dto.response.booking.AvailableSlotResponse;
+import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
+import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
+import com.andysmiledental.api.security.CustomUserDetails;
+import com.andysmiledental.api.service.interfaces.receptionist.IReceptionistBookingService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/receptionist/bookings")
+@RequiredArgsConstructor
+public class ReceptionistBookingController {
+
+    private final IReceptionistBookingService receptionistBookingService;
+
+    /**
+     * Lấy danh sách booking theo ngày cho màn hình check-in của lễ tân.
+     * Mặc định hôm nay nếu không truyền date.
+     * Hỗ trợ lọc theo keyword (tên bệnh nhân hoặc booking_code) và status.
+     *
+     * GET /api/receptionist/bookings/today?date=2026-07-09&keyword=Nguyen&status=1&page=0&size=20
+     */
+    @GetMapping("/today")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<PageResponse<BookingTaskResponse>>> getTodayBookings(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        PageResponse<BookingTaskResponse> result = receptionistBookingService.getTodayBookings(
+                date, keyword, status, page, size
+        );
+        return ResponseEntity.ok(
+                ApiResponse.success("Lấy danh sách booking thành công", result)
+        );
+    }
+
+    /**
+     * Lễ tân check-in bệnh nhân: chuyển booking CONFIRMED(1) → IN_PROGRESS(3).
+     * Ghi nhận accountId của lễ tân vào lịch sử trạng thái.
+     *
+     * PATCH /api/receptionist/bookings/{bookingId}/checkin
+     */
+    @PatchMapping("/{bookingId}/checkin")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<BookingDetailResponse>> checkIn(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId
+    ) {
+        String accountId = userDetails.getAccountId();
+        BookingDetailResponse result = receptionistBookingService.checkIn(bookingId, accountId);
+        return ResponseEntity.ok(
+                ApiResponse.success("Check-in bệnh nhân thành công", result)
+        );
+    }
+
+    /**
+     * Lấy danh sách slot còn chỗ cùng ngày cùng bác sĩ — cho modal chọn slot khi dời lịch khẩn cấp.
+     * Chỉ trả slot khác slot hiện tại của booking.
+     *
+     * GET /api/receptionist/bookings/{bookingId}/available-slots-today
+     */
+    @GetMapping("/{bookingId}/available-slots-today")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<List<AvailableSlotResponse>>> getAvailableSlotsToday(
+            @PathVariable String bookingId
+    ) {
+        List<AvailableSlotResponse> result = receptionistBookingService.getAvailableSlotsToday(bookingId);
+        return ResponseEntity.ok(
+                ApiResponse.success("Lấy danh sách slot khả dụng thành công", result)
+        );
+    }
+
+    /**
+     * Lễ tân dời lịch khẩn cấp: chuyển booking sang slot mới cùng ngày cùng bác sĩ.
+     * Booking phải đang CHECKED_IN(2) hoặc IN_PROGRESS(3).
+     *
+     * PATCH /api/receptionist/bookings/{bookingId}/emergency-reschedule
+     */
+    @PatchMapping("/{bookingId}/emergency-reschedule")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<BookingDetailResponse>> emergencyReschedule(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId,
+            @Valid @RequestBody EmergencyRescheduleRequest request
+    ) {
+        String accountId = userDetails.getAccountId();
+        BookingDetailResponse result = receptionistBookingService.emergencyReschedule(bookingId, request, accountId);
+        return ResponseEntity.ok(
+                ApiResponse.success("Dời lịch khẩn cấp thành công", result)
+        );
+    }
+}

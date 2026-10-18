@@ -1,0 +1,63 @@
+// Hàm tiện ích và hằng số liên quan đến booking — dùng chung toàn app (admin, doctor, receptionist)
+import type { BadgeVariant } from "../components/ui/StatusBadge";
+
+// Định dạng ngày từ ISO string hoặc LocalDate string, chấp nhận null/undefined
+export function formatDate(val: string | null | undefined): string {
+  if (!val) return "—";
+  const d = new Date(val);
+  if (isNaN(d.getTime())) return val;
+  return d.toLocaleDateString("vi-VN");
+}
+
+// Định dạng giờ từ LocalTime "HH:mm:ss" — cắt lấy 5 ký tự đầu
+export function formatTime(val: string | null | undefined): string {
+  if (!val) return "";
+  return val.slice(0, 5);
+}
+
+// Map bookingStatus → BadgeVariant để truyền vào StatusBadge shared — không dùng className thủ công
+export function getBookingStatusVariant(status: number): BadgeVariant {
+  switch (status) {
+    case 0: // Chờ xác nhận
+    case 3: // Đang khám
+    case 7: // Chờ thu tiền
+      return "warning";
+    case 1: // Đã xác nhận
+    case 2: // Đã vào phòng chờ
+      return "info";
+    case 4: // Hoàn thành
+      return "success";
+    case 5: // Đã huỷ
+    case 6: // Không đến
+      return "danger";
+    default:
+      return "neutral";
+  }
+}
+
+// Map bookingStatus → nhãn tiếng Việt — dùng khi BE không trả về bookingStatusLabel
+export function getBookingStatusLabel(status: number): string {
+  switch (status) {
+    case 0: return "Chờ xác nhận";
+    case 1: return "Đã xác nhận";
+    case 2: return "Đã vào phòng chờ";
+    case 3: return "Đang khám";
+    case 4: return "Hoàn thành";
+    case 5: return "Đã huỷ";
+    case 6: return "Không đến";
+    case 7: return "Chờ thu tiền";
+    default: return "Không rõ";
+  }
+}
+
+// Map bookingStatus → class badge CSS — dùng khi cần gán className trực tiếp thay vì dùng StatusBadge component
+export const BOOKING_STATUS_BADGE: Record<number, string> = {
+  0: "badge badge-warning",  // Chờ xác nhận
+  1: "badge badge-info",     // Đã xác nhận
+  2: "badge badge-info",     // Đã vào phòng chờ
+  3: "badge badge-warning",  // Đang khám
+  4: "badge badge-success",  // Hoàn thành
+  5: "badge badge-danger",   // Đã huỷ
+  6: "badge badge-danger",   // Không đến
+  7: "badge badge-warning",  // Chờ thu tiền
+};

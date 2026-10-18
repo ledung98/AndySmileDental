@@ -1,0 +1,130 @@
+import api from "./axios";
+import type { ApiResponse, PageResponse } from "../types/common";
+import type { BookingTaskResponse, BookingDetailResponse } from "./doctorBookingApi";
+import type { StaffResponse } from "./staffApi";
+
+// ── Types cho luồng walk-in ──
+
+export interface WalkInPatientSearchResult {
+  patientId: string;
+  patientCode: string;
+  fullName: string;
+  phoneNumber: string | null;
+  gender: number;
+  dateOfBirth: string;
+  allergyNote: string | null;
+  patientProfileId: string;
+  hasAccount: boolean;
+}
+
+export interface WalkInAvailableSlotResponse {
+  doctorScheduleId: string;
+  doctorStaffId: string;
+  doctorName: string;
+  doctorAvatarUrl: string | null;
+  departmentName: string | null;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  remainingSlots: number;
+  roomName: string | null;
+  serviceName: string;
+  serviceId: number;
+  confirmStatus: number;
+}
+
+export interface WalkInPatientRequest {
+  fullName: string;
+  phoneNumber?: string;
+  gender: number;
+  dateOfBirth: string;
+  allergyNote?: string;
+  medicalHistory?: string;
+}
+
+export interface WalkInBookingRequest {
+  patientProfileId: string;
+  doctorScheduleId: string;
+  note?: string;
+}
+
+// Lấy hồ sơ cá nhân lễ tân đang đăng nhập (dùng hiển thị tên trong sidebar)
+export const getMyReceptionistProfile = () =>
+  api.get<ApiResponse<StaffResponse>>("/receptionist/profile");
+
+// Lấy danh sách booking theo ngày cho lễ tân — lọc keyword (tên bệnh nhân/booking_code) và status
+export const getTodayBookings = (params?: {
+  date?: string;
+  keyword?: string;
+  status?: number | "";
+  page?: number;
+  size?: number;
+}) =>
+  api.get<ApiResponse<PageResponse<BookingTaskResponse>>>(
+    "/receptionist/bookings/today",
+    { params },
+  );
+
+// Check-in bệnh nhân: chuyển booking CONFIRMED (1) → IN_PROGRESS (3)
+export const checkIn = (bookingId: string) =>
+  api.patch<ApiResponse<BookingDetailResponse>>(
+    `/receptionist/bookings/${bookingId}/checkin`,
+  );
+
+// ── Walk-in APIs ──
+
+// Tìm bệnh nhân theo tên, SĐT hoặc mã bệnh nhân
+export const searchWalkInPatients = (keyword: string) =>
+  api.get<ApiResponse<WalkInPatientSearchResult[]>>("/receptionist/patients/search", {
+    params: { keyword },
+  });
+
+// Tạo mới bệnh nhân walk-in chưa có trong hệ thống
+export const createWalkInPatient = (data: WalkInPatientRequest) =>
+  api.post<ApiResponse<WalkInPatientSearchResult>>("/receptionist/patients", data);
+
+// Lấy danh sách slot khả dụng trong ngày cho walk-in
+export const getWalkInAvailableSlots = (params: {
+  workDate?: string;
+  serviceId?: number;
+}) =>
+  api.get<ApiResponse<WalkInAvailableSlotResponse[]>>("/receptionist/slots", { params });
+
+// Tạo booking walk-in, set thẳng CHECKED_IN(2)
+export const createWalkInBooking = (data: WalkInBookingRequest) =>
+  api.post<ApiResponse<{ bookingId: string; bookingCode: string; patientName: string; doctorName: string; workDate: string; startTime: string }>>(
+    "/receptionist/bookings",
+    data,
+  );
+
+// ── Emergency reschedule APIs ──
+
+export interface EmergencySlotResponse {
+  doctorScheduleId: string;
+  doctorStaffId: string;
+  doctorName: string;
+  workDate: string;
+  startTime: string;
+  endTime: string;
+  remainingSlots: number;
+  roomName: string | null;
+  serviceName: string | null;
+}
+
+export interface EmergencyRescheduleRequest {
+  newDoctorScheduleId: string;
+  reason: string;
+}
+
+// Lấy danh sách slot còn chỗ cùng ngày cùng bác sĩ cho modal dời lịch khẩn cấp
+export const getAvailableSlotsToday = (bookingId: string) =>
+  api.get<ApiResponse<EmergencySlotResponse[]>>(
+    `/receptionist/bookings/${bookingId}/available-slots-today`
+  );
+
+// Dời lịch khẩn cấp: chuyển booking sang slot mới cùng ngày cùng bác sĩ
+export const emergencyReschedule = (bookingId: string, data: EmergencyRescheduleRequest) =>
+  api.patch<ApiResponse<BookingDetailResponse>>(
+    `/receptionist/bookings/${bookingId}/emergency-reschedule`,
+    data
+  );

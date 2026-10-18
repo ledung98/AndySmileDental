@@ -1,0 +1,103 @@
+/* Button system — .btn và tất cả các variant: primary, secondary, danger, accent, icon, ghost */
+
+.btn {
+  @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[14px] font-medium rounded-xl cursor-pointer border border-transparent whitespace-nowrap active:scale-[0.98];
+
+  letter-spacing: -0.01em;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}
+
+.btn-primary {
+  @apply bg-dental-600 text-white hover:bg-dental-700;
+}
+
+.btn-primary:hover {
+  box-shadow: var(--shadow-dental);
+}
+
+.btn-secondary {
+  @apply text-neutral-700 border border-neutral-200
+    dark:bg-neutral-800 dark:text-neutral-200 dark:border-neutral-700 dark:hover:bg-neutral-700
+    dark:hover:border-neutral-600 dark:hover:text-neutral-100;
+
+  background: var(--color-surface-raised);
+}
+
+.btn-secondary:hover {
+  background: var(--color-dental-50);
+  border-color: var(--color-dental-200);
+  color: var(--color-dental-700);
+}
+
+/* Dark hover override dưới dạng rule riêng để thắng CSS property hover trên */
+.dark .btn-secondary:hover {
+  background: var(--color-neutral-700);
+  border-color: var(--color-neutral-600);
+  color: var(--color-neutral-100);
+}
+
+.btn-danger {
+  @apply text-red-600 border border-red-200 hover:bg-red-50
+    dark:bg-neutral-800 dark:text-red-400 dark:border-red-900 dark:hover:bg-red-950/40;
+
+  background: var(--color-surface-raised);
+}
+
+.btn-accent {
+  @apply bg-accent-600 text-white border-transparent hover:bg-accent-700;
+}
+
+.btn-accent:hover {
+  box-shadow: var(--shadow-accent);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--color-dental-400);
+  outline-offset: 2px;
+}
+
+/* Nút hình vuông dùng cho icon — chuông, hamburger, collapse sidebar */
+
+.btn-icon {
+  @apply flex items-center justify-center h-9 w-9 rounded-xl border border-transparent
+    bg-neutral-50 text-neutral-500
+    hover:-translate-y-0.5 hover:border-dental-400 hover:bg-dental-50 hover:text-dental-600
+    active:scale-95 cursor-pointer
+    dark:bg-neutral-800 dark:text-neutral-400
+    dark:hover:border-dental-500/30 dark:hover:bg-dental-500/10 dark:hover:text-dental-400;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.btn-icon.active {
+  @apply border-dental-200 bg-dental-50 text-dental-600
+    dark:border-dental-500/30 dark:bg-dental-500/10 dark:text-dental-400;
+}
+
+/* Nút ghost — nền subtle, hover sang dental-blue, dùng cho Trang chủ và action phụ trong sidebar */
+
+.btn-ghost {
+  @apply flex items-center rounded-xl text-sm font-medium border
+    bg-neutral-50 text-neutral-500 border-neutral-100
+    hover:bg-dental-50 hover:text-dental-600 hover:border-dental-200
+    active:scale-[0.98] cursor-pointer
+    dark:bg-neutral-800 dark:text-neutral-400 dark:border-neutral-700
+    dark:hover:bg-dental-500/10 dark:hover:text-dental-400 dark:hover:border-dental-500/30;
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
+}

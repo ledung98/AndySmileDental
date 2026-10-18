@@ -1,0 +1,144 @@
+/* Navigation & Footer — public header, nav item, footer classes cho landing page và layout công khai */
+
+.public-header {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.nav-item {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+
+  font-size: 0.875rem;
+  font-weight: 500;
+
+  color: var(--color-neutral-600);
+
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.nav-item:hover {
+  color: var(--color-dental-700);
+  background: var(--color-dental-50);
+}
+
+.nav-item-active {
+  color: var(--color-dental-700);
+  background: var(--color-dental-50);
+  font-weight: 600;
+}
+
+/* Footer */
+
+.footer-container {
+  background: var(--color-dental-900);
+  color: #FFFFFF;
+
+  border-top: 1px solid var(--color-dental-700);
+}
+
+.footer-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+
+  color: #FFFFFF;
+
+  margin-bottom: 0.875rem;
+}
+
+.footer-text {
+  font-size: 0.875rem;
+  line-height: 1.6;
+
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.footer-muted {
+  font-size: 0.75rem;
+
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.footer-legal-text {
+  font-size: 0.75rem;
+
+  color: rgba(255, 255, 255, 0.48);
+}
+
+.footer-icon-accent {
+  color: var(--color-dental-300);
+  flex-shrink: 0;
+}
+
+.footer-social-btn {
+  width: 2.25rem;
+  height: 2.25rem;
+
+  border-radius: 9999px;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  border: 1px solid rgba(255, 255, 255, 0.18);
+
+  color: rgba(255, 255, 255, 0.78);
+
+  background: rgba(255, 255, 255, 0.04);
+
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.footer-social-btn:hover {
+  background: var(--color-dental-600);
+
+  color: #FFFFFF;
+
+  border-color: var(--color-dental-500);
+
+  transform: translateY(-2px);
+}
+
+.footer-nav-link {
+  display: inline-block;
+
+  font-size: 0.875rem;
+
+  color: rgba(255, 255, 255, 0.8);
+
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.footer-nav-link:hover {
+  color: var(--color-dental-200);
+
+  transform: translateX(4px);
+}
+
+.footer-contact-link {
+  color: rgba(255, 255, 255, 0.8);
+
+  transition: color 0.2s ease;
+}
+
+.footer-contact-link:hover {
+  color: var(--color-dental-200);
+}
+
+.footer-divider {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
