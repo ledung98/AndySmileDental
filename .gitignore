@@ -16,6 +16,9 @@ dental-care-ui/.env.local
 doc/
 _deprecated/
 
+# ── DB dump / data files ──────────────────────────────────────
+*.sql
+
 # ── IDE / OS ──────────────────────────────────────────────────
 .idea/
 *.iml
