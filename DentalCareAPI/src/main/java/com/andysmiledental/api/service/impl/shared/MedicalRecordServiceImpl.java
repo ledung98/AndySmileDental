@@ -61,13 +61,20 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
             throw new ConflictException("Booking này đã có phiếu khám, không thể tạo thêm");
         }
 
+        // Lấy serviceType từ dental_service của booking, không tin tưởng FE truyền lên
+        // Nếu FE truyền serviceType thì bỏ qua, luôn dùng giá trị từ schedule
+        DoctorSchedule schedule = booking.getDoctorSchedule();
+        int resolvedServiceType = (schedule != null && schedule.getService() != null)
+                ? schedule.getService().getServiceType()
+                : 3; // fallback CONSULTATION nếu không có schedule (trường hợp hiếm)
+
         // Tạo MedicalRecord
         MedicalRecord record = MedicalRecord.builder()
                 .medicalRecordId(UUID.randomUUID().toString())
                 .booking(booking)
                 .patientProfile(booking.getPatientProfile())
                 .doctor(booking.getDoctorSchedule().getDoctor())
-                .serviceType(request.getServiceType())
+                .serviceType(resolvedServiceType)
                 .initialDiagnosis(request.getInitialDiagnosis())
                 .toothPosition(request.getToothPosition())
                 .reExaminationDate(request.getReExaminationDate())

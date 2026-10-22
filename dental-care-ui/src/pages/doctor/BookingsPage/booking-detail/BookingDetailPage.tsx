@@ -1,4 +1,4 @@
-// Trang chi tiết buổi khám — layout 2 cột: cột trái hồ sơ bệnh nhân (sticky), cột phải thao tác lâm sàng
+// Trang chi tiết buổi khám — patient banner ngang + grid chart (2/3) + sidebar (1/3)
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -19,41 +19,69 @@ import { ServiceOrderSection } from "./ServiceOrderSection";
 import { TreatmentPlanLinkSection } from "./TreatmentPlanLinkSection";
 import PatientHistoryInline from "./PatientHistoryInline";
 import ActivePlanSummary from "./ActivePlanSummary";
+import XRayUploader from "../../../../components/dental/XRayUploader";
+import XRayGallery from "../../../../components/dental/XRayGallery";
+import DentalChartEditor from "../../../../components/dental/DentalChartEditor";
+import type { XRayImageResponse } from "../../../../api/xrayApi";
+
+/* Accordion nhỏ dùng ở sidebar phải */
+function SideAccordion({
+  title,
+  defaultOpen = false,
+  children,
+}: {
+  title: string;
+  defaultOpen?: boolean;
+  children: React.ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <div className="border border-neutral-100 rounded-xl overflow-hidden">
+      <button
+        type="button"
+        className="flex items-center justify-between w-full px-3 py-2.5 bg-neutral-50 hover:bg-neutral-100 transition-colors"
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="text-xs font-medium text-neutral-600 uppercase tracking-wide">{title}</span>
+        <span className="text-neutral-400 text-xs">{open ? "▲" : "▼"}</span>
+      </button>
+      {open && <div className="p-3">{children}</div>}
+    </div>
+  );
+}
 
 export default function BookingDetailPage() {
   const { bookingId } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
 
-  const [booking, setBooking]           = useState<BookingDetailResponse | null>(null);
+  const [booking, setBooking]             = useState<BookingDetailResponse | null>(null);
   const [medicalRecord, setMedicalRecord] = useState<MedicalRecordResponse | null>(null);
-  const [invoice, setInvoice]           = useState<InvoiceResponse | null>(null);
-  const [serviceOrder, setServiceOrder] = useState<ServiceOrderResponse | null>(null);
-  const [services, setServices]         = useState<DentalServiceResponse[]>([]);
-  const [loading, setLoading]           = useState(true);
+  const [invoice, setInvoice]             = useState<InvoiceResponse | null>(null);
+  const [serviceOrder, setServiceOrder]   = useState<ServiceOrderResponse | null>(null);
+  const [services, setServices]           = useState<DentalServiceResponse[]>([]);
+  const [loading, setLoading]             = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
-  const [errorMsg, setErrorMsg]         = useState<string | null>(null);
+  const [errorMsg, setErrorMsg]           = useState<string | null>(null);
+  const [newXRayImages, setNewXRayImages] = useState<XRayImageResponse[]>([]);
 
-  // Tải toàn bộ dữ liệu: thông tin lịch khám, phiếu khám, hóa đơn, danh sách dịch vụ
   const loadAll = useCallback(async () => {
     if (!bookingId) return;
     setLoading(true);
     setErrorMsg(null);
     try {
       const bookingRes = await getBookingDetail(bookingId);
-      setBooking(bookingRes.data.data);
+      const b = bookingRes.data.data;
+      setBooking(b);
 
-      // Các API phụ không chặn nhau — lỗi từng cái không làm gãy trang
-      try { setMedicalRecord((await getMedicalRecordByBooking(bookingId)).data.data); }
-      catch { setMedicalRecord(null); }
-
-      try { setInvoice((await getDoctorInvoice(bookingId)).data.data); }
-      catch { setInvoice(null); }
-
-      try { setServiceOrder((await getServiceOrderByBooking(bookingId)).data.data); }
-      catch { setServiceOrder(null); }
-
-      try { setServices((await getDentalServices({ size: 200, isActive: true })).data.data.content); }
-      catch { setServices([]); }
+      const hasClinical = b.bookingStatus >= 3;
+      if (hasClinical) {
+        try { setMedicalRecord((await getMedicalRecordByBooking(bookingId)).data.data); } catch { setMedicalRecord(null); }
+        try { setInvoice((await getDoctorInvoice(bookingId)).data.data); } catch { setInvoice(null); }
+        try { setServiceOrder((await getServiceOrderByBooking(bookingId)).data.data); } catch { setServiceOrder(null); }
+        try { setServices((await getDentalServices({ size: 200, isActive: true })).data.data.content); } catch { setServices([]); }
+      } else {
+        setMedicalRecord(null); setInvoice(null); setServiceOrder(null); setServices([]);
+      }
     } catch {
       setErrorMsg("Không tải được thông tin lịch khám. Vui lòng thử lại.");
     } finally {
@@ -63,7 +91,6 @@ export default function BookingDetailPage() {
 
   useEffect(() => { loadAll(); }, [loadAll]);
 
-  // Tiếp nhận bệnh nhân: chuyển booking sang trạng thái IN_PROGRESS
   const handleAccept = async () => {
     if (!bookingId) return;
     setActionLoading(true);
@@ -78,7 +105,6 @@ export default function BookingDetailPage() {
     }
   };
 
-  // Hoàn thành không thu tiền — dùng khi buổi khám không phát sinh dịch vụ tính phí
   const handleCompleteWithoutPayment = async () => {
     if (!bookingId) return;
     setActionLoading(true);
@@ -119,17 +145,22 @@ export default function BookingDetailPage() {
   const isDone           = booking.bookingStatus === 4;
   const showClinicalBlocks = isInProgress || isWaitingPayment || isDone;
 
-  const isToday = booking.scheduledDate === new Date().toLocaleDateString("sv-SE");
-  const canAccept = (booking.bookingStatus === 1 || booking.bookingStatus === 2) && isToday;
+  const isToday             = booking.scheduledDate === new Date().toLocaleDateString("sv-SE");
+  const canAccept           = (booking.bookingStatus === 1 || booking.bookingStatus === 2) && isToday;
   const pendingAcceptWrongDay = (booking.bookingStatus === 1 || booking.bookingStatus === 2) && !isToday;
+  const isBracesOrImplant   = medicalRecord && (medicalRecord.serviceType === 1 || medicalRecord.serviceType === 2);
 
-  const isBracesOrImplant = medicalRecord && (medicalRecord.serviceType === 1 || medicalRecord.serviceType === 2);
+  const handleXRayUploaded = (img: XRayImageResponse) =>
+    setNewXRayImages((prev) => [...prev, img]);
+
+  const initials = booking.patientName?.charAt(0).toUpperCase() ?? "?";
 
   return (
-    <div className="max-w-6xl mx-auto p-6 space-y-4">
-      {/* Thanh điều hướng */}
+    <div className="max-w-screen-2xl mx-auto px-6 py-5 space-y-5">
+
+      {/* ── Thanh nav ──────────────────────────────────────── */}
       <div className="flex items-center justify-between">
-        <button className="btn btn-secondary" onClick={() => navigate(-1)}>Quay lại</button>
+        <button className="btn btn-secondary" onClick={() => navigate(-1)}>← Quay lại</button>
         <div className="flex items-center gap-3">
           <span className="text-xs text-neutral-400">#{booking.bookingCode}</span>
           <span className={`badge ${BOOKING_STATUS_BADGE[booking.bookingStatus]}`}>
@@ -142,135 +173,199 @@ export default function BookingDetailPage() {
         <div className="card border border-red-200 text-red-600 text-sm">{errorMsg}</div>
       )}
 
-      {/* Layout 2 cột */}
-      <div className="flex gap-5 items-start">
-
-        {/* Cột trái — sticky, chứa hồ sơ bệnh nhân */}
-        <aside className="w-72 shrink-0 sticky top-6 space-y-4">
-          {/* Thẻ tóm tắt hồ sơ */}
-          <section className="card space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-dental-100 flex items-center justify-center text-dental-700 font-medium text-base shrink-0">
-                {booking.patientName?.charAt(0) ?? "?"}
-              </div>
-              <div className="min-w-0">
-                <div className="text-sm font-medium text-neutral-800 truncate">{booking.patientName}</div>
-                <div className="text-xs text-neutral-400">{booking.patientPhone ?? "Chưa có SĐT"}</div>
-              </div>
+      {/* ── Patient banner ngang ───────────────────────────── */}
+      <div className="card flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4">
+        {/* Avatar + tên */}
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-full bg-dental-100 text-dental-700 font-bold text-base flex items-center justify-center shrink-0">
+            {initials}
+          </div>
+          <div>
+            <div className="text-base font-semibold text-neutral-800 leading-tight">{booking.patientName}</div>
+            <div className="text-xs text-neutral-400 mt-0.5">
+              Mã BN: <span className="text-neutral-600">{booking.patientCode}</span>
             </div>
-            <div className="text-xs text-neutral-500 space-y-0.5">
-              <div>Mã BN: <span className="text-neutral-700">{booking.patientCode}</span></div>
-              <div>
-                Lịch khám: <span className="text-neutral-700">
-                  {booking.scheduledDate} · {booking.startTime}–{booking.endTime}
-                  {booking.roomName ? ` · Phòng ${booking.roomName}` : ""}
-                </span>
-              </div>
-              <div>
-                Dịch vụ: <span className="text-neutral-700">{booking.serviceName}</span>
-                {booking.serviceType != null && (
-                  <span className="ml-1 text-neutral-400">({SERVICE_TYPE_LABEL[booking.serviceType] ?? ""})</span>
-                )}
-              </div>
-            </div>
-          </section>
+          </div>
+        </div>
 
-          {/* Tiền sử bệnh và dị ứng */}
-          {(booking.allergyNote || booking.medicalHistory) && (
-            <section className="card space-y-2">
-              <div className="text-xs font-medium text-neutral-600 uppercase tracking-wide">Tiền sử sức khỏe</div>
-              {booking.allergyNote && (
-                <div className="bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-                  <div className="text-xs font-medium text-red-500 mb-0.5">Dị ứng</div>
-                  <div className="text-xs text-red-700">{booking.allergyNote}</div>
-                </div>
-              )}
-              {booking.medicalHistory && (
-                <div>
-                  <div className="text-xs text-neutral-400 mb-0.5">Bệnh nền</div>
-                  <div className="text-xs text-neutral-700">{booking.medicalHistory}</div>
-                </div>
-              )}
-            </section>
+        {/* Thông tin nhanh hàng ngang */}
+        <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-neutral-500">
+          {booking.patientPhone && (
+            <div>
+              <div className="text-[10px] text-neutral-400 uppercase tracking-wide">SĐT</div>
+              <div className="text-neutral-700 font-medium">{booking.patientPhone}</div>
+            </div>
           )}
-
-          {/* Lịch sử khám accordion */}
-          <section className="card space-y-2">
-            <div className="text-xs font-medium text-neutral-600 uppercase tracking-wide">Lịch sử khám</div>
-            {booking.patientId
-              ? <PatientHistoryInline patientId={booking.patientId} />
-              : <p className="text-xs text-neutral-400">Không có thông tin bệnh nhân.</p>
-            }
-          </section>
-
-          {/* Kế hoạch điều trị đang theo dõi */}
-          {booking.patientProfileId && (
-            <section className="card space-y-2">
-              <div className="text-xs font-medium text-neutral-600 uppercase tracking-wide">Kế hoạch điều trị</div>
-              <ActivePlanSummary profileId={booking.patientProfileId} />
-            </section>
-          )}
-        </aside>
-
-        {/* Cột phải — các section thao tác lâm sàng */}
-        <div className="flex-1 min-w-0 space-y-4">
-          <section className="card space-y-4">
-            <div className="border-b border-neutral-100 pb-3">
-              <div className="text-xs font-medium uppercase tracking-widest text-neutral-400 mb-1">
-                Phòng khám Nha khoa Andy Smile Dental
-              </div>
-              <h2 className="text-base font-medium text-neutral-800">Buổi khám #{booking.bookingCode}</h2>
+          <div>
+            <div className="text-[10px] text-neutral-400 uppercase tracking-wide">Lịch khám</div>
+            <div className="text-neutral-700 font-medium">
+              {booking.scheduledDate} · {booking.startTime}–{booking.endTime}
+              {booking.roomName ? ` · P.${booking.roomName}` : ""}
             </div>
-            {canAccept && (
-              <button className="btn btn-primary" disabled={actionLoading} onClick={handleAccept}>
-                Tiếp nhận bệnh nhân
-              </button>
-            )}
-            {pendingAcceptWrongDay && (
-              <div className="text-sm text-amber-600 bg-amber-50 border border-amber-100 rounded-xl px-3 py-2">
-                Lịch khám không diễn ra hôm nay, chỉ có thể tiếp nhận vào đúng ngày ({booking.scheduledDate}).
-              </div>
-            )}
-            {!canAccept && !pendingAcceptWrongDay && (
+          </div>
+          <div>
+            <div className="text-[10px] text-neutral-400 uppercase tracking-wide">Dịch vụ</div>
+            <div className="text-neutral-700 font-medium">
+              {booking.serviceName}
+              {booking.serviceType != null && (
+                <span className="ml-1 text-neutral-400 font-normal">({SERVICE_TYPE_LABEL[booking.serviceType] ?? ""})</span>
+              )}
+            </div>
+          </div>
+          {booking.allergyNote && (
+            <div>
+              <div className="text-[10px] text-red-400 uppercase tracking-wide">Dị ứng</div>
+              <div className="text-red-600 font-medium">{booking.allergyNote}</div>
+            </div>
+          )}
+        </div>
+
+        {/* Nút tiếp nhận (hiện ngay trên banner khi chưa khám) */}
+        {canAccept && (
+          <button className="btn btn-primary shrink-0" disabled={actionLoading} onClick={handleAccept}>
+            Tiếp nhận
+          </button>
+        )}
+      </div>
+
+      {pendingAcceptWrongDay && (
+        <div className="text-sm text-amber-600 bg-amber-50 border border-amber-100 rounded-xl px-4 py-2.5">
+          Lịch khám không diễn ra hôm nay, chỉ có thể tiếp nhận vào đúng ngày ({booking.scheduledDate}).
+        </div>
+      )}
+
+      {/* ── Grid 2 cột: khu vực lâm sàng (2/3) + sidebar phải (1/3) ── */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
+
+        {/* ── Cột trái — thao tác lâm sàng chính (2/3) ──── */}
+        <div className="xl:col-span-2 space-y-5">
+
+          {/* Trạng thái buổi khám nếu chưa in-progress */}
+          {!canAccept && !pendingAcceptWrongDay && !showClinicalBlocks && (
+            <section className="card">
               <div className="text-sm text-neutral-400">
                 Trạng thái: <span className="text-neutral-700 font-medium">{BOOKING_STATUS_LABEL[booking.bookingStatus]}</span>
               </div>
-            )}
-          </section>
+            </section>
+          )}
 
+          {/* Phiếu khám */}
           {showClinicalBlocks && (
             <MedicalRecordSection
-              bookingId={booking.bookingId} medicalRecord={medicalRecord}
-              isDone={isDone} onChanged={loadAll}
+              bookingId={booking.bookingId}
+              medicalRecord={medicalRecord}
+              isDone={isDone}
+              onChanged={loadAll}
+              bookingServiceType={booking.serviceType}
             />
           )}
 
+          {/* Sơ đồ răng — to, chiếm hết chiều rộng */}
+          {showClinicalBlocks && medicalRecord && !isDone && (
+            <section className="card space-y-4">
+              <div className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Sơ đồ răng</div>
+              <DentalChartEditor medicalRecordId={medicalRecord.medicalRecordId} />
+            </section>
+          )}
+
+          {/* X-quang */}
+          {showClinicalBlocks && medicalRecord && (
+            <section className="card space-y-4">
+              <div className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Phim X-quang</div>
+              {!isDone && (
+                <XRayUploader
+                  medicalRecordId={medicalRecord.medicalRecordId}
+                  onUploaded={handleXRayUploaded}
+                />
+              )}
+              <XRayGallery
+                medicalRecordId={medicalRecord.medicalRecordId}
+                readonly={isDone}
+                newImages={newXRayImages}
+              />
+            </section>
+          )}
+
+          {/* Dịch vụ & thanh toán */}
           {showClinicalBlocks && (
             <ServiceOrderSection
-              bookingId={booking.bookingId} booking={booking}
-              medicalRecord={medicalRecord} serviceOrder={serviceOrder}
-              invoice={invoice} services={services}
-              hasMedicalRecord={!!medicalRecord} isDone={isDone} onChanged={loadAll}
+              bookingId={booking.bookingId}
+              booking={booking}
+              medicalRecord={medicalRecord}
+              serviceOrder={serviceOrder}
+              invoice={invoice}
+              services={services}
+              hasMedicalRecord={!!medicalRecord}
+              isDone={isDone}
+              onChanged={loadAll}
             />
           )}
 
+          {/* Kế hoạch niềng/implant */}
           {showClinicalBlocks && isBracesOrImplant && (
             <TreatmentPlanLinkSection
-              bookingId={booking.bookingId} patientProfileId={booking.patientProfileId}
+              bookingId={booking.bookingId}
+              patientProfileId={booking.patientProfileId}
             />
           )}
 
+          {/* Hoàn thành không thu tiền */}
           {isInProgress && (
             <section className="card space-y-2">
               <p className="text-sm text-neutral-500">
-                Dùng khi buổi khám không cần tính tiền (khám sơ bộ, hẹn tái khám, không phát sinh dịch vụ).
+                Dùng khi buổi khám không phát sinh dịch vụ tính phí (khám sơ bộ, hẹn tái khám...).
               </p>
-              <button className="btn btn-secondary" disabled={actionLoading} onClick={handleCompleteWithoutPayment}>
+              <button
+                className="btn btn-secondary"
+                disabled={actionLoading}
+                onClick={handleCompleteWithoutPayment}
+              >
                 Hoàn thành khám (không thu tiền)
               </button>
             </section>
           )}
         </div>
+
+        {/* ── Sidebar phải (1/3) — hồ sơ & lịch sử ───────── */}
+        <div className="space-y-3 xl:sticky xl:top-6">
+
+          {/* Tiền sử sức khỏe — hiện ngay nếu có, quan trọng với bác sĩ */}
+          {(booking.allergyNote || booking.medicalHistory) && (
+            <div className="card space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-1">
+                Tiền sử sức khỏe
+              </div>
+              {booking.allergyNote && (
+                <div className="bg-red-50 border border-red-100 rounded-xl px-3 py-2">
+                  <div className="text-[10px] font-semibold text-red-400 uppercase tracking-wide mb-0.5">Dị ứng ⚠</div>
+                  <div className="text-xs text-red-700">{booking.allergyNote}</div>
+                </div>
+              )}
+              {booking.medicalHistory && (
+                <div>
+                  <div className="text-[10px] text-neutral-400 uppercase tracking-wide mb-0.5">Bệnh nền</div>
+                  <div className="text-xs text-neutral-700">{booking.medicalHistory}</div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Lịch sử khám — accordion thu gọn */}
+          <SideAccordion title="Lịch sử khám" defaultOpen={false}>
+            {booking.patientId
+              ? <PatientHistoryInline patientId={booking.patientId} />
+              : <p className="text-xs text-neutral-400">Không có thông tin bệnh nhân.</p>
+            }
+          </SideAccordion>
+
+          {/* Kế hoạch điều trị */}
+          {booking.patientProfileId && (
+            <SideAccordion title="Kế hoạch điều trị" defaultOpen={false}>
+              <ActivePlanSummary profileId={booking.patientProfileId} />
+            </SideAccordion>
+          )}
+        </div>
+
       </div>
     </div>
   );

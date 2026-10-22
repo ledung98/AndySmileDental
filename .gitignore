@@ -26,3 +26,8 @@ _deprecated/
 Thumbs.db
 
 DentalCareAPI/.m2/
+
+# ── Auto test ──────────────────────────────────────────────────
+tests/
+**/__pycache__/
+*.pyc

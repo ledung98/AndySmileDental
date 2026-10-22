@@ -212,7 +212,7 @@ export default function MyBookingsPage() {
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
               <input
                 type="text"
-                className="form-input pl-9 text-sm w-full"
+                className="form-input form-input-icon-left text-sm w-full"
                 placeholder="Tìm theo mã lịch, bác sĩ hoặc dịch vụ..."
                 value={search}
                 onChange={e => setSearch(e.target.value)}

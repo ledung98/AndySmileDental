@@ -53,10 +53,8 @@ export interface MedicalRecordResponse {
 }
 
 export interface CreateMedicalRecordRequest {
-  serviceType: number
-  initialDiagnosis?: string
+  // serviceType không cần gửi từ FE, BE tự lấy từ booking.doctorSchedule.service.serviceType
   toothPosition?: string
-  reExaminationDate?: string
 }
 
 export interface UpdateMedicalRecordRequest {
