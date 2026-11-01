@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ToothCondition } from '../../api/dentalChartApi';
+import Tooth3DViewer from './Tooth3DViewer';
 
 const CONDITIONS: { value: ToothCondition; label: string }[] = [
   { value: 'NORMAL',  label: 'Bình thường' },
@@ -29,7 +30,7 @@ export default function ToothDetailPopover({
   const [notes, setNotes] = useState(initialNotes);
   const ref = useRef<HTMLDivElement>(null);
 
-  /* Đóng popover khi click ra ngoài */
+  /* Dong popover khi click ra ngoai */
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
@@ -43,11 +44,16 @@ export default function ToothDetailPopover({
   return (
     <div
       ref={ref}
-      className="absolute z-30 w-64 rounded-xl border border-neutral-200 bg-surface-raised shadow-overlay p-4 space-y-3"
+      className="absolute z-30 w-72 rounded-xl border border-neutral-200 bg-surface-raised shadow-overlay p-4 space-y-3"
     >
       <p className="text-sm font-semibold text-neutral-800">Răng {toothNumber}</p>
 
-      {/* Dropdown tình trạng */}
+      {/* Hien thi mo hinh 3D rang, cho phep xoay bang chuot */}
+      <div className="flex justify-center">
+        <Tooth3DViewer toothNumber={toothNumber} />
+      </div>
+
+      {/* Dropdown tinh trang */}
       <div>
         <label className="text-xs text-neutral-500 mb-1 block">Tình trạng</label>
         <select
@@ -61,7 +67,7 @@ export default function ToothDetailPopover({
         </select>
       </div>
 
-      {/* Ghi chú */}
+      {/* Ghi chu */}
       <div>
         <label className="text-xs text-neutral-500 mb-1 block">Ghi chú</label>
         <textarea
@@ -73,7 +79,7 @@ export default function ToothDetailPopover({
         />
       </div>
 
-      {/* Nút hành động */}
+      {/* Nut hanh dong */}
       <div className="flex gap-2">
         <button
           type="button"

@@ -22,6 +22,9 @@ import DoctorListPage from "./pages/public/DoctorListPage";
 import ServiceUnavailablePage from "./pages/public/ServiceUnavailablePage";
 import NotFoundPage from "./pages/public/NotFoundPage";
 
+// Dev shortcut — chỉ hoạt động khi import.meta.env.DEV = true
+import DevDentalChartPage from "./pages/dev/DevDentalChartPage";
+
 // Admin Pages
 import DashboardPage from "./pages/admin/DashboardPage";
 import ScheduleApprovalPage from "./pages/admin/operations/ScheduleApprovalPage";
@@ -192,6 +195,11 @@ function App() {
 
         {/* Trang bổ sung thông tin sau đăng nhập Google — public, không cần role */}
         <Route path="/complete-profile" element={<CompleteProfilePage />} />
+
+        {/* Dev shortcut — bypass auth, xem dental chart với mock data */}
+        {import.meta.env.DEV && (
+          <Route path="/dev/dental-chart" element={<DevDentalChartPage />} />
+        )}
 
         {/* Fallback 404 — URL không khớp bất kỳ route nào */}
         <Route path="*" element={<NotFoundPage />} />

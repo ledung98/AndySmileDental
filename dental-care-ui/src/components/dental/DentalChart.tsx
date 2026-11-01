@@ -1,6 +1,6 @@
+import { useEffect } from 'react';
 import type { ToothCondition, ToothRecordResponse } from '../../api/dentalChartApi';
-
-type ToothType = 'incisor' | 'canine' | 'premolar' | 'molar';
+import ToothModel3D, { preloadAllTeethGeometries } from './ToothModel3D';
 
 const CONDITION_THEME: Record<
   ToothCondition,
@@ -49,270 +49,6 @@ const UPPER_LEFT  = [21, 22, 23, 24, 25, 26, 27, 28];
 const LOWER_RIGHT = [48, 47, 46, 45, 44, 43, 42, 41];
 const LOWER_LEFT  = [31, 32, 33, 34, 35, 36, 37, 38];
 
-function getToothType(num: number): ToothType {
-  const p = num % 10;
-  if (p >= 6) return 'molar';
-  if (p >= 4) return 'premolar';
-  if (p === 3) return 'canine';
-  return 'incisor';
-}
-
-// Mỗi loại răng trả về: crown (thân), roots (mảng chân), highlight (vệt sáng trên thân)
-function getToothPaths(type: ToothType) {
-  switch (type) {
-    case 'molar':
-      return {
-        // Thân rộng, 4 múi, cổ răng thắt nhẹ
-        crown:
-          'M7 19 C5 13 7 7 13 6 C17 2 22 2 24 4 C26 2 31 2 35 6 C41 7 43 13 41 19 L39 30 C37 34 31 36 24 36 C17 36 11 34 9 30 Z',
-        roots: [
-          // Chân gần (mesial) - nghiêng nhẹ sang trái
-          'M10 30 C8 38 8 48 11 58 C12 63 16 63 18 58 L20 34 Z',
-          // Chân giữa (middle) - thẳng
-          'M21 34 C21 44 22 54 23 62 C24 66 27 65 28 61 L28 34 Z',
-          // Chân xa (distal) - nghiêng nhẹ sang phải
-          'M36 30 C39 38 39 48 36 58 C35 63 31 62 30 57 L28 34 Z',
-        ],
-        highlight: 'M13 10 C16 6 22 6 26 9',
-      };
-
-    case 'premolar':
-      return {
-        // Thân nhỏ hơn molar, 2 múi
-        crown:
-          'M11 18 C9 12 11 6 17 5 C21 2 27 2 31 5 C37 6 39 12 37 18 L35 30 C33 34 15 34 13 30 Z',
-        roots: [
-          // Chân gần
-          'M15 29 C13 38 14 49 17 59 C18 63 22 62 23 57 L24 32 Z',
-          // Chân xa
-          'M33 29 C36 38 35 49 32 59 C31 63 27 62 25 57 L24 32 Z',
-        ],
-        highlight: 'M15 9 C18 5 24 5 28 8',
-      };
-
-    case 'canine':
-      return {
-        // Thân có đỉnh nhọn đặc trưng
-        crown:
-          'M13 19 C10 13 13 7 19 6 L24 2 L29 6 C35 7 38 13 35 19 L33 28 C31 33 17 33 15 28 Z',
-        roots: [
-          // Chân dài nhất, đơn, thuôn nhọn
-          'M16 27 C14 38 17 51 21 63 C22 67 26 66 27 61 L28 27 Z',
-        ],
-        highlight: 'M16 10 C19 5 24 4 28 7',
-      };
-
-    default: // incisor
-      return {
-        // Thân dẹt, 2 góc bo tròn, rìa cắn phẳng
-        crown:
-          'M14 17 C11 12 13 6 18 5 L24 7 L30 5 C35 6 37 12 34 17 L33 28 C31 32 17 32 15 28 Z',
-        roots: [
-          // Chân gần
-          'M16 27 C14 37 16 48 19 59 C20 63 23 62 24 57 L25 29 Z',
-          // Chân xa - hơi tách nhẹ
-          'M32 27 C35 37 33 48 30 59 C29 63 26 62 24 57 L23 29 Z',
-        ],
-        highlight: 'M17 9 C20 5 24 5 28 8',
-      };
-  }
-}
-
-function ToothIllustration({
-  num,
-  condition,
-}: {
-  num: number;
-  condition: ToothCondition;
-}) {
-  const type = getToothType(num);
-  // Hàm trên (1x, 2x): rotate-180 để chân chỉa lên, thân xuống
-  // Hàm dưới (3x, 4x): giữ nguyên theo SVG gốc
-  const isUpper = Math.floor(num / 10) === 1 || Math.floor(num / 10) === 2;
-  const theme = CONDITION_THEME[condition];
-  const paths = getToothPaths(type);
-
-  // ID gradient unique theo số răng để tránh conflict khi nhiều chart cùng render
-  const gIdBase    = `tc-base-${num}`;
-  const gIdRoot    = `tc-root-${num}`;
-  const gIdCrown   = `tc-gold-${num}`;
-  const gIdImplant = `tc-impl-${num}`;
-
-  const isMissing = condition === 'MISSING';
-
-  return (
-    <svg
-      viewBox="0 0 48 70"
-      className={[
-        'h-[54px] w-[38px] sm:h-[64px] sm:w-[43px]',
-        'transition-transform duration-200',
-        isUpper ? 'rotate-180' : '',
-        isMissing ? 'opacity-40' : '',
-      ].join(' ')}
-      fill="none"
-      role="img"
-      aria-label={`Răng ${num} - ${theme.label}`}
-    >
-      <defs>
-        {/* Gradient thân răng: trắng sáng -> trắng ngà nhẹ, không vàng */}
-        <linearGradient id={gIdBase} x1="0.2" y1="0" x2="0.8" y2="1">
-          <stop offset="0%"   stopColor="#FFFFFF" />
-          <stop offset="60%"  stopColor="#F8F3EA" />
-          <stop offset="100%" stopColor="#EDE0C8" />
-        </linearGradient>
-
-        {/* Gradient chân răng: trắng ngà -> xám nhạt */}
-        <linearGradient id={gIdRoot} x1="0.3" y1="0" x2="0.7" y2="1">
-          <stop offset="0%"   stopColor="#EDE0C8" />
-          <stop offset="100%" stopColor="#D4BFA0" />
-        </linearGradient>
-
-        {/* Gradient bọc sứ vàng kim */}
-        <linearGradient id={gIdCrown} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%"   stopColor="#FFE066" />
-          <stop offset="50%"  stopColor="#D4A017" />
-          <stop offset="100%" stopColor="#A97C00" />
-        </linearGradient>
-
-        {/* Gradient implant titanium */}
-        <linearGradient id={gIdImplant} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%"   stopColor="#C8D8F0" />
-          <stop offset="100%" stopColor="#6A9FD8" />
-        </linearGradient>
-      </defs>
-
-      {/* Chân răng */}
-      {paths.roots.map((path, i) => (
-        <path
-          key={i}
-          d={path}
-          fill={`url(#${gIdRoot})`}
-          stroke="#C8B89A"
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-          strokeLinecap="round"
-        />
-      ))}
-
-      {/* Thân răng — base layer */}
-      {condition === 'CROWN' ? (
-        // Bọc sứ: render thân với gradient vàng kim
-        <path
-          d={paths.crown}
-          fill={`url(#${gIdCrown})`}
-          stroke="#A97C00"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-      ) : condition === 'IMPLANT' ? (
-        // Implant: thân răng nhạt màu, phần post ở chân
-        <path
-          d={paths.crown}
-          fill="#EEF4FF"
-          stroke="#3985FF"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-          opacity="0.6"
-        />
-      ) : (
-        <path
-          d={paths.crown}
-          fill={`url(#${gIdBase})`}
-          stroke={isMissing ? '#C7D2DF' : '#B8A898'}
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-        />
-      )}
-
-      {/* Highlight vệt sáng trên thân tạo cảm giác bóng 3D */}
-      {!isMissing && condition !== 'IMPLANT' && (
-        <path
-          d={paths.highlight}
-          stroke="#FFFFFF"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          opacity="0.85"
-        />
-      )}
-
-      {/* Cổ răng — đường thắt nhẹ giữa thân và chân */}
-      {!isMissing && (
-        <path
-          d={
-            type === 'molar'
-              ? 'M9 32 Q24 35 39 32'
-              : type === 'premolar'
-              ? 'M13 31 Q24 34 35 31'
-              : type === 'canine'
-              ? 'M15 29 Q24 32 33 29'
-              : 'M15 29 Q24 31 33 29'
-          }
-          stroke="#B8A898"
-          strokeWidth="0.8"
-          strokeLinecap="round"
-          opacity="0.5"
-        />
-      )}
-
-      {/* Overlay condition */}
-
-      {condition === 'CARIES' && (
-        // Lỗ sâu răng: đốm tối trên mặt nhai thân răng
-        <>
-          <ellipse
-            cx="27" cy="18" rx="5.5" ry="4.5"
-            fill="#8B2020" opacity="0.75"
-          />
-          <ellipse
-            cx="26" cy="17" rx="2.5" ry="2"
-            fill="#C0392B" opacity="0.9"
-          />
-          <ellipse
-            cx="25.5" cy="16.5" rx="1" ry="0.8"
-            fill="#FF8080" opacity="0.6"
-          />
-        </>
-      )}
-
-      {condition === 'FILLED' && (
-        // Miếng trám: hình composite màu xanh lá trên mặt nhai
-        <path
-          d="M17 17 Q24 13 31 17 L30 23 Q24 27 18 23 Z"
-          fill="#2ECC71"
-          stroke="#16A34A"
-          strokeWidth="1"
-          opacity="0.88"
-        />
-      )}
-
-      {condition === 'IMPLANT' && (
-        // Trụ implant titanium ở vùng chân răng
-        <>
-          <rect
-            x="20" y="35" width="8" height="14" rx="2"
-            fill={`url(#${gIdImplant})`}
-            stroke="#3985FF"
-            strokeWidth="1.2"
-          />
-          {/* Khía ren trụ implant */}
-          <line x1="20" y1="39" x2="28" y2="39" stroke="#3985FF" strokeWidth="0.8" opacity="0.6" />
-          <line x1="20" y1="42" x2="28" y2="42" stroke="#3985FF" strokeWidth="0.8" opacity="0.6" />
-          <line x1="20" y1="45" x2="28" y2="45" stroke="#3985FF" strokeWidth="0.8" opacity="0.6" />
-          {/* Đầu nhọn trụ */}
-          <path d="M20 49 L24 54 L28 49 Z" fill={`url(#${gIdImplant})`} stroke="#3985FF" strokeWidth="1" />
-        </>
-      )}
-
-      {condition === 'MISSING' && (
-        // Dấu X nét đứt
-        <>
-          <line x1="16" y1="12" x2="32" y2="26" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 2" />
-          <line x1="32" y1="12" x2="16" y2="26" stroke="#94A3B8" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 2" />
-        </>
-      )}
-    </svg>
-  );
-}
 
 interface ToothCardProps {
   num: number;
@@ -352,12 +88,14 @@ function ToothCard({ num, condition, isActive, isClickable, onClick }: ToothCard
         condition === 'MISSING' ? 'opacity-70' : '',
       ].join(' ')}
     >
-      {/* Hàm trên: badge số nằm trên SVG (phía tiếp giáp đường giữa) */}
       {isUpper && <span className={badgeClass + ' mb-0.5'}>{num}</span>}
 
-      <ToothIllustration num={num} condition={condition} />
+      <ToothModel3D
+        toothNumber={num}
+        condition={condition}
+        isActive={isActive}
+      />
 
-      {/* Hàm dưới: badge số nằm dưới SVG */}
       {!isUpper && <span className={badgeClass + ' mt-0.5'}>{num}</span>}
     </button>
   );
@@ -371,6 +109,12 @@ interface Props {
 }
 
 export default function DentalChart({ teeth, onToothClick, readonly = false, activeTooth = null }: Props) {
+  // Preload song song toan bo 32 file glb ngay khi chart mount, thay vi de tung rang
+  // tu bat dau tai rieng le khi den luot render cua no — giup hinh 3D hien day du nhanh hon.
+  useEffect(() => {
+    preloadAllTeethGeometries();
+  }, []);
+
   const conditionMap = new Map<number, ToothCondition>(
     teeth.map((t) => [t.toothNumber, t.condition])
   );
