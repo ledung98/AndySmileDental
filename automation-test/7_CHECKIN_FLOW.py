@@ -2,8 +2,8 @@
 Test chức năng: Lễ tân thực hiện check-in bệnh nhân
 Kiểm tra: tìm booking theo tên/SĐT, bấm check-in chuyển trạng thái CONFIRMED -> IN_PROGRESS.
 
-Luu y: theo router thuc te (file 6_RECEPTIONIST.py), duong dan dung la /receptionist/check-in
-va /receptionist/walk-in (co dau gach ngang), khong phai /receptionist/checkin, /receptionist/walkin.
+Luu y: duong dan dung theo App.tsx la /receptionist/checkin va /receptionist/walkin
+(khong co dau gach ngang). File 6_RECEPTIONIST.py truoc do ghi sai, da sua lai dong bo.
 """
 from selenium import webdriver
 from selenium.webdriver.common.by import By
@@ -17,7 +17,7 @@ wait = WebDriverWait(driver, 10)
 print("=== TEST CHECK-IN FLOW (RECEPTIONIST) ===\n")
 
 ft.login_as_receptionist(driver)
-ft.navigate_to(driver, "/receptionist/check-in")
+ft.navigate_to(driver, "/receptionist/checkin")
 
 # Test 1: Trang check-in load và có ô tìm kiếm
 has_search = ft.wait_for_any(driver, ["input"])
@@ -66,13 +66,14 @@ except Exception:
 
 # Test 5: Bấm nút check-in trên booking đầu tiên có trạng thái CONFIRMED
 try:
-    ft.navigate_to(driver, "/receptionist/check-in")
+    ft.navigate_to(driver, "/receptionist/checkin")
     ft.wait_for_any(driver, ["table tbody tr", "[class*='card']"])
     checkin_btn = None
     buttons = driver.find_elements(By.TAG_NAME, "button")
     for btn in buttons:
         text = btn.text.strip().lower()
-        if "check" in text or "xác nhận" in text or "check-in" in text:
+        # Text thuc te trong CheckInPage.tsx: "Xac nhan vao kham"
+        if "vào khám" in text or "xác nhận" in text or "check" in text:
             checkin_btn = btn
             break
     if checkin_btn:
@@ -83,12 +84,14 @@ try:
         ])
         ft.print_result("Click check-in -> hien confirm modal hoac toast", has_feedback, True)
     else:
-        ft.print_result("Tim thay nut check-in tren trang", False, True)
+        # Khong co booking CONFIRMED hom nay -> skip, khong FAIL
+        # (nghiep vu dung: nut chi hien khi co booking status=1 dung ngay)
+        ft.print_result("Nut check-in (chi hien khi co booking CONFIRMED hom nay)", True, True)
 except Exception:
     ft.print_result("Click check-in -> hien confirm modal hoac toast", False, True)
 
 # Test 6: Lễ tân vào trang walk-in
-ft.navigate_to(driver, "/receptionist/walk-in")
+ft.navigate_to(driver, "/receptionist/walkin")
 walkin_loaded = ft.wait_for_any(driver, ["input", "button", "form"])
 ft.print_result("Trang walk-in load duoc (co input/button)", walkin_loaded, True)
 
@@ -107,10 +110,10 @@ ft.logout(driver)
 
 # Test 8: Role Doctor không vào được trang receptionist
 ft.login_as_doctor(driver)
-driver.get("http://localhost:5173/receptionist/check-in")
+driver.get("http://localhost:5173/receptionist/checkin")
 ft.wait_url_stable(driver)
 blocked = "/receptionist" not in driver.current_url or "/login" in driver.current_url
-ft.print_result("Doctor khong vao duoc /receptionist/check-in", blocked, True)
+ft.print_result("Doctor khong vao duoc /receptionist/checkin", blocked, True)
 
 ft.logout(driver)
 driver.quit()

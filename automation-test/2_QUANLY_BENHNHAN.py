@@ -7,6 +7,7 @@ from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
+import time
 import function_test as ft
 
 driver = webdriver.Chrome()
@@ -22,7 +23,7 @@ ft.navigate_to(driver, "/admin/patients")
 has_table = ft.wait_for_any(driver, ["table"])
 ft.print_result("Admin vao trang danh sach benh nhan", has_table, True)
 
-# Test 2: Search tìm bệnh nhân theo tên có tồn tại
+# Test 2: Search tìm bệnh nhân
 data_search = [
     {
         "keyword": "Trần Minh Khoa",
@@ -50,14 +51,19 @@ for item in data_search:
         search_input.clear()
         search_input.send_keys(item["keyword"])
         search_input.send_keys(Keys.ENTER)
-        # Doi bang reload du lieu: cho tbody hien dien roi doc so dong ngay sau do
         wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "table tbody")))
+        time.sleep(1)
     except Exception:
         ft.print_result(item["label"], "KHONG_TIM_THAY_O_INPUT", item["expected_has_result"])
         continue
 
-    row_count = ft.get_table_row_count(driver)
-    has_result = row_count > 0
+    rows = driver.find_elements(By.CSS_SELECTOR, "table tbody tr td")
+    if len(rows) == 1:
+        # PatientTable empty-state render 1 td voi colspan >= 4, khong phai data that
+        colspan = rows[0].get_attribute("colspan")
+        has_result = False if (colspan and int(colspan) >= 4) else True
+    else:
+        has_result = len(rows) > 0
     ft.print_result(item["label"], has_result, item["expected_has_result"])
 
 # Test 3: Nhấn vào chi tiết bệnh nhân đầu tiên

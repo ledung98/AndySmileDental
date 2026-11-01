@@ -24,8 +24,10 @@ ft.print_result("Admin vao trang cashier load duoc", cashier_loaded, True)
 # Test 2: Tab invoice hiển thị danh sách
 try:
     # Trang CashierPage có tab Invoice và tab ServiceOrder
-    tabs = driver.find_elements(By.CSS_SELECTOR, "[role='tab'], button[class*='tab'], [class*='Tab']")
-    tab_exists = len(tabs) > 0
+    # CashierPage dung button thuong (khong co role='tab'), nam trong div bg-neutral-100
+    tabs = driver.find_elements(By.CSS_SELECTOR,
+        "div.bg-neutral-100 button, div[class*='bg-neutral'] button")
+    tab_exists = len(tabs) >= 4  # 4 tab: Yeu cau thanh toan, Cho thu, Da thu, Tra gop
     ft.print_result("Trang cashier co cac tab (Invoice / ServiceOrder / TreatmentPlan)", tab_exists, True)
 
     # Click vào tab "Hóa đơn" hoặc "Invoice" nếu chưa active

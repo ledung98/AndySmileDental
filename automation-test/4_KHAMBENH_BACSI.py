@@ -10,9 +10,10 @@ driver = webdriver.Chrome()
 
 print("=== TEST KHAM BENH (DOCTOR) ===\n")
 
-# Danh sách bác sĩ test
+# Danh sach bac si test — lay tu TEST_ACCOUNTS.md
+# 0868688888 la Receptionist, khong phai Doctor, da xoa khoi danh sach nay
 doctors = [
-    {"phone": "0868688888", "label": "Doctor default (0868688888)"},
+    {"phone": "0900000002", "label": "BS. Hoang Van Duc (0900000002)"},
     {"phone": "0900000004", "label": "BS. Dang Van Hung (0900000004)"},
     {"phone": "0911111333", "label": "BS. Tran Thi Bich (0911111333)"},
 ]

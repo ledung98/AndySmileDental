@@ -26,16 +26,16 @@ import function_test as ft
 
 BASE_API = "http://localhost:8080/api"
 
-# Bác sĩ dùng: 0911111333 - BS. Trần Thị Bích (Nha khoa Tổng quát)
 DOCTOR_PHONE = "0911111333"
 DOCTOR_PASS = "Doctor@123"
 DOCTOR_NAME_KEYWORD = ("bích", "bich")
 ADMIN_PHONE = "0900000001"
 ADMIN_PASS = "Admin@123"
+PATIENT_PHONE = "0901111009"
+PATIENT_PASS = "andy@123"
 SERVICE_ID = 1
 SERVICE_NAME_KEYWORD = "tổng quát"
 
-# Danh sách bước FAIL, dùng để quyết định exit code cuối file
 failed = []
 
 
@@ -47,7 +47,7 @@ def check(label, ok):
 
 
 def api_login(session, identifier, password):
-    """Đăng nhập qua REST API. BE dùng httpOnly cookie nên session tự giữ cookie cho các request sau"""
+    """Đăng nhập qua REST API"""
     resp = session.post(f"{BASE_API}/auth/login", json={
         "identifier": identifier,
         "password": password
@@ -58,9 +58,7 @@ def api_login(session, identifier, password):
 
 
 def create_free_slot(doctor_session):
-    """Tạo một slot 30 phút chưa bị trùng. Thử lần lượt từng khung giờ trong ngày,
-    gặp 409 thì thử khung kế tiếp; hết ngày thì sang ngày kế (tối đa 7 ngày tới).
-    Trả về (work_date, schedule_id, doctor_staff_id, 'HH:MM')."""
+    """Tạo slot 30 phút chưa bị trùng, thử từng khung giờ trong 7 ngày tới"""
     for offset in range(1, 8):
         work_date = (date.today() + timedelta(days=offset)).strftime("%Y-%m-%d")
         for hour in range(8, 17):
@@ -79,11 +77,11 @@ def create_free_slot(doctor_session):
                     return work_date, data.get("doctorScheduleId"), data.get("doctorStaffId"), start[:5]
                 if resp.status_code != 409:
                     raise RuntimeError(f"Tao lich loi: {resp.status_code} {resp.text[:200]}")
-    raise RuntimeError("Het khung gio trong 7 ngay toi, hay don du lieu test")
+    raise RuntimeError("Het khung gio trong 7 ngay toi")
 
 
 def public_has_slot(work_date, doctor_staff_id, slot_time):
-    """Gọi endpoint public và kiểm tra có slot đúng giờ vừa tạo hay không"""
+    """Kiểm tra endpoint public có trả slot đúng giờ không"""
     params = {"serviceId": SERVICE_ID, "workDate": work_date}
     if doctor_staff_id:
         params["doctorStaffId"] = doctor_staff_id
@@ -95,9 +93,7 @@ def public_has_slot(work_date, doctor_staff_id, slot_time):
 
 
 def scroll_and_click(driver, element):
-    """Cuộn phần tử vào giữa màn hình rồi click. BookingFlowReveal giữ opacity 0 cho tới khi phần tử vào viewport,
-    lúc đó Selenium coi phần tử là không hiển thị, nên phải cuộn trước và chờ hiệu ứng hiện xong.
-    Nếu click thường bị chặn thì dùng click bằng JS."""
+    """Cuộn phần tử vào giữa màn hình rồi click, fallback JS nếu bị chặn"""
     driver.execute_script("arguments[0].scrollIntoView({block: 'center'});", element)
     time.sleep(1.2)
     try:
@@ -107,9 +103,7 @@ def scroll_and_click(driver, element):
 
 
 def click_card_with_text(driver, keywords, timeout=10):
-    """Chờ rồi click card có text chứa một trong các keyword. Đọc textContent thay vì .text vì .text
-    trả rỗng với phần tử đang opacity 0. Lấy phần tử cuối cùng khớp để chọn card trong cùng.
-    Trả về False và in danh sách card hiện có nếu không tìm thấy."""
+    """Chờ rồi click card có text chứa một trong các keyword"""
     if isinstance(keywords, str):
         keywords = (keywords,)
     end_time = time.time() + timeout
@@ -131,7 +125,7 @@ def click_card_with_text(driver, keywords, timeout=10):
 
 
 def click_by_xpath(driver, xpath, timeout=10):
-    """Chờ phần tử theo xpath xuất hiện và được enable, cuộn tới rồi click. Trả về False nếu hết thời gian chờ."""
+    """Chờ phần tử theo xpath xuất hiện, enable rồi click"""
     try:
         el = WebDriverWait(driver, timeout).until(
             EC.presence_of_element_located((By.XPATH, xpath)))
@@ -144,14 +138,32 @@ def click_by_xpath(driver, xpath, timeout=10):
 
 
 def set_react_date(driver, date_input, value):
-    """Gán giá trị cho input date của React. Gán thẳng input.value sẽ không cập nhật state,
-    phải dùng native setter rồi bắn event input và change"""
+    """Gán giá trị cho input date của React qua native setter"""
     driver.execute_script("""
         const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
         setter.call(arguments[0], arguments[1]);
         arguments[0].dispatchEvent(new Event('input', { bubbles: true }));
         arguments[0].dispatchEvent(new Event('change', { bubbles: true }));
     """, date_input, value)
+
+
+def select_first_profile_card(driver, timeout=8):
+    """Click chọn profile card đầu tiên trong Step 4.
+    BookingFlowStep4Confirm render grid card profile, nút submit disabled khi chua chon profile.
+    Can click card truoc khi submit."""
+    end_time = time.time() + timeout
+    while time.time() < end_time:
+        # Tim tat ca button trong grid chon profile (khong phai nut Quay lai / Xac nhan dat lich)
+        btns = driver.find_elements(By.XPATH,
+            "//button[not(contains(normalize-space(.), 'Xác nhận')) and not(contains(normalize-space(.), 'Quay lại')) "
+            "and not(contains(normalize-space(.), 'Tạo hồ sơ')) and .//div[contains(@class,'rounded-full')]]")
+        if btns:
+            scroll_and_click(driver, btns[0])
+            time.sleep(0.5)
+            return True
+        time.sleep(0.5)
+    print("  Khong tim thay profile card de chon")
+    return False
 
 
 print("=== TEST DOCTOR SCHEDULE FLOW (14) ===\n")
@@ -161,14 +173,13 @@ schedule_id = None
 doctor_staff_id = None
 slot_time = None
 
-# Phase 1: Bác sĩ đăng nhập và tạo lịch làm việc mới
+# Phase 1: Bác sĩ tạo lịch làm việc mới
 print("  Phase 1: Bac si tao lich lam viec")
 try:
     doctor_session = requests.Session()
     api_login(doctor_session, DOCTOR_PHONE, DOCTOR_PASS)
     work_date, schedule_id, doctor_staff_id, slot_time = create_free_slot(doctor_session)
 
-    # Nếu response tạo lịch không trả staffId thì lấy từ profile bác sĩ
     if not doctor_staff_id:
         profile = doctor_session.get(f"{BASE_API}/doctor/profile", timeout=10)
         if profile.status_code == 200:
@@ -179,7 +190,7 @@ except Exception as e:
     print(f"  Exception: {e}\n")
 check("Phase 1: Bac si tao slot moi thanh cong", schedule_id)
 
-# Phase 2: Admin đăng nhập và duyệt đúng lịch vừa tạo
+# Phase 2: Admin duyệt lịch
 print("  Phase 2: Admin duyet lich")
 approved = False
 if schedule_id:
@@ -199,7 +210,7 @@ print("  Phase 3: Verify slot public")
 slot_visible = bool(approved) and public_has_slot(work_date, doctor_staff_id, slot_time)
 check(f"Phase 3: Public tra ve slot {slot_time} ngay {work_date}", slot_visible)
 
-# Phase 4: Bệnh nhân đăng nhập và đặt lịch 4 bước qua UI
+# Phase 4: Bệnh nhân đặt lịch qua UI
 print("  Phase 4: Benh nhan dat lich qua UI")
 if not slot_visible:
     check("Phase 4: Bo qua vi slot chua hien o public", False)
@@ -207,15 +218,12 @@ else:
     driver = webdriver.Chrome()
     wait = WebDriverWait(driver, 10)
     try:
-        # Spec 7.3: phải đăng nhập mới qua được bước 2, nên login trước khi vào /booking
-        check("Phase 4: Benh nhan dang nhap", ft.login_as_patient(driver))
+        check("Phase 4: Benh nhan dang nhap", ft.login(driver, PATIENT_PHONE, PATIENT_PASS))
         ft.navigate_to(driver, "/booking")
 
-        # Step 1: chọn đúng dịch vụ theo tên, không fallback sang card đầu tiên
         check("Phase 4 - Step 1: Chon dich vu Kham tong quat",
               click_card_with_text(driver, SERVICE_NAME_KEYWORD))
 
-        # Step 2: đổi ngày sang ngày của slot vừa tạo, rồi chọn đúng bác sĩ
         date_ok = False
         try:
             date_input = wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, "input[type='date']")))
@@ -228,12 +236,10 @@ else:
         check("Phase 4 - Step 2: Chon dung bac si Bich",
               click_card_with_text(driver, DOCTOR_NAME_KEYWORD))
 
-        # Step 3: bấm đúng slot giờ vừa tạo, không lấy slot bất kỳ
         slot_ok = click_by_xpath(
             driver, f"//button[contains(normalize-space(.), '{slot_time}')]")
         check(f"Phase 4 - Step 3: Chon dung slot {slot_time}", slot_ok)
 
-        # Chọn slot xong FE tự chuyển sang Step 4 (không có nút Tiếp theo), chờ tiêu đề trang xác nhận
         step4_ok = False
         try:
             wait.until(EC.presence_of_element_located(
@@ -243,11 +249,17 @@ else:
             pass
         check("Phase 4 - Step 4: Hien trang xac nhan", step4_ok)
 
-        # Nút submit chỉ enable sau khi FE tải xong hồ sơ bệnh nhân, nên chờ element_to_be_clickable
+        # Chon profile card truoc khi submit — nut submit bi disabled khi chua chon profile
+        # BookingFlowStep4Confirm: isPatient && !selectedProfileId -> disabled
+        time.sleep(2)  # cho FE tai xong danh sach profile
+        select_first_profile_card(driver)
+        time.sleep(0.5)
+
+        # Click nut submit — sau khi chon profile thi nut moi duoc enable
         click_by_xpath(
             driver, "//button[contains(normalize-space(.), 'Xác nhận đặt lịch')]")
 
-        # Chỉ tin vào text thành công, không dùng selector class chứa 'success' vì badge-success cũng khớp
+        # BookingFlowSuccess hien thi h2 "Đặt lịch thành công!"
         success = False
         try:
             wait.until(EC.presence_of_element_located(
@@ -262,7 +274,7 @@ else:
         ft.logout(driver)
         driver.quit()
 
-    # Phase 5: Kiểm tra chéo qua API, slot maxSlots=1 đã đầy nên public không còn trả slot này
+    # Phase 5: Slot đã bị giữ, public không còn trả slot này
     time.sleep(1)
     check("Phase 5: Slot da bi giu sau khi dat (public khong con tra slot)",
           not public_has_slot(work_date, doctor_staff_id, slot_time))
@@ -275,5 +287,4 @@ if failed:
 else:
     print("  Tat ca cac buoc deu PASS")
 
-# Exit code khác 0 để run_all.py nhận biết file lỗi
 sys.exit(1 if failed else 0)

@@ -13,13 +13,13 @@ ft.login_as_receptionist(driver)
 
 pages = [
     {
-        "path": "/receptionist/check-in",
+        "path": "/receptionist/checkin",
         "label": "Trang check-in benh nhan",
         "selector": "main, table, [class*='check'], input",
         "expected": True,
     },
     {
-        "path": "/receptionist/walk-in",
+        "path": "/receptionist/walkin",
         "label": "Trang dang ky kham vang lai (walk-in)",
         "selector": "main, form, input, [class*='walk']",
         "expected": True,
@@ -41,10 +41,10 @@ ft.logout(driver)
 
 # Test: Role Patient không vào được trang receptionist
 ft.login_as_patient(driver)
-driver.get("http://localhost:5173/receptionist/check-in")
+driver.get("http://localhost:5173/receptionist/checkin")
 ft.wait_url_stable(driver)
 blocked = "/receptionist/" not in driver.current_url or "/login" in driver.current_url
-ft.print_result("Patient khong vao duoc trang /receptionist/check-in", blocked, True)
+ft.print_result("Patient khong vao duoc trang /receptionist/checkin", blocked, True)
 
 ft.logout(driver)
 driver.quit()
