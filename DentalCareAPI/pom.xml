@@ -112,6 +112,13 @@
 			<version>2.0.3</version>
 		</dependency>
 
+		<!-- Bucket4j: rate limiting theo IP, chống brute-force và DDoS tầng ứng dụng -->
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j-core</artifactId>
+			<version>8.10.1</version>
+		</dependency>
+
 		<!-- Cloudinary: lưu trữ ảnh trên cloud (avatar bác sĩ, ảnh y tế) -->
 		<dependency>
             <groupId>com.cloudinary</groupId>
