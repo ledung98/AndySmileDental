@@ -130,6 +130,7 @@ export default function DentalChartEditor({ medicalRecordId }: Props) {
           onToothClick={handleToothClick}
           readonly={false}
           activeTooth={activeTooth}
+          useImageAsset
         />
 
         {/* Popover hiện ngay phía trên/dưới chart, căn giữa */}
