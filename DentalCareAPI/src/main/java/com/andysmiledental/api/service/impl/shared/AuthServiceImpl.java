@@ -122,8 +122,8 @@ public class AuthServiceImpl implements IAuthService {
 
         // Kiểm tra tài khoản bị khoá, tự mở khóa nếu đã hết thời gian
         if (account.isLocked()) {
-            LocalDateTime lockedSince = account.getLastFailedLoginAt();
-            if (lockedSince != null && lockedSince.plusMinutes(lockoutDurationMinutes).isBefore(LocalDateTime.now())) {
+            LocalDateTime lockedUntil = account.getLockedUntil();
+            if (lockedUntil != null && lockedUntil.isBefore(LocalDateTime.now())) {
                 // Hết thời gian khóa, tự động mở khóa và tiếp tục xử lý
                 loginAttemptService.resetAttempts(account.getAccountId());
                 account.setLocked(false);

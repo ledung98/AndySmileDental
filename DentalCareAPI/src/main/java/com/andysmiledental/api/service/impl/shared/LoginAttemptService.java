@@ -20,6 +20,9 @@ public class LoginAttemptService {
     @Value("${security.max-failed-attempts:5}")
     private int maxFailedAttempts;
 
+    @Value("${security.lockout-duration-minutes:30}")
+    private int lockoutDurationMinutes;
+
     // Tăng số lần đăng nhập sai, cập nhật lastFailedLoginAt, khóa tài khoản nếu đạt ngưỡng.
     // Không khóa nếu là Admin duy nhất còn lại trong hệ thống.
     // Chạy trong transaction riêng để commit ngay, tránh bị rollback theo transaction cha.
@@ -28,7 +31,6 @@ public class LoginAttemptService {
         accountRepository.findById(accountId).ifPresent(acc -> {
             int attempts = acc.getFailedLoginAttempts() + 1;
             acc.setFailedLoginAttempts(attempts);
-            acc.setLastFailedLoginAt(LocalDateTime.now());
 
             if (attempts >= maxFailedAttempts) {
                 // Bảo vệ Admin duy nhất: không khóa nếu đây là Admin cuối cùng còn active
@@ -44,6 +46,7 @@ public class LoginAttemptService {
                     }
                 }
                 acc.setLocked(true);
+                acc.setLockedUntil(LocalDateTime.now().plusMinutes(lockoutDurationMinutes));
             }
 
             accountRepository.saveAndFlush(acc);
@@ -56,7 +59,7 @@ public class LoginAttemptService {
         accountRepository.findById(accountId).ifPresent(acc -> {
             acc.setFailedLoginAttempts(0);
             acc.setLocked(false);
-            acc.setLastFailedLoginAt(null);
+            acc.setLockedUntil(null);
             accountRepository.saveAndFlush(acc);
         });
     }

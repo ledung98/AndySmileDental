@@ -55,7 +55,7 @@ public class RateLimitingFilter implements Filter {
             httpResponse.setStatus(429);
             httpResponse.setContentType(MediaType.APPLICATION_JSON_VALUE);
             httpResponse.setCharacterEncoding("UTF-8");
-            ApiResponse<Void> body = ApiResponse.error("Quá nhiều yêu cầu. Vui lòng thử lại sau.");
+            ApiResponse<Void> body = ApiResponse.fail("Quá nhiều yêu cầu. Vui lòng thử lại sau.");
             httpResponse.getWriter().write(objectMapper.writeValueAsString(body));
         }
     }
