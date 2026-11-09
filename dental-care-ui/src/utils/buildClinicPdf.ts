@@ -413,7 +413,8 @@ export async function buildClinicPdf(
   drawSignatures(ctx, record.doctorName);
 
   const bytes = await doc.save();
-  return new Blob([bytes], { type: "application/pdf" });
+  const pdfBytes = Uint8Array.from(bytes);
+  return new Blob([pdfBytes.buffer], { type: "application/pdf" });
 }
 
 // SECTION FUNCTIONS

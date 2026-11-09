@@ -22,7 +22,7 @@ export default function FilterBar({ children }: FilterBarProps) {
 interface FilterSearchProps {
   value: string;
   onChange: (v: string) => void;
-  onSearch: () => void;
+  onSearch?: () => void;
   placeholder?: string;
 }
 export function FilterSearch({
@@ -39,15 +39,17 @@ export function FilterSearch({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => e.key === "Enter" && onSearch()}
+        onKeyDown={(e) => e.key === "Enter" && onSearch?.()}
       />
-      <button
-        type="button"
-        onClick={onSearch}
-        className="btn btn-secondary text-sm shrink-0"
-      >
-        Tìm
-      </button>
+      {onSearch && (
+        <button
+          type="button"
+          onClick={onSearch}
+          className="btn btn-secondary text-sm shrink-0"
+        >
+          Tìm
+        </button>
+      )}
     </div>
   );
 }

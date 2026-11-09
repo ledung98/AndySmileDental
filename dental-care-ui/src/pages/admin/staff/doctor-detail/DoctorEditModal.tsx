@@ -10,7 +10,7 @@ interface Props {
   uploadingAvatar: boolean;
   submitting: boolean;
   onChange: (updated: UpdateStaffRequest) => void;
-  onAvatarChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  onAvatarChange: (e: React.ChangeEvent<HTMLInputElement>) => Promise<void>;
   onSubmit: () => void;
   onClose: () => void;
 }

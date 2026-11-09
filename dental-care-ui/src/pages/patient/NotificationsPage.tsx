@@ -155,11 +155,11 @@ export default function NotificationsPage() {
       <PageHeader
         title="Thông báo"
         subtitle="Toàn bộ thông báo hệ thống gửi đến bạn"
-        breadcrumbs={[
+        breadcrumb={[
           { label: "Trang chủ", href: "/patient/profiles" },
           { label: "Thông báo" },
         ]}
-        actions={
+        action={
           unreadCount > 0 ? (
             <button
               onClick={handleMarkAllRead}

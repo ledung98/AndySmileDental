@@ -49,7 +49,7 @@ export const RELATIONSHIP_LABELS: Record<number, string> = {
 };
 
 // Helper format giờ HH:mm từ chuỗi "HH:mm:ss"
-export const fmtTime = (t: string) => t?.slice(0, 5) ?? "—";
+export const fmtTime = (t?: string) => t?.slice(0, 5) ?? "—";
 
 // Helper lấy ngày hôm nay dạng ISO "YYYY-MM-DD" (dùng locale sv-SE để đảm bảo định dạng đúng)
 export const todayIso = () => new Date().toLocaleDateString("sv-SE");

@@ -4,7 +4,7 @@ import { Clock, AlertTriangle } from "lucide-react";
 import type { BookingTaskResponse } from "../../../api/doctorBookingApi";
 import TableSkeletonBody from "../../../components/ui/TableSkeletonBody";
 import StatusBadge from "../../../components/ui/StatusBadge";
-import { getBookingStatusVariant } from "../../../utils/bookingUtils";
+import { getBookingStatusLabel, getBookingStatusVariant } from "../../../utils/bookingUtils";
 import { fmtTime, TYPE_MAP, getPaymentVariant, getPaymentLabel } from "./bookingsUtils";
 
 // Badge cảnh báo dị ứng — hiển thị nổi bật khi allergyNote có giá trị
@@ -84,7 +84,7 @@ export default function BookingsTable({ tasks, loading }: BookingsTableProps) {
               <td className="text-xs">{TYPE_MAP[task.bookingType] ?? "—"}</td>
               <td>
                 <StatusBadge
-                  label={task.bookingStatusLabel ?? "Đang cập nhật"}
+                  label={getBookingStatusLabel(task.bookingStatus)}
                   variant={getBookingStatusVariant(task.bookingStatus)}
                 />
               </td>

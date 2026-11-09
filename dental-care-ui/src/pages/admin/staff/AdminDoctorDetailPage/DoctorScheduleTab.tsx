@@ -122,9 +122,6 @@ export default function DoctorScheduleTab({ staffId }: Props) {
 
   const hasData = schedules.length > 0;
 
-  // Width cố định cho cột ngày: 1/7 còn lại sau cột giờ 64px
-  const COL_WIDTH = "w-[calc((100%-64px)/7)] min-w-[110px]";
-
   return (
     <div className="space-y-5">
       {/* Thanh điều hướng tuần */}

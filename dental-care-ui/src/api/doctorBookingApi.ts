@@ -20,6 +20,7 @@ export interface BookingTaskResponse {
   patientName: string;
   patientPhone: string | null;
   allergyNote: string | null;
+  doctorName?: string | null;
   bookedAt: string;
   checkedInAt: string | null;
 }
@@ -55,6 +56,8 @@ export interface BookingDetailResponse {
   patientPhone: string | null;
   allergyNote: string | null;
   medicalHistory: string | null;
+  dateOfBirth?: string | null;
+  patientGender?: number | null;
 }
 
 export interface PageResponse<T> {

@@ -10,7 +10,7 @@ const fmtDate = (iso: string | null | undefined): string => {
   return d.toLocaleDateString("vi-VN");
 };
 
-const fmtTime = (t: string): string => t?.slice(0, 5) ?? "—";
+const fmtTime = (t?: string): string => t?.slice(0, 5) ?? "—";
 
 interface CancelModalProps {
   booking: BookingResult;

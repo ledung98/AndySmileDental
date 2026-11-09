@@ -40,7 +40,6 @@ export default function PatientProfilesPage() {
   const {
     profiles,
     bookings,
-    plans,
     loading,
     selfProfile,
     activePlans,

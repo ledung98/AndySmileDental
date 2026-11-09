@@ -31,6 +31,7 @@ export interface AvailableSlotItem {
   doctorAvatarUrl: string | null
   workDate: string
   startTime: string
+  endTime?: string
   remainingSlots: number
   roomName: string | null
   serviceName: string
@@ -51,6 +52,7 @@ export interface BookingResult {
   serviceName: string
   workDate: string
   startTime: string
+  endTime?: string
   roomName: string | null
   patientProfileId: string
   patientName: string
@@ -58,6 +60,9 @@ export interface BookingResult {
   cancelReason: string | null
   suggestedDate: string | null  // có giá trị khi booking được tạo tự động sau markSessionDone
   bookedAt: string
+  checkedInAt: string | null
+  completedAt: string | null
+  cancelledAt: string | null
 }
 
 export interface CreatePatientBookingPayload {

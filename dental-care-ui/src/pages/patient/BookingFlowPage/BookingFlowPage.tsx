@@ -50,7 +50,7 @@ export default function BookingFlowPage() {
   // Bước 2: ngày + bác sĩ
   const [workDate, setWorkDate] = useState<string>(todayIso());
   const [doctors, setDoctors] = useState<AvailableDoctorItem[]>([]);
-  const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
+  const [, setSelectedDoctorId] = useState<string | null>(null);
   const [selectedDoctorName, setSelectedDoctorName] = useState<string | null>(null);
   const [doctorSearch, setDoctorSearch] = useState<string>("");
 

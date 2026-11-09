@@ -41,7 +41,7 @@ export function BatchSlotModal({
     sessionMaxSlots, submitting,
     calYear, calMonth, calDays, todayStr,
     prevCalMonth, nextCalMonth,
-    datesWithSchedule, datesWithRejected, getDateSessionDots,
+    datesWithRejected, getDateSessionDots,
     weekStats, hasDateWithSchedule, totalSlots,
     toggleDate, toggleSlot, toggleSession,
     updateSessionMaxSlots, handleSubmit,

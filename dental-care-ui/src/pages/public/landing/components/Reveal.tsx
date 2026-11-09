@@ -4,14 +4,16 @@
 // Thêm hiệu ứng scroll reveal nâng cao → sửa ở đây, không đụng từng section.
 
 import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 
 interface RevealProps {
   children: React.ReactNode;
   delay?: number;       // ms delay trước khi bắt đầu animate
   className?: string;
+  style?: CSSProperties;
 }
 
-export default function Reveal({ children, delay = 0, className = "" }: RevealProps) {
+export default function Reveal({ children, delay = 0, className = "", style }: RevealProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
 
@@ -34,7 +36,7 @@ export default function Reveal({ children, delay = 0, className = "" }: RevealPr
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
+      style={{ ...style, transitionDelay: `${delay}ms` }}
       className={`transition-all duration-700 ease-out ${
         visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"
       } ${className}`}

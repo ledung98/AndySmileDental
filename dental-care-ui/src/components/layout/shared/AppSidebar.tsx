@@ -34,7 +34,6 @@ interface AppSidebarProps {
 
 export default function AppSidebar({
   navGroups,
-  roleLabel,
   onClose,
   open,
   collapsed,

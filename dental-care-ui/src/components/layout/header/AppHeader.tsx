@@ -31,7 +31,6 @@ function getInitials(name: string): string {
 }
 
 export default function AppHeader({
-  title,
   userName,
   role,
   roleLabel,

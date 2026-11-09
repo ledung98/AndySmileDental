@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { toast } from 'sonner';
 import { getPatientDentalChart, type ToothRecordResponse } from '../../api/dentalChartApi';
 import DentalChart from './DentalChart';
 
