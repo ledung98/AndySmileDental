@@ -35,9 +35,12 @@ public class BookingDetailResponse {
     private String doctorScheduleId;
     private LocalDate scheduledDate;
     private LocalTime startTime;
+    private LocalTime endTime;
 
     // ── Dịch vụ & phòng
     private String serviceName;
+    // serviceType: 0=SINGLE 1=BRACES 2=IMPLANT 3=CONSULTATION (lấy từ dental_service)
+    private Integer serviceType;
     private String roomName;
 
     // ── Bác sĩ

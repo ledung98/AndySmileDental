@@ -36,8 +36,7 @@ export default function SearchBar({
         />
         <input
           type="text"
-          className="form-input py-1.5 text-sm w-full"
-          style={{ paddingLeft: "2.25rem" }}
+          className="form-input form-input-icon-left py-1.5 text-sm w-full"
           placeholder={placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}

@@ -162,13 +162,25 @@ export default function BookingFlowPage() {
     setStep(1);
   };
 
-  // Xử lý đổi ngày ở bước 2
+  // Xử lý đổi ngày ở bước 2: truyền thẳng ngày mới vào API vì fetchDoctors vẫn giữ workDate cũ trong closure
   const handleDateChange = (val: string) => {
     setWorkDate(val);
     setSelectedDoctorId(null);
     setSelectedDoctorName(null);
     setSelectedSlot(null);
-    setTimeout(fetchDoctors, 0);
+    if (!selectedService || !val) return;
+    const serviceId = selectedService.serviceId;
+    setTimeout(async () => {
+      setLoading(true);
+      try {
+        const res = await getPublicDoctors(serviceId, val);
+        setDoctors(res.data.data);
+      } catch (err) {
+        toast.error(getErrorMessage(err, "Không thể tải danh sách bác sĩ"));
+      } finally {
+        setLoading(false);
+      }
+    }, 0);
   };
 
   // Chọn bác sĩ ở bước 2 — lưu thêm tên để hiển thị breadcrumb

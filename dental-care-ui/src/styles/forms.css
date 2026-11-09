@@ -41,6 +41,11 @@
   box-shadow: 0 0 0 3px rgba(126, 173, 248, 0.18);
 }
 
+/* Variant dùng khi có icon tìm kiếm bên trái — padding-left đủ rộng để icon không chèn lên text */
+.form-input-icon-left {
+  padding-left: 2.25rem !important;
+}
+
 .form-label {
   @apply block text-[13px] font-medium mb-1.5;
 

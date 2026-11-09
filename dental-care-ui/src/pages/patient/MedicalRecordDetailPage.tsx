@@ -8,6 +8,8 @@ import type { MedicalRecordResponse } from "../../api/medicalRecordApi";
 import { getErrorMessage } from "../../utils/errorUtils";
 import EntryDetailFields from "./MedicalRecordDetailPage/EntryDetailFields";
 import InvoicePdfActions from "./MedicalRecordDetailPage/InvoicePdfActions";
+import XRayGallery from "../../components/dental/XRayGallery";
+import DentalChartViewer from "../../components/dental/DentalChartViewer";
 
 // Nhãn loại dịch vụ: 0=SINGLE, 1=BRACES, 2=IMPLANT, 3=CONSULTATION
 const SERVICE_TYPE_LABEL: Record<number, string> = {
@@ -118,6 +120,22 @@ export default function MedicalRecordDetailPage() {
           </div>
 
           <InvoicePdfActions bookingId={bookingId!} record={record} />
+
+          {/* Hình ảnh X-quang (readonly) */}
+          <div className="card space-y-3">
+            <h2 className="text-sm font-medium text-neutral-700">Phim X-quang</h2>
+            <XRayGallery
+              medicalRecordId={record.medicalRecordId}
+              readonly
+              role="patient"
+            />
+          </div>
+
+          {/* Sơ đồ răng (readonly) */}
+          <div className="card space-y-3">
+            <h2 className="text-sm font-medium text-neutral-700">Sơ đồ răng</h2>
+            <DentalChartViewer medicalRecordId={record.medicalRecordId} />
+          </div>
 
           <div className="space-y-3">
             <h2 className="text-sm font-medium text-neutral-700">

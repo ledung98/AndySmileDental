@@ -112,6 +112,13 @@
 			<version>2.0.3</version>
 		</dependency>
 
+		<!-- Bucket4j: rate limiting theo IP, chống brute-force và DDoS tầng ứng dụng -->
+		<dependency>
+			<groupId>com.bucket4j</groupId>
+			<artifactId>bucket4j-core</artifactId>
+			<version>8.10.1</version>
+		</dependency>
+
 		<!-- Cloudinary: lưu trữ ảnh trên cloud (avatar bác sĩ, ảnh y tế) -->
 		<dependency>
             <groupId>com.cloudinary</groupId>
@@ -203,6 +210,23 @@
 								</path>
 							</annotationProcessorPaths>
 						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<!-- JaCoCo: do luong do phu code khi chay test, xuat bao cao HTML vao target/site/jacoco/ -->
+			<plugin>
+				<groupId>org.jacoco</groupId>
+				<artifactId>jacoco-maven-plugin</artifactId>
+				<version>0.8.12</version>
+				<executions>
+					<execution>
+						<id>prepare-agent</id>
+						<goals><goal>prepare-agent</goal></goals>
+					</execution>
+					<execution>
+						<id>report</id>
+						<phase>test</phase>
+						<goals><goal>report</goal></goals>
 					</execution>
 				</executions>
 			</plugin>

@@ -43,6 +43,8 @@ export interface BookingDetailResponse {
   startTime: string;
   endTime: string;
   serviceName: string;
+  // serviceType: 0=SINGLE 1=BRACES 2=IMPLANT 3=CONSULTATION
+  serviceType: number | null;
   roomName: string | null;
   doctorId: string;
   doctorName: string;

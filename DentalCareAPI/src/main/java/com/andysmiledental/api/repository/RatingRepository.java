@@ -11,6 +11,15 @@ import java.util.List;
 @Repository
 public interface RatingRepository extends JpaRepository<Rating, String> {
 
+    // Lấy điểm đánh giá trung bình toàn thời gian theo danh sách bác sĩ để hiển thị badge dashboard.
+    @Query("""
+        SELECT r.doctor.staffId, AVG(r.ratingScore)
+        FROM Rating r
+        WHERE r.doctor.staffId IN :staffIds
+        GROUP BY r.doctor.staffId
+        """)
+    List<Object[]> findAverageRatingsByDoctorIds(@Param("staffIds") List<String> staffIds);
+
     // Kiểm tra booking đã được rating chưa
     boolean existsByBookingBookingId(String bookingId);
 

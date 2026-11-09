@@ -13,6 +13,9 @@ import java.util.Optional;
 
 public interface TreatmentPlanRepository extends JpaRepository<TreatmentPlan, String> {
 
+    // Đếm kế hoạch ACTIVE mà bác sĩ đang phụ trách.
+    long countByDoctor_StaffIdAndStatus(String staffId, Integer status);
+
     // Tìm plan theo id, eager load các quan hệ cần thiết để hiển thị chi tiết
     @Query("SELECT tp FROM TreatmentPlan tp " +
             "LEFT JOIN FETCH tp.patientProfile pp " +
@@ -92,5 +95,23 @@ public interface TreatmentPlanRepository extends JpaRepository<TreatmentPlan, St
             "     OR tp.plan_title ILIKE CONCAT('%', :keyword, '%'))",
             nativeQuery = true)
     Page<TreatmentPlan> findActivePlansForCashier(@Param("keyword") String keyword, Pageable pageable);
+
+    // Lấy kế hoạch ACTIVE thuộc mọi hồ sơ chưa xóa của account bệnh nhân để hiển thị dashboard.
+    @Query("""
+        SELECT tp FROM TreatmentPlan tp
+        JOIN FETCH tp.patientProfile pp
+        JOIN FETCH pp.patient
+        JOIN FETCH tp.doctor
+        WHERE pp.account.accountId = :accountId AND pp.deleted = false AND tp.status = 0
+        ORDER BY tp.startDate DESC, tp.createdAt DESC
+        """)
+    List<TreatmentPlan> findActivePatientDashboardPlans(@Param("accountId") String accountId);
+
+    // Đếm kế hoạch ACTIVE thuộc mọi hồ sơ chưa xóa của account bệnh nhân.
+    @Query("""
+        SELECT COUNT(tp) FROM TreatmentPlan tp JOIN tp.patientProfile pp
+        WHERE pp.account.accountId = :accountId AND pp.deleted = false AND tp.status = 0
+        """)
+    long countActivePatientDashboardPlans(@Param("accountId") String accountId);
 
 }

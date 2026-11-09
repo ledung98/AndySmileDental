@@ -272,9 +272,11 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
                 .doctorScheduleId(schedule != null ? schedule.getDoctorScheduleId() : null)
                 .scheduledDate(schedule != null ? schedule.getWorkDate() : null)
                 .startTime(schedule != null ? schedule.getStartTime() : null)
-                // Dịch vụ & phòng
+                .endTime(schedule != null ? schedule.getEndTime() : null)
                 .serviceName(schedule != null && schedule.getService() != null
                         ? schedule.getService().getServiceName() : null)
+                .serviceType(schedule != null && schedule.getService() != null
+                        ? schedule.getService().getServiceType() : null)
                 .roomName(schedule != null && schedule.getRoom() != null
                         ? schedule.getRoom().getRoomName() : null)
                 // Bác sĩ

@@ -1,0 +1,119 @@
+package com.andysmiledental.api.service.impl.doctor;
+
+import com.andysmiledental.api.constant.ToothCondition;
+import com.andysmiledental.api.dto.request.doctor.ToothRecordRequest;
+import com.andysmiledental.api.dto.response.doctor.DentalChartResponse;
+import com.andysmiledental.api.dto.response.doctor.ToothRecordResponse;
+import com.andysmiledental.api.entity.MedicalRecord;
+import com.andysmiledental.api.entity.ToothRecord;
+import com.andysmiledental.api.exception.BadRequestException;
+import com.andysmiledental.api.exception.NotFoundException;
+import com.andysmiledental.api.repository.MedicalRecordRepository;
+import com.andysmiledental.api.repository.PatientProfileRepository;
+import com.andysmiledental.api.repository.ToothRecordRepository;
+import com.andysmiledental.api.service.interfaces.doctor.IToothRecordService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class ToothRecordServiceImpl implements IToothRecordService {
+
+    private final ToothRecordRepository toothRecordRepository;
+    private final MedicalRecordRepository medicalRecordRepository;
+    private final PatientProfileRepository patientProfileRepository;
+
+    /* Lưu sơ đồ răng:
+       1. Kiểm tra medical_record tồn tại
+       2. Xóa toàn bộ record cũ của buổi khám này
+       3. Insert lại danh sách răng mới từ request */
+    @Override
+    @Transactional
+    public DentalChartResponse saveChart(String medicalRecordId, ToothRecordRequest request) {
+        MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
+
+        if (request.getTeeth() == null || request.getTeeth().isEmpty()) {
+            throw new BadRequestException("Danh sách răng không được để trống");
+        }
+
+        // Xóa sơ đồ cũ trước khi lưu snapshot mới
+        toothRecordRepository.deleteByMedicalRecord_MedicalRecordId(medicalRecordId);
+
+        List<ToothRecord> newRecords = request.getTeeth().stream()
+                .map(entry -> {
+                    ToothCondition condition;
+                    try {
+                        condition = ToothCondition.valueOf(entry.getCondition());
+                    } catch (IllegalArgumentException e) {
+                        throw new BadRequestException("Tình trạng răng không hợp lệ: " + entry.getCondition());
+                    }
+
+                    return ToothRecord.builder()
+                            .medicalRecord(record)
+                            .toothNumber(entry.getToothNumber())
+                            .condition(condition)
+                            .notes(entry.getNotes())
+                            .build();
+                })
+                .toList();
+
+        List<ToothRecord> saved = toothRecordRepository.saveAll(newRecords);
+        return buildChart(medicalRecordId, saved);
+    }
+
+    /* Lấy sơ đồ răng hiện tại của 1 phiếu khám */
+    @Override
+    public DentalChartResponse getChartByMedicalRecord(String medicalRecordId) {
+        if (!medicalRecordRepository.existsById(medicalRecordId)) {
+            throw new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId);
+        }
+        List<ToothRecord> records = toothRecordRepository
+                .findByMedicalRecord_MedicalRecordId(medicalRecordId);
+        return buildChart(medicalRecordId, records);
+    }
+
+    /* Tổng hợp lịch sử tình trạng từng răng của bệnh nhân qua nhiều buổi khám.
+       Kết quả là Map: toothNumber → danh sách ToothRecordResponse sắp xếp theo thời gian */
+    @Override
+    public Map<Short, List<ToothRecordResponse>> getHistoryByPatient(String patientProfileId) {
+        if (!patientProfileRepository.existsById(patientProfileId)) {
+            throw new NotFoundException("Không tìm thấy hồ sơ bệnh nhân: " + patientProfileId);
+        }
+
+        List<ToothRecord> all = toothRecordRepository
+                .findByMedicalRecord_PatientProfile_PatientProfileId(patientProfileId);
+
+        Map<Short, List<ToothRecordResponse>> history = new LinkedHashMap<>();
+        for (ToothRecord tr : all) {
+            history.computeIfAbsent(tr.getToothNumber(), k -> new ArrayList<>())
+                   .add(toResponse(tr));
+        }
+        return history;
+    }
+
+    /* Tạo DentalChartResponse từ danh sách entity */
+    private DentalChartResponse buildChart(String medicalRecordId, List<ToothRecord> records) {
+        return DentalChartResponse.builder()
+                .medicalRecordId(medicalRecordId)
+                .teeth(records.stream().map(this::toResponse).toList())
+                .build();
+    }
+
+    /* Chuyển ToothRecord sang DTO */
+    private ToothRecordResponse toResponse(ToothRecord tr) {
+        return ToothRecordResponse.builder()
+                .id(tr.getId())
+                .toothNumber(tr.getToothNumber())
+                .condition(tr.getCondition().name())
+                .notes(tr.getNotes())
+                .recordedAt(tr.getRecordedAt())
+                .build();
+    }
+}

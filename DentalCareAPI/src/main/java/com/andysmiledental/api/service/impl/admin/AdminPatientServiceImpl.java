@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,13 +32,17 @@ public class AdminPatientServiceImpl implements IAdminPatientService {
     private final MedicalRecordRepository medicalRecordRepository;
 
     // Lấy danh sách patient, nếu keyword rỗng thì lấy tất cả, có phân trang
+    // Native query của searchPatients không map tên field Java sang tên cột, nên phải sort theo created_at
+    // (sort theo createdAt sẽ sinh SQL lỗi: column "createdat" does not exist)
     @Override
     public Page<PatientResponse> getPatients(String keyword, Pageable pageable) {
         Page<Patient> patients;
         if (keyword == null || keyword.isBlank()) {
             patients = patientRepository.findByDeletedFalse(pageable);
         } else {
-            patients = patientRepository.searchPatients(keyword.trim(), pageable);
+            Pageable nativePageable = PageRequest.of(
+                    pageable.getPageNumber(), pageable.getPageSize(), Sort.by(Sort.Direction.DESC, "created_at"));
+            patients = patientRepository.searchPatients(keyword.trim(), nativePageable);
         }
         return patients.map(this::toResponse);
     }

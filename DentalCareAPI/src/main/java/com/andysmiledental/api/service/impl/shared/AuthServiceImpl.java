@@ -45,6 +45,9 @@ public class AuthServiceImpl implements IAuthService {
     private final IOtpService otpService;
     private final LoginAttemptService loginAttemptService;
 
+    @Value("${security.lockout-duration-minutes:30}")
+    private int lockoutDurationMinutes;
+
 
     // Bước 1: kiểm tra trùng phone/email rồi gửi OTP về email
     @Override
@@ -117,9 +120,17 @@ public class AuthServiceImpl implements IAuthService {
                 .findByPhoneNumberOrEmail(request.getIdentifier(), request.getIdentifier())
                 .orElseThrow(() -> new BadRequestException("Tài khoản không tồn tại."));
 
-        // Kiểm tra tài khoản bị khoá
+        // Kiểm tra tài khoản bị khoá, tự mở khóa nếu đã hết thời gian
         if (account.isLocked()) {
-            throw new BadRequestException("Tài khoản đã bị khoá. Vui lòng liên hệ Admin.");
+            LocalDateTime lockedUntil = account.getLockedUntil();
+            if (lockedUntil != null && lockedUntil.isBefore(LocalDateTime.now())) {
+                // Hết thời gian khóa, tự động mở khóa và tiếp tục xử lý
+                loginAttemptService.resetAttempts(account.getAccountId());
+                account.setLocked(false);
+                account.setFailedLoginAttempts(0);
+            } else {
+                throw new BadRequestException("Tài khoản đang bị khóa tạm thời. Vui lòng thử lại sau " + lockoutDurationMinutes + " phút.");
+            }
         }
         if (!account.isActive() || account.isDeleted()) {
             throw new BadRequestException("Tài khoản không hoạt động.");
@@ -133,6 +144,7 @@ public class AuthServiceImpl implements IAuthService {
 
         // Reset failed attempts khi đăng nhập thành công
         account.setFailedLoginAttempts(0);
+        account.setLocked(false);
         account.setLastLoginAt(LocalDateTime.now());
         accountRepository.save(account);
 
