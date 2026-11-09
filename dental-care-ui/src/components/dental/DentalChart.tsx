@@ -12,7 +12,7 @@
  * Cách hiển thị tình trạng:
  * - CARIES: mảng đỏ pastel mờ viền ở mặt nhai và kẽ răng, kèm điểm hố sâu.
  * - FILLED: miếng trám xanh mint hòa trộn ở mặt nhai.
- * - CROWN: mão vàng metallic phủ phần thân, chân răng giữ nguyên.
+ * - CROWN: mão sứ trắng ngọc bóng phủ phần thân, chân răng giữ nguyên.
  * - IMPLANT: bỏ chân răng tự nhiên, thay bằng trụ titan có ren, phía trên là mão sứ.
  * - MISSING: bóng răng mờ nét đứt cùng dấu X đỏ nét đứt.
  */
@@ -25,7 +25,7 @@ const CONDITION_META: Record<ToothCondition, { label: string; color: string }> =
   NORMAL:  { label: 'Bình thường', color: '#F5E8D0' },
   CARIES:  { label: 'Sâu răng',    color: '#F87171' },
   FILLED:  { label: 'Đã trám',     color: '#4ADE80' },
-  CROWN:   { label: 'Bọc sứ',      color: '#FBBF24' },
+  CROWN:   { label: 'Bọc sứ',      color: '#F8FAFC' },
   IMPLANT: { label: 'Implant',     color: '#60A5FA' },
   MISSING: { label: 'Mất răng',    color: '#94A3B8' },
 };
@@ -85,14 +85,14 @@ function ToothDefs({ uid }: { uid: string }) {
           <stop offset="0.5" stopColor="#E2E8F0" />
           <stop offset="1" stopColor="#64748B" />
         </linearGradient>
-        {/* Mão vàng metallic */}
-        <linearGradient id={`${uid}-gold`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FEF3C7" />
-          <stop offset="0.3" stopColor="#FBBF24" />
-          <stop offset="0.6" stopColor="#D97706" />
-          <stop offset="0.85" stopColor="#FBBF24" />
-          <stop offset="1" stopColor="#FDE68A" />
-        </linearGradient>
+        {/* Mão sứ trắng ngọc bóng */}
+        <radialGradient id={`${uid}-gold`} cx="0.5" cy="0.4" r="0.8">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="0.25" stopColor="#FEFEFE" />
+          <stop offset="0.6" stopColor="#F8FAFC" />
+          <stop offset="0.85" stopColor="#F1F5F9" />
+          <stop offset="1" stopColor="#E2E8F0" />
+        </radialGradient>
         {/* Mảng sâu: đỏ pastel mờ dần ra rìa */}
         <radialGradient id={`${uid}-caries`} cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#EF4444" stopOpacity="0.85" />
@@ -100,11 +100,20 @@ function ToothDefs({ uid }: { uid: string }) {
           <stop offset="1" stopColor="#F87171" stopOpacity="0" />
         </radialGradient>
         {/* Miếng trám composite xanh mint */}
-        <radialGradient id={`${uid}-filling`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#86EFAC" stopOpacity="0.95" />
-          <stop offset="0.6" stopColor="#4ADE80" stopOpacity="0.95" />
-          <stop offset="1" stopColor="#4ADE80" stopOpacity="0.65" />
+        {/* Miếng trám composite: tâm sáng lệch trên trái, tối dần ra mép như khối bóng */}
+        <radialGradient id={`${uid}-filling`} cx="0.5" cy="0.5" r="0.62" fx="0.36" fy="0.3">
+          <stop offset="0" stopColor="#D1FAE5" />
+          <stop offset="0.35" stopColor="#6EE7B7" />
+          <stop offset="0.75" stopColor="#4ADE80" />
+          <stop offset="1" stopColor="#22C55E" />
         </radialGradient>
+        {/* Blur cho các lớp của miếng trám, đơn vị theo hệ tọa độ đơn vị -1..1 của FillingPatch */}
+        <filter id={`${uid}-fsoft`} x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="0.1" />
+        </filter>
+        <filter id={`${uid}-fhi`} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="0.07" />
+        </filter>
         {/* Vệt bắt sáng trên mặt trước thân răng */}
         <linearGradient id={`${uid}-gloss`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0" />
@@ -133,7 +142,7 @@ function getPlateFill(condition: ToothCondition, uid: string): string {
 }
 
 function getPlateEdge(condition: ToothCondition): string {
-  return condition === 'CROWN' ? '#D97706' : SOFT_EDGE;
+  return condition === 'CROWN' ? '#CBD5E1' : SOFT_EDGE;
 }
 
 type ToothSvgProps = {
@@ -142,6 +151,38 @@ type ToothSvgProps = {
   fdi: number;
   uid: string;
 };
+
+// Hình khối miếng trám trong hệ tọa độ đơn vị -1..1, viền lượn không đều như vật liệu trám thật
+const FILLING_BLOB =
+  'M-0.9 0.1C-0.95 -0.45 -0.45 -0.9 0.05 -0.85C0.6 -0.95 0.95 -0.4 0.88 0.12C0.98 0.6 0.5 0.95 0 0.88C-0.55 0.98 -0.98 0.6 -0.9 0.1Z';
+
+/**
+ * Miếng trám composite 3D: bóng đổ chìm dưới viền, thân gradient mint,
+ * viền cạnh (marginal ridge) xanh sẫm, vùng sáng mềm và điểm bắt sáng.
+ * (cx, cy) là tâm, (rx, ry) là bán kính theo hệ tọa độ của SVG chứa nó.
+ */
+function FillingPatch({ uid, cx, cy, rx, ry }: { uid: string; cx: number; cy: number; rx: number; ry: number }) {
+  return (
+    <g transform={`translate(${cx} ${cy}) scale(${rx} ${ry})`}>
+      {/* Bóng chìm: miếng trám nằm lõm vào men răng */}
+      <path d={FILLING_BLOB} transform="translate(0.05 0.1) scale(1.06)"
+        fill="#14532D" opacity="0.3" filter={urlRef(uid, 'fsoft')} />
+      {/* Thân miếng trám và viền cạnh */}
+      <path d={FILLING_BLOB} fill={urlRef(uid, 'filling')}
+        stroke="#15803D" strokeOpacity="0.75" strokeWidth="0.07" strokeLinejoin="round" />
+      {/* Vùng sáng mềm phía trên trái */}
+      <path d={FILLING_BLOB} transform="translate(-0.14 -0.18) scale(0.5)"
+        fill="#FFFFFF" opacity="0.5" filter={urlRef(uid, 'fhi')} />
+      {/* Điểm bắt sáng gắt tạo cảm giác bóng */}
+      <ellipse cx="-0.34" cy="-0.42" rx="0.17" ry="0.09" fill="#FFFFFF" opacity="0.9"
+        transform="rotate(-28 -0.34 -0.42)" />
+      {/* Vài hạt hạt độn nhỏ tạo kết cấu composite */}
+      <circle cx="0.28" cy="0.22" r="0.04" fill="#FFFFFF" opacity="0.4" />
+      <circle cx="0.1" cy="0.45" r="0.03" fill="#FFFFFF" opacity="0.35" />
+      <circle cx="0.46" cy="-0.1" r="0.03" fill="#166534" opacity="0.3" />
+    </g>
+  );
+}
 
 // Mặt nhai nhìn từ trên, chỉ có ở tiền hàm và hàm lớn
 function OcclusalPlateSVG({
@@ -195,10 +236,7 @@ function OcclusalPlateSVG({
                   <circle cx={vw / 2} cy={vh / 2} r={vh * 0.05} fill="#B91C1C" opacity="0.7" filter={urlRef(uid, 'pit')} />
                 </>
               ) : (
-                <g style={{ mixBlendMode: 'multiply' }}>
-                  <ellipse cx={vw / 2} cy={vh / 2} rx={vw * 0.2} ry={vh * 0.17}
-                    fill={urlRef(uid, 'filling')} stroke="#22C55E" strokeOpacity="0.5" strokeWidth="0.5" />
-                </g>
+                <FillingPatch uid={uid} cx={vw / 2} cy={vh / 2} rx={vw * 0.22} ry={vh * 0.2} />
               )}
             </g>
           </>
@@ -218,9 +256,9 @@ function ToothAnatomySVG({ condition, jaw, fdi, uid }: ToothSvgProps) {
   const pathData = t ? TOOTH_PATHS[t.template] : null;
   if (!t || !pathData) return null;
 
-  // Hàm trên giữ nguyên (chân lên), hàm dưới xoay 180 độ (chân xuống), răng bên trái mirror ngang
+  // Template gốc có chân răng hướng xuống. Hàm trên xoay 180 độ để chân hướng lên, hàm dưới giữ nguyên; răng bên trái mirror ngang.
   const transforms: string[] = [];
-  if (t.rotate === 180) transforms.push('rotate(180deg)');
+  if (jaw === 'upper') transforms.push('rotate(180deg)');
   if (t.mirrorY) transforms.push('scaleX(-1)');
   const cssTransform = transforms.join(' ') || undefined;
   const svgStyle = { display: 'block', transformOrigin: 'center', transform: cssTransform } as const;
@@ -295,21 +333,17 @@ function ToothAnatomySVG({ condition, jaw, fdi, uid }: ToothSvgProps) {
 
               {condition === 'FILLED' && (
                 <g clipPath={clipUrl}>
-                  <g style={{ mixBlendMode: 'multiply' }}>
-                    <path d="M13 54c0-4 4-6.5 8-6s7 3 6.5 7.5-4 6.5-8 6.5-6.5-3-6.5-8z"
-                      fill={urlRef(uid, 'filling')} stroke="#22C55E" strokeWidth="0.5" strokeOpacity="0.5" />
-                  </g>
-                  <ellipse cx="18" cy="52" rx="2" ry="1.2" fill="#FFFFFF" opacity="0.55" />
+                  <FillingPatch uid={uid} cx={20} cy={54} rx={7.5} ry={8} />
                 </g>
               )}
 
               {isCrown && (
                 <>
-                  {/* Mão vàng chỉ bọc phần thân, chân răng giữ nguyên */}
+                  {/* Mão sứ trắng ngọc chỉ bọc phần thân, chân răng giữ nguyên */}
                   <path d={pathData.base} clipPath={urlRef(uid, 'body')} fill={urlRef(uid, 'gold')}
-                    stroke="#B45309" strokeWidth="0.6" strokeLinejoin="round" />
+                    stroke="#CBD5E1" strokeWidth="0.6" strokeLinejoin="round" />
                   <path d={pathData.base} clipPath={urlRef(uid, 'body')} fill="none"
-                    stroke="#FEF3C7" strokeWidth="0.5" strokeOpacity="0.85" strokeLinejoin="round" />
+                    stroke="#FFFFFF" strokeWidth="0.5" strokeOpacity="0.95" strokeLinejoin="round" />
                 </>
               )}
             </>
@@ -356,6 +390,7 @@ function ToothCell({
 }) {
   return (
     <div
+      data-fdi={fdi}
       className={[
         'flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5',
         'max-w-[52px]',
@@ -374,7 +409,7 @@ function ToothCell({
       </div>
       <span className={[
         'rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums leading-none transition-colors sm:text-[11px]',
-        isActive ? 'bg-dental-500 text-white' : 'text-neutral-400',
+        isActive ? 'bg-dental-500 text-white' : 'text-neutral-600',
       ].join(' ')}>
         {fdi}
       </span>
@@ -420,7 +455,7 @@ export default function DentalChart({
           onClick={() => onToothClick?.(fdi)}
         />
       ))}
-      <div className="w-px self-stretch bg-neutral-200 mx-0.5 sm:mx-1" />
+      <div className="w-px self-stretch bg-neutral-300 mx-0.5 sm:mx-1" />
       {row.slice(8).map((fdi) => (
         <ToothCell key={fdi} fdi={fdi} jaw={jaw} uid={uid}
           condition={getCondition(fdi)}
@@ -452,23 +487,23 @@ export default function DentalChart({
       </div>
 
       {/* Chart co giãn theo container, không có thanh cuộn ngang */}
-      <div className="w-full space-y-3">
-        <p className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider pl-1">Hàm trên</p>
+      <div className="w-full space-y-3 rounded-xl bg-neutral-200 p-3 sm:p-4">
+        <p className="text-[11px] font-semibold text-neutral-600 uppercase tracking-wider pl-1">Hàm trên</p>
 
         {renderRow(UPPER_ROW, 'upper')}
 
         {/* Divider đường nướu */}
         <div className="flex items-center gap-2 px-2">
-          <div className="flex-1 h-px bg-neutral-200" />
+          <div className="flex-1 h-px bg-neutral-300" />
           <span className="text-[10px] text-neutral-400 font-medium whitespace-nowrap bg-neutral-100 px-3 py-0.5 rounded-full border border-neutral-200">
             Đường nướu
           </span>
-          <div className="flex-1 h-px bg-neutral-200" />
+          <div className="flex-1 h-px bg-neutral-300" />
         </div>
 
         {renderRow(LOWER_ROW, 'lower')}
 
-        <p className="text-[11px] font-semibold text-neutral-400 uppercase tracking-wider pl-1">Hàm dưới</p>
+        <p className="text-[11px] font-semibold text-neutral-600 uppercase tracking-wider pl-1">Hàm dưới</p>
       </div>
 
       {/* Legend */}

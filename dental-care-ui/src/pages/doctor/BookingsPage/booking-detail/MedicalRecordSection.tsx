@@ -6,6 +6,7 @@ import { SERVICE_TYPE_LABEL } from "./bookingDetailConstants";
 import { EntryForm, EntryRow, EntryDetailFields } from "./MedicalRecordEntryForm";
 import { MedicalRecordCreateForm } from "./MedicalRecordCreateForm";
 import { MedicalRecordInfo } from "./MedicalRecordInfo";
+import DentalChartEditor from "../../../../components/dental/DentalChartEditor";
 
 // Khối phiếu khám lâm sàng: mở hồ sơ mới, xem, sửa thông tin tổng quát và chi tiết từng lần khám
 export function MedicalRecordSection({
@@ -118,6 +119,14 @@ export function MedicalRecordSection({
             }}
           />
         )}
+      </div>
+
+      {/* Sơ đồ răng — bác sĩ ghi nhận tình trạng từng răng */}
+      <div className="space-y-2 pt-1">
+        <h4 className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
+          Sơ đồ răng
+        </h4>
+        <DentalChartEditor medicalRecordId={medicalRecord.medicalRecordId} />
       </div>
     </section>
   );

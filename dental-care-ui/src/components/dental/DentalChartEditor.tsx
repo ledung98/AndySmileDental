@@ -9,7 +9,7 @@ import {
   type ToothRecordResponse,
 } from '../../api/dentalChartApi';
 import DentalChart from './DentalChart';
-import ToothDetailPopover from './ToothDetailPopover';
+import { AnchoredToothPopover } from './ToothDetailPopover';
 
 /* State local của từng răng trong editor */
 interface ToothState {
@@ -133,17 +133,16 @@ export default function DentalChartEditor({ medicalRecordId }: Props) {
           useImageAsset
         />
 
-        {/* Popover hiện ngay phía trên/dưới chart, căn giữa */}
+        {/* Popover bám theo ô răng đang chọn: ưu tiên bên phải, hết chỗ thì lật sang trái */}
         {activeTooth !== null && activeState !== null && (
-          <div className="absolute -top-2 left-1/2 -translate-x-1/2 -translate-y-full z-40">
-            <ToothDetailPopover
-              toothNumber={activeTooth}
-              initialCondition={activeState.condition}
-              initialNotes={activeState.notes}
-              onSave={handleSaveTooth}
-              onClose={() => setActiveTooth(null)}
-            />
-          </div>
+          <AnchoredToothPopover
+            containerRef={containerRef}
+            toothNumber={activeTooth}
+            initialCondition={activeState.condition}
+            initialNotes={activeState.notes}
+            onSave={handleSaveTooth}
+            onClose={() => setActiveTooth(null)}
+          />
         )}
       </div>
     </div>

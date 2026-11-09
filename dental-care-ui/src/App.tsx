@@ -24,6 +24,7 @@ import NotFoundPage from "./pages/public/NotFoundPage";
 
 // Dev shortcut — chỉ hoạt động khi import.meta.env.DEV = true
 import DevDentalChartPage from "./pages/dev/DevDentalChartPage";
+import DevDentalChartV2Page from "./pages/dev/DevDentalChartV2Page";
 
 // Admin Pages
 import DashboardPage from "./pages/admin/DashboardPage";
@@ -198,7 +199,10 @@ function App() {
 
         {/* Dev shortcut — bypass auth, xem dental chart với mock data */}
         {import.meta.env.DEV && (
-          <Route path="/dev/dental-chart" element={<DevDentalChartPage />} />
+          <>
+            <Route path="/dev/dental-chart" element={<DevDentalChartPage />} />
+            <Route path="/dev/dental-chart-v2" element={<DevDentalChartV2Page />} />
+          </>
         )}
 
         {/* Fallback 404 — URL không khớp bất kỳ route nào */}

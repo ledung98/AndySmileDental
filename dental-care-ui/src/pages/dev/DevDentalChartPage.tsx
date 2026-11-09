@@ -1,8 +1,9 @@
 // Dev-only page — test DentalChart với mock data, bypass auth
 // Accessible qua route /dev/dental-chart khi import.meta.env.DEV = true
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import DentalChart from '../../components/dental/DentalChart';
-import ToothDetailPopover from '../../components/dental/ToothDetailPopover';
+import { AnchoredToothPopover } from '../../components/dental/ToothDetailPopover';
 import type { ToothCondition, ToothRecordResponse } from '../../api/dentalChartApi';
 
 const INITIAL_TEETH: ToothRecordResponse[] = [
@@ -19,6 +20,7 @@ const INITIAL_TEETH: ToothRecordResponse[] = [
 export default function DevDentalChartPage() {
   const [teeth, setTeeth] = useState<ToothRecordResponse[]>(INITIAL_TEETH);
   const [activeTooth, setActiveTooth] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const handleToothClick = (n: number) => {
     setActiveTooth((prev) => (prev === n ? null : n));
@@ -52,16 +54,24 @@ export default function DevDentalChartPage() {
             <p className="text-sm font-bold text-amber-700">DEV MODE — Dental Chart Test</p>
             <p className="text-xs text-amber-600 mt-0.5">Click vào răng để chỉnh condition. Không lưu API.</p>
           </div>
-          <button
-            type="button"
-            onClick={() => setTeeth(INITIAL_TEETH)}
-            className="text-xs font-semibold text-amber-700 border border-amber-300 rounded-lg px-3 py-1.5 hover:bg-amber-100 transition-colors"
-          >
-            Reset mock
-          </button>
+          <div className="flex items-center gap-2">
+            <Link
+              to="/dev/dental-chart-v2"
+              className="text-xs font-semibold text-cyan-700 border border-cyan-300 bg-cyan-50 rounded-lg px-3 py-1.5 hover:bg-cyan-100 transition-colors"
+            >
+              Xem V2 Clinical →
+            </Link>
+            <button
+              type="button"
+              onClick={() => setTeeth(INITIAL_TEETH)}
+              className="text-xs font-semibold text-amber-700 border border-amber-300 rounded-lg px-3 py-1.5 hover:bg-amber-100 transition-colors"
+            >
+              Reset mock
+            </button>
+          </div>
         </div>
 
-        <div className="relative">
+        <div ref={containerRef} className="relative">
           <DentalChart
             teeth={teeth}
             onToothClick={handleToothClick}
@@ -70,15 +80,14 @@ export default function DevDentalChartPage() {
           />
 
           {activeTooth !== null && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50">
-              <ToothDetailPopover
-                toothNumber={activeTooth}
-                initialCondition={activeRecord?.condition ?? 'NORMAL'}
-                initialNotes={activeRecord?.notes ?? ''}
-                onSave={handleSave}
-                onClose={() => setActiveTooth(null)}
-              />
-            </div>
+            <AnchoredToothPopover
+              containerRef={containerRef}
+              toothNumber={activeTooth}
+              initialCondition={activeRecord?.condition ?? 'NORMAL'}
+              initialNotes={activeRecord?.notes ?? ''}
+              onSave={handleSave}
+              onClose={() => setActiveTooth(null)}
+            />
           )}
         </div>
 
