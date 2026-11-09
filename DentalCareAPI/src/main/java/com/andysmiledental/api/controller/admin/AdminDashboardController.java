@@ -1,7 +1,19 @@
 package com.andysmiledental.api.controller.admin;
 
 import com.andysmiledental.api.dto.response.ApiResponse;
+import com.andysmiledental.api.dto.response.admin.AdminDashboardSummaryResponse;
+import com.andysmiledental.api.dto.response.admin.AdminTodaySummaryResponse;
+import com.andysmiledental.api.dto.response.admin.AdminRevenueSummaryResponse;
+import com.andysmiledental.api.dto.response.admin.AdminPatientSummaryResponse;
+import com.andysmiledental.api.dto.response.admin.AdminCompletionRateResponse;
 import com.andysmiledental.api.dto.response.admin.DashboardResponse;
+import com.andysmiledental.api.dto.response.admin.AdminRevenueByMonthResponse;
+import com.andysmiledental.api.dto.response.admin.AdminBookingTrendResponse;
+import com.andysmiledental.api.dto.response.admin.AdminTopServicesResponse;
+import com.andysmiledental.api.dto.response.admin.AdminBookingTypeDistributionResponse;
+import com.andysmiledental.api.dto.response.admin.AdminTopDoctorsResponse;
+import com.andysmiledental.api.dto.response.admin.AdminPendingInvoicesResponse;
+import com.andysmiledental.api.dto.response.admin.AdminRecentActivityResponse;
 import com.andysmiledental.api.service.interfaces.admin.IAdminDashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -9,11 +21,16 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.validation.annotation.Validated;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 @RestController
 @RequestMapping("/api/admin/dashboard")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
+@Validated
 public class AdminDashboardController {
 
     private final IAdminDashboardService dashboardService;
@@ -24,5 +41,98 @@ public class AdminDashboardController {
         DashboardResponse data = dashboardService.getDashboard();
         return ResponseEntity.ok(ApiResponse.success("Lấy dữ liệu dashboard thành công", data));
     }
+
+    // Lấy bốn nhóm chỉ số chính để hiển thị các thẻ đầu trang dashboard admin.
+    @GetMapping("/summary")
+    public ResponseEntity<ApiResponse<AdminDashboardSummaryResponse>> getSummary() {
+        AdminDashboardSummaryResponse data = dashboardService.getSummary();
+        return ResponseEntity.ok(ApiResponse.success("Lấy tổng quan dashboard admin thành công", data));
+    }
+
+    // Lấy số liệu lịch hẹn và check-in hôm nay cho stat card Admin.
+    @GetMapping("/today-summary")
+    public ResponseEntity<ApiResponse<AdminTodaySummaryResponse>> getTodaySummary() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy tổng quan lịch hẹn hôm nay thành công",
+                dashboardService.getTodaySummary()));
+    }
+
+    // Lấy doanh thu Invoice PAID tháng này và tháng trước cho stat card Admin.
+    @GetMapping("/revenue-summary")
+    public ResponseEntity<ApiResponse<AdminRevenueSummaryResponse>> getRevenueSummary() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy tổng quan doanh thu thành công",
+                dashboardService.getRevenueSummary()));
+    }
+
+    // Lấy số hồ sơ bệnh nhân mới tháng này và tháng trước cho stat card Admin.
+    @GetMapping("/patient-summary")
+    public ResponseEntity<ApiResponse<AdminPatientSummaryResponse>> getPatientSummary() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy tổng quan bệnh nhân mới thành công",
+                dashboardService.getPatientSummary()));
+    }
+
+    // Lấy tỷ lệ hoàn thành và số lịch no-show đã có kết quả đến hết ngày hôm qua.
+    @GetMapping("/completion-rate")
+    public ResponseEntity<ApiResponse<AdminCompletionRateResponse>> getCompletionRate() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy tỷ lệ hoàn thành lịch hẹn thành công",
+                dashboardService.getCompletionRate()));
+    }
+
+    // Lấy doanh thu PAID của đủ mười hai tháng trong năm được yêu cầu.
+    @GetMapping("/revenue-by-month")
+    public ResponseEntity<ApiResponse<AdminRevenueByMonthResponse>> getRevenueByMonth(
+            @RequestParam @Min(2000) @Max(2100) int year) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy doanh thu theo tháng thành công",
+                dashboardService.getRevenueByMonth(year)));
+    }
+
+    // Lấy xu hướng lịch hẹn theo ba nhóm trạng thái của các ngày gần nhất.
+    @GetMapping("/booking-trend")
+    public ResponseEntity<ApiResponse<AdminBookingTrendResponse>> getBookingTrend(
+            @RequestParam(defaultValue = "7") @Min(1) @Max(31) int days) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy xu hướng lịch hẹn thành công",
+                dashboardService.getBookingTrend(days)));
+    }
+
+    // Lấy danh sách dịch vụ có nhiều booking nhất trong tháng hiện tại.
+    @GetMapping("/top-services")
+    public ResponseEntity<ApiResponse<AdminTopServicesResponse>> getTopServices(
+            @RequestParam(defaultValue = "current") String month,
+            @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limit) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy top dịch vụ thành công",
+                dashboardService.getTopServices(month, limit)));
+    }
+
+    // Lấy phân bổ booking theo loại cho biểu đồ donut dashboard.
+    @GetMapping("/booking-type-distribution")
+    public ResponseEntity<ApiResponse<AdminBookingTypeDistributionResponse>> getBookingTypeDistribution() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy phân bổ loại booking thành công",
+                dashboardService.getBookingTypeDistribution()));
+    }
+
+    // Lấy các bác sĩ có doanh thu Invoice PAID cao nhất trong tháng hiện tại.
+    @GetMapping("/top-doctors")
+    public ResponseEntity<ApiResponse<AdminTopDoctorsResponse>> getTopDoctors(
+            @RequestParam(defaultValue = "current") String month,
+            @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limit) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy top bác sĩ thành công",
+                dashboardService.getTopDoctors(month, limit)));
+    }
+
+    // Lấy invoice PENDING gần nhất để Admin theo dõi công nợ đang chờ thu.
+    @GetMapping("/pending-invoices")
+    public ResponseEntity<ApiResponse<AdminPendingInvoicesResponse>> getPendingInvoices(
+            @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limit) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy invoice chờ thu thành công",
+                dashboardService.getPendingInvoices(limit)));
+    }
+
+    // Lấy feed hoạt động mới nhất gồm booking, thanh toán, khóa tài khoản và no-show.
+    @GetMapping("/recent-activity")
+    public ResponseEntity<ApiResponse<AdminRecentActivityResponse>> getRecentActivity(
+            @RequestParam(defaultValue = "10") @Min(1) @Max(50) int limit) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy hoạt động gần đây thành công",
+                dashboardService.getRecentActivity(limit)));
+    }
+
 }
 

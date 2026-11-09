@@ -7,9 +7,14 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface AccountRepository extends JpaRepository<Account, String> {
+
+    // Lấy tài khoản đang bị khóa gần đây để ghép vào feed hoạt động dashboard.
+    Page<Account> findByLockedTrueAndDeletedFalseOrderByUpdatedAtDesc(Pageable pageable);
 
     // Tìm account theo phone hoặc email (dùng cho đăng nhập)
     Optional<Account> findByPhoneNumberOrEmail(String phoneNumber, String email);

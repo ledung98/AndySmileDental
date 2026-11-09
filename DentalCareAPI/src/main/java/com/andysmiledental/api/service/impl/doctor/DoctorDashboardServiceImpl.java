@@ -1,0 +1,168 @@
+package com.andysmiledental.api.service.impl.doctor;
+
+import com.andysmiledental.api.dto.response.doctor.*;
+import com.andysmiledental.api.entity.Booking;
+import com.andysmiledental.api.entity.TreatmentSession;
+import com.andysmiledental.api.repository.BookingRepository;
+import com.andysmiledental.api.repository.InvoiceRepository;
+import com.andysmiledental.api.repository.TreatmentPlanRepository;
+import com.andysmiledental.api.repository.TreatmentSessionRepository;
+import com.andysmiledental.api.service.interfaces.doctor.IDoctorDashboardService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class DoctorDashboardServiceImpl implements IDoctorDashboardService {
+
+    private final BookingRepository bookingRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final TreatmentPlanRepository treatmentPlanRepository;
+    private final TreatmentSessionRepository treatmentSessionRepository;
+
+    // Lấy các chỉ số hôm nay, số buổi DONE và doanh thu PAID theo bác sĩ hiện tại.
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorTodayStatsResponse getTodayStats(String staffId) {
+        LocalDate today = LocalDate.now();
+        LocalDate firstDayThisMonth = today.withDayOfMonth(1);
+        LocalDate firstDayNextMonth = firstDayThisMonth.plusMonths(1);
+        LocalDate firstDayLastMonth = firstDayThisMonth.minusMonths(1);
+        long total = bookingRepository.countActiveDoctorBookingsByDate(staffId, today);
+        long completed = bookingRepository.countDoctorBookingByDateAndStatus(staffId, today, 4);
+
+        return DoctorTodayStatsResponse.builder()
+                .totalBookingsToday(total).completedBookingsToday(completed).waitingBookingsToday(total - completed)
+                .completedSessionsThisMonth(bookingRepository.countDoneDoctorBookingsByWorkDateRange(
+                        staffId, firstDayThisMonth, firstDayNextMonth))
+                .completedSessionsLastMonth(bookingRepository.countDoneDoctorBookingsByWorkDateRange(
+                        staffId, firstDayLastMonth, firstDayThisMonth))
+                .contributedRevenueThisMonth(revenueOrZero(staffId, firstDayThisMonth, firstDayNextMonth))
+                .contributedRevenueLastMonth(revenueOrZero(staffId, firstDayLastMonth, firstDayThisMonth))
+                .build();
+    }
+
+    // Lấy bảng bệnh nhân hôm nay, chỉ gồm lịch đã gắn slot của chính bác sĩ và đã sắp theo giờ tăng dần.
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorTodayPatientsResponse getTodayPatients(String staffId) {
+        List<DoctorTodayPatientsResponse.Patient> patients = bookingRepository
+                .findDoctorTaskList(staffId, LocalDate.now(), null, null, PageRequest.of(0, 1000))
+                .stream().filter(booking -> booking.getBookingStatus() != 5 && booking.getBookingStatus() != 6)
+                .map(this::toTodayPatient).toList();
+        return DoctorTodayPatientsResponse.builder().patients(patients).build();
+    }
+
+    // Lấy số plan ACTIVE cùng số session đã có scheduled booking trong bảy ngày kế tiếp.
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorTreatmentSummaryResponse getTreatmentSummary(String staffId) {
+        LocalDate today = LocalDate.now();
+        return DoctorTreatmentSummaryResponse.builder()
+                .activeTreatmentPlans(treatmentPlanRepository.countByDoctor_StaffIdAndStatus(staffId, 0))
+                .followUpsDueWithinSevenDays(treatmentSessionRepository.countUpcomingSessionsByDoctor(
+                        staffId, today, today.plusDays(7)))
+                .build();
+    }
+
+    // Dựng từng bucket bảy ngày liên tiếp, tuần cuối cùng kết thúc ở hôm nay để biểu đồ luôn có dữ liệu gần nhất.
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorWeeklyStatsResponse getWeeklyStats(String staffId, int weeks) {
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = today.minusDays((long) weeks * 7 - 1);
+        Map<LocalDate, long[]> counts = new LinkedHashMap<>();
+        for (int index = 0; index < weeks; index++) {
+            counts.put(startDate.plusDays((long) index * 7), new long[2]);
+        }
+        for (Object[] row : bookingRepository.countDoctorBookingsByWorkDateAndStatus(staffId, startDate, today)) {
+            int status = ((Number) row[1]).intValue();
+            if (status != 4 && status != 5 && status != 6) continue;
+            LocalDate bucket = startDate.plusDays((long) Math.floorDiv(
+                    ((LocalDate) row[0]).toEpochDay() - startDate.toEpochDay(), 7) * 7);
+            long[] value = counts.get(bucket);
+            if (status == 4) value[0] += ((Number) row[2]).longValue();
+            else value[1] += ((Number) row[2]).longValue();
+        }
+        List<DoctorWeeklyStatsResponse.Week> data = counts.entrySet().stream().map(entry ->
+                DoctorWeeklyStatsResponse.Week.builder().startDate(entry.getKey())
+                        .endDate(entry.getKey().plusDays(6)).done(entry.getValue()[0])
+                        .cancelledOrNoShow(entry.getValue()[1]).build()).toList();
+        return DoctorWeeklyStatsResponse.builder().weeks(weeks).data(data).build();
+    }
+
+    // Lấy năm nhóm loại booking của tháng hiện tại, giữ cả nhóm chưa phát sinh để FE vẽ biểu đồ nhất quán.
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorServiceDistributionResponse getServiceDistribution(String staffId) {
+        LocalDate startDate = LocalDate.now().withDayOfMonth(1);
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (String type : List.of("CONSULTATION", "SINGLE", "BRACES", "IMPLANT", "FOLLOW_UP")) counts.put(type, 0L);
+        for (Object[] row : bookingRepository.countDoctorBookingTypesByWorkDateRange(staffId, startDate, startDate.plusMonths(1))) {
+            String type = ((Number) row[0]).intValue() == 2 ? "FOLLOW_UP" : serviceTypeLabel(((Number) row[1]).intValue());
+            counts.computeIfPresent(type, (ignored, value) -> value + ((Number) row[2]).longValue());
+        }
+        return DoctorServiceDistributionResponse.builder().distributions(counts.entrySet().stream()
+                .map(entry -> DoctorServiceDistributionResponse.Item.builder().type(entry.getKey()).count(entry.getValue()).build())
+                .toList()).build();
+    }
+
+    // Lấy session tái khám đã được tạo booking, không suy diễn ngày từ interval để tránh trả về lịch chưa tồn tại.
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorUpcomingSessionsResponse getUpcomingSessions(String staffId, int days, int limit) {
+        LocalDate today = LocalDate.now();
+        List<DoctorUpcomingSessionsResponse.Session> sessions = treatmentSessionRepository
+                .findUpcomingSessionsByDoctor(staffId, today, today.plusDays(days), PageRequest.of(0, limit)).stream()
+                .map(this::toUpcomingSession).toList();
+        return DoctorUpcomingSessionsResponse.builder().sessions(sessions).build();
+    }
+
+    // Chuyển booking sang dữ liệu bảng hôm nay mà không làm lộ thông tin của bệnh nhân khác.
+    private DoctorTodayPatientsResponse.Patient toTodayPatient(Booking booking) {
+        return DoctorTodayPatientsResponse.Patient.builder().bookingId(booking.getBookingId())
+                .patientId(booking.getPatientProfile().getPatient().getPatientId())
+                .patientCode(booking.getPatientProfile().getPatient().getPatientCode())
+                .patientName(booking.getPatientProfile().getPatient().getFullName())
+                .startTime(booking.getDoctorSchedule().getStartTime())
+                .serviceName(booking.getDoctorSchedule().getService().getServiceName())
+                .roomName(booking.getDoctorSchedule().getRoom() == null ? null : booking.getDoctorSchedule().getRoom().getRoomName())
+                .bookingType(booking.getBookingType()).bookingStatus(booking.getBookingStatus()).build();
+    }
+
+    // Chuyển session kèm booking tái khám đã eager load sang dữ liệu tối giản cho dashboard.
+    private DoctorUpcomingSessionsResponse.Session toUpcomingSession(TreatmentSession session) {
+        return DoctorUpcomingSessionsResponse.Session.builder().treatmentPlanId(session.getTreatmentPlan().getTreatmentPlanId())
+                .patientName(session.getTreatmentPlan().getPatientProfile().getPatient().getFullName())
+                .planType(session.getTreatmentPlan().getPlanType()).sessionOrder(session.getSessionOrder())
+                .totalSessions(session.getTreatmentPlan().getTotalSessions())
+                .scheduledDate(session.getScheduledBooking().getDoctorSchedule().getWorkDate())
+                .startTime(session.getScheduledBooking().getDoctorSchedule().getStartTime()).build();
+    }
+
+    // Đọc doanh thu PAID từ repository và chuẩn hóa null thành zero cho response ổn định.
+    private BigDecimal revenueOrZero(String staffId, LocalDate startDate, LocalDate endDate) {
+        BigDecimal value = invoiceRepository.sumPaidRevenueByDoctorAndPaidAtRange(
+                staffId, startDate.atStartOfDay(), endDate.atStartOfDay());
+        return value == null ? BigDecimal.ZERO : value;
+    }
+
+    // Ánh xạ ordinal ServiceType sang nhãn năm nhóm đã thống nhất cho dashboard.
+    private String serviceTypeLabel(int serviceType) {
+        return switch (serviceType) {
+            case 0 -> "SINGLE";
+            case 1 -> "BRACES";
+            case 2 -> "IMPLANT";
+            case 3 -> "CONSULTATION";
+            default -> "UNKNOWN";
+        };
+    }
+}

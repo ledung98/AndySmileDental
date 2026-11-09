@@ -11,9 +11,21 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 @Repository
 public interface PatientProfileRepository extends JpaRepository<PatientProfile, String> {
+
+    // Đếm hồ sơ bệnh nhân mới, không tính hồ sơ đã xóa mềm.
+    @Query("""
+        SELECT COUNT(pp) FROM PatientProfile pp
+        WHERE pp.createdAt >= :startDateTime
+          AND pp.createdAt < :endDateTime
+          AND pp.deleted = false
+        """)
+    long countActiveProfilesCreatedBetween(
+            @Param("startDateTime") LocalDateTime startDateTime,
+            @Param("endDateTime") LocalDateTime endDateTime);
 
     // Tìm tất cả profile chưa xoá của một account (hiển thị danh sách chính qua thực thể Account)
     List<PatientProfile> findByAccountAndDeletedFalse(Account account);

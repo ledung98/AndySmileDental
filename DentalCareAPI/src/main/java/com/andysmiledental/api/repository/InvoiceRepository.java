@@ -7,11 +7,91 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, String> {
+
+    // Tổng hợp doanh thu Invoice PAID theo tháng của một năm dựa trên thời điểm thu tiền thực tế.
+    @Query("""
+        SELECT EXTRACT(MONTH FROM i.paidAt), COALESCE(SUM(i.finalAmount), 0)
+        FROM Invoice i
+        WHERE i.status = 2
+          AND i.paidAt >= :startDateTime
+          AND i.paidAt < :endDateTime
+        GROUP BY EXTRACT(MONTH FROM i.paidAt)
+        ORDER BY EXTRACT(MONTH FROM i.paidAt)
+        """)
+    List<Object[]> sumPaidRevenueGroupByMonth(
+            @Param("startDateTime") LocalDateTime startDateTime,
+            @Param("endDateTime") LocalDateTime endDateTime);
+
+    // Tính doanh thu từ invoice PAID trong khoảng thời gian thu tiền thực tế.
+    @Query("""
+        SELECT COALESCE(SUM(i.finalAmount), 0)
+        FROM Invoice i
+        WHERE i.status = 2
+          AND i.paidAt >= :startDateTime
+          AND i.paidAt < :endDateTime
+        """)
+    BigDecimal sumPaidRevenueByPaidAtRange(
+            @Param("startDateTime") LocalDateTime startDateTime,
+            @Param("endDateTime") LocalDateTime endDateTime);
+
+    // Tính doanh thu PAID đóng góp của riêng một bác sĩ theo thời điểm thu tiền thực tế.
+    @Query("""
+        SELECT COALESCE(SUM(i.finalAmount), 0) FROM Invoice i
+        JOIN i.booking b JOIN b.doctorSchedule ds
+        WHERE i.status = 2 AND ds.doctor.staffId = :staffId
+          AND i.paidAt >= :startDateTime AND i.paidAt < :endDateTime
+        """)
+    BigDecimal sumPaidRevenueByDoctorAndPaidAtRange(@Param("staffId") String staffId,
+                                                     @Param("startDateTime") LocalDateTime startDateTime,
+                                                     @Param("endDateTime") LocalDateTime endDateTime);
+
+    // Lấy invoice PENDING mới chuyển trạng thái gần nhất để hiển thị bảng chờ thu của dashboard.
+    Page<Invoice> findByStatusOrderByUpdatedAtDesc(int status, Pageable pageable);
+
+    // Đếm và cộng tổng tiền invoice PENDING để hiển thị stat card thu ngân thời gian thực.
+    @Query("SELECT COUNT(i), COALESCE(SUM(i.finalAmount), 0) FROM Invoice i WHERE i.status = 1")
+    Object[] summarizePendingInvoices();
+
+    // Lấy invoice PENDING lâu nhất trước, không fetch collection items để database áp dụng Pageable chính xác.
+    @Query("""
+        SELECT DISTINCT i FROM Invoice i
+        JOIN FETCH i.booking b
+        JOIN FETCH b.patientProfile pp
+        JOIN FETCH pp.patient
+        JOIN FETCH b.doctorSchedule ds
+        JOIN FETCH ds.doctor
+        WHERE i.status = 1
+        ORDER BY i.updatedAt ASC
+        """)
+    List<Invoice> findReceptionistPendingInvoices(Pageable pageable);
+
+    // Lấy invoice PAID mới nhất để ghép vào feed hoạt động dashboard.
+    Page<Invoice> findByStatusOrderByPaidAtDesc(int status, Pageable pageable);
+
+    // Lấy bác sĩ có doanh thu PAID cao nhất trong khoảng thời gian thu tiền, trả về thông tin bác sĩ và doanh thu.
+    @Query("""
+        SELECT ds.doctor.staffId, ds.doctor.fullName, ds.doctor.avatarUrl,
+               COALESCE(SUM(i.finalAmount), 0)
+        FROM Invoice i
+        JOIN i.booking b
+        JOIN b.doctorSchedule ds
+        WHERE i.status = 2
+          AND i.paidAt >= :startDateTime
+          AND i.paidAt < :endDateTime
+        GROUP BY ds.doctor.staffId, ds.doctor.fullName, ds.doctor.avatarUrl
+        ORDER BY COALESCE(SUM(i.finalAmount), 0) DESC
+        """)
+    List<Object[]> findTopDoctorsByPaidRevenue(
+            @Param("startDateTime") LocalDateTime startDateTime,
+            @Param("endDateTime") LocalDateTime endDateTime,
+            Pageable pageable);
 
     // Lấy tất cả invoice của một booking
     List<Invoice> findByBooking_BookingId(String bookingId);

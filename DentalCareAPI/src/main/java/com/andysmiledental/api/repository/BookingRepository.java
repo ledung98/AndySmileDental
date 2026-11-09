@@ -61,6 +61,109 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
     @Query("SELECT COUNT(b) FROM Booking b WHERE b.createdAt >= :startOfDay AND b.createdAt < :endOfDay")
     long countBookingsToday(@Param("startOfDay") LocalDateTime startOfDay, @Param("endOfDay") LocalDateTime endOfDay);
 
+    // INNER JOIN chỉ thống kê booking đã gắn DoctorSchedule, không tính PENDING_SLOT_SELECTION hoặc FOLLOW_UP chưa chọn slot.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE ds.workDate = :workDate
+          AND b.bookingStatus NOT IN (5, 6)
+        """)
+    long countScheduledBookingsByDate(@Param("workDate") LocalDate workDate);
+
+    // INNER JOIN chỉ thống kê booking đã gắn DoctorSchedule, không tính PENDING_SLOT_SELECTION hoặc FOLLOW_UP chưa chọn slot.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE ds.workDate = :workDate
+          AND b.bookingStatus IN (2, 3, 4, 7)
+        """)
+    long countCheckedInBookingsByDate(@Param("workDate") LocalDate workDate);
+
+    // INNER JOIN chỉ thống kê booking đã gắn DoctorSchedule, không tính PENDING_SLOT_SELECTION hoặc FOLLOW_UP chưa chọn slot.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE ds.workDate >= :startDate
+          AND ds.workDate < :endDate
+          AND b.bookingStatus <> 0
+        """)
+    long countNonPendingBookingsByWorkDateRange(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // INNER JOIN chỉ thống kê booking đã gắn DoctorSchedule, không tính PENDING_SLOT_SELECTION hoặc FOLLOW_UP chưa chọn slot.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE ds.workDate >= :startDate
+          AND ds.workDate < :endDate
+          AND b.bookingStatus = 4
+        """)
+    long countDoneBookingsByWorkDateRange(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // INNER JOIN chỉ thống kê booking đã gắn DoctorSchedule, không tính PENDING_SLOT_SELECTION hoặc FOLLOW_UP chưa chọn slot.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE ds.workDate >= :startDate
+          AND ds.workDate < :endDate
+          AND b.bookingStatus = 6
+        """)
+    long countNoShowBookingsByWorkDateRange(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // Nhóm booking theo ngày khám và trạng thái để dựng biểu đồ xu hướng lịch hẹn.
+    @Query("""
+        SELECT ds.workDate, b.bookingStatus, COUNT(b)
+        FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE ds.workDate >= :startDate
+          AND ds.workDate <= :endDate
+        GROUP BY ds.workDate, b.bookingStatus
+        ORDER BY ds.workDate ASC
+        """)
+    List<Object[]> countBookingsByWorkDateAndStatus(
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // Đếm booking theo loại booking và loại dịch vụ để tạo phân bổ năm nhóm dashboard.
+    @Query("""
+        SELECT b.bookingType, ds.service.serviceType, COUNT(b)
+        FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE b.createdAt >= :startDateTime
+          AND b.createdAt < :endDateTime
+        GROUP BY b.bookingType, ds.service.serviceType
+        """)
+    List<Object[]> countBookingTypesByCreatedAtRange(
+            @Param("startDateTime") LocalDateTime startDateTime,
+            @Param("endDateTime") LocalDateTime endDateTime);
+
+    // Đếm số buổi DONE theo bác sĩ và ngày khám để bổ sung thông tin cho bảng top bác sĩ.
+    @Query("""
+        SELECT ds.doctor.staffId, COUNT(b)
+        FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE b.bookingStatus = 4
+          AND ds.doctor.staffId IN :staffIds
+          AND ds.workDate >= :startDate
+          AND ds.workDate < :endDate
+        GROUP BY ds.doctor.staffId
+        """)
+    List<Object[]> countDoneBookingsByDoctorIdsAndWorkDateRange(
+            @Param("staffIds") List<String> staffIds,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // Lấy booking mới nhất để ghép vào feed hoạt động dashboard.
+    Page<Booking> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+    // Lấy booking NO_SHOW mới nhất để ghép vào feed hoạt động dashboard.
+    Page<Booking> findByBookingStatusOrderByUpdatedAtDesc(int bookingStatus, Pageable pageable);
+
     @Query("SELECT COUNT(b) FROM Booking b WHERE EXTRACT(MONTH FROM b.createdAt) = :month AND EXTRACT(YEAR FROM b.createdAt) = :year")
     long countBookingsThisMonth(@Param("month") int month, @Param("year") int year);
 
@@ -253,6 +356,36 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
             @Param("status")   Integer status
     );
 
+    // Đếm lịch hôm nay của một bác sĩ, loại trừ các lịch đã hủy hoặc bệnh nhân không đến.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b JOIN b.doctorSchedule ds
+        WHERE ds.doctor.staffId = :staffId AND ds.workDate = :workDate
+          AND b.bookingStatus NOT IN (5, 6)
+        """)
+    long countActiveDoctorBookingsByDate(@Param("staffId") String staffId, @Param("workDate") LocalDate workDate);
+
+    // Đếm số lịch DONE của một bác sĩ trong khoảng ngày khám.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b JOIN b.doctorSchedule ds
+        WHERE ds.doctor.staffId = :staffId AND b.bookingStatus = 4
+          AND ds.workDate >= :startDate AND ds.workDate < :endDate
+        """)
+    long countDoneDoctorBookingsByWorkDateRange(@Param("staffId") String staffId,
+                                                  @Param("startDate") LocalDate startDate,
+                                                  @Param("endDate") LocalDate endDate);
+
+    // Nhóm lịch của bác sĩ theo loại booking và loại dịch vụ trong khoảng thời gian để dựng biểu đồ donut.
+    @Query("""
+        SELECT b.bookingType, ds.service.serviceType, COUNT(b)
+        FROM Booking b JOIN b.doctorSchedule ds
+        WHERE ds.doctor.staffId = :staffId
+          AND ds.workDate >= :startDate AND ds.workDate < :endDate
+        GROUP BY b.bookingType, ds.service.serviceType
+        """)
+    List<Object[]> countDoctorBookingTypesByWorkDateRange(@Param("staffId") String staffId,
+                                                            @Param("startDate") LocalDate startDate,
+                                                            @Param("endDate") LocalDate endDate);
+
     /**
      * Đếm số booking đã tồn tại trong ngày để sinh booking_code tăng dần.
      * Prefix có dạng "AND-YYYYMMDD-", ví dụ "AND-20260603-".
@@ -393,6 +526,61 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
             @Param("toDate") LocalDate toDate
     );
 
+    // Nhóm lịch bác sĩ theo ngày khám và trạng thái để tổng hợp biểu đồ tuần.
+    @Query("""
+        SELECT ds.workDate, b.bookingStatus, COUNT(b)
+        FROM Booking b JOIN b.doctorSchedule ds
+        WHERE ds.doctor.staffId = :staffId
+          AND ds.workDate >= :startDate AND ds.workDate <= :endDate
+        GROUP BY ds.workDate, b.bookingStatus
+        """)
+    List<Object[]> countDoctorBookingsByWorkDateAndStatus(@Param("staffId") String staffId,
+                                                           @Param("startDate") LocalDate startDate,
+                                                           @Param("endDate") LocalDate endDate);
+
+    // Đếm booking theo ngày khám và trạng thái để hiển thị hàng đợi vận hành của lễ tân.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b JOIN b.doctorSchedule ds
+        WHERE ds.workDate = :workDate AND b.bookingStatus = :status
+        """)
+    long countByWorkDateAndStatus(@Param("workDate") LocalDate workDate, @Param("status") int status);
+
+    // Lấy toàn bộ lịch hôm nay đã gắn slot, kèm dữ liệu cần thiết để dựng timeline lễ tân.
+    @Query("""
+        SELECT b FROM Booking b
+        JOIN FETCH b.doctorSchedule ds
+        JOIN FETCH ds.doctor
+        JOIN FETCH ds.service
+        JOIN FETCH b.patientProfile pp
+        JOIN FETCH pp.patient
+        WHERE ds.workDate = :workDate AND b.bookingStatus NOT IN (5, 6)
+        ORDER BY ds.startTime ASC, b.bookedAt ASC
+        """)
+    List<Booking> findReceptionistTimelineByDate(@Param("workDate") LocalDate workDate);
+
+    // Nhóm booking theo ngày khám và trạng thái trong khoảng ngày để dựng biểu đồ tuần của lễ tân.
+    @Query("""
+        SELECT ds.workDate, b.bookingStatus, COUNT(b)
+        FROM Booking b JOIN b.doctorSchedule ds
+        WHERE ds.workDate >= :startDate AND ds.workDate <= :endDate
+        GROUP BY ds.workDate, b.bookingStatus
+        ORDER BY ds.workDate ASC
+        """)
+    List<Object[]> countReceptionistBookingsByDateAndStatus(@Param("startDate") LocalDate startDate,
+                                                              @Param("endDate") LocalDate endDate);
+
+    // Nhóm booking theo ngày và giờ bắt đầu để service phân loại sáng, chiều, tối.
+    @Query("""
+        SELECT ds.workDate, ds.startTime, COUNT(b)
+        FROM Booking b JOIN b.doctorSchedule ds
+        WHERE ds.workDate >= :startDate AND ds.workDate <= :endDate
+          AND b.bookingStatus NOT IN (5, 6)
+        GROUP BY ds.workDate, ds.startTime
+        ORDER BY ds.workDate ASC, ds.startTime ASC
+        """)
+    List<Object[]> countReceptionistBookingsByDateAndStartTime(@Param("startDate") LocalDate startDate,
+                                                                 @Param("endDate") LocalDate endDate);
+
     /**
      * Đếm booking chưa kết thúc của một hồ sơ bệnh nhân.
      * Các trạng thái chưa kết thúc: BOOKED(1), CHECKED_IN(2), IN_PROGRESS(3), WAITING_PAYMENT(7).
@@ -422,4 +610,41 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
     // Tìm booking mới nhất của bệnh nhân bất kể trạng thái — fallback khi không có booking active
     java.util.Optional<Booking> findFirstByPatientProfile_PatientProfileIdOrderByCreatedAtDesc(
             String patientProfileId);
+
+    // Lấy lịch PENDING hoặc CONFIRMED gần nhất trong tương lai thuộc mọi hồ sơ của account bệnh nhân.
+    @Query("""
+        SELECT b FROM Booking b
+        JOIN FETCH b.doctorSchedule ds
+        JOIN FETCH ds.doctor
+        JOIN FETCH ds.service
+        LEFT JOIN FETCH ds.room
+        JOIN FETCH b.patientProfile pp
+        JOIN FETCH pp.patient
+        WHERE pp.account.accountId = :accountId AND pp.deleted = false
+          AND b.bookingStatus IN (0, 1) AND ds.workDate >= :today
+        ORDER BY ds.workDate ASC, ds.startTime ASC, b.bookedAt ASC
+        """)
+    List<Booking> findNextPatientDashboardBooking(@Param("accountId") String accountId,
+                                                   @Param("today") LocalDate today,
+                                                   Pageable pageable);
+
+    // Đếm booking theo trạng thái thuộc mọi hồ sơ chưa xóa của account bệnh nhân.
+    @Query("""
+        SELECT COUNT(b) FROM Booking b JOIN b.patientProfile pp
+        WHERE pp.account.accountId = :accountId AND pp.deleted = false AND b.bookingStatus = :status
+        """)
+    long countPatientBookingsByStatus(@Param("accountId") String accountId, @Param("status") int status);
+
+    // Lấy lịch DONE gần nhất theo ngày khám, chỉ fetch quan hệ đơn để Pageable được áp dụng tại database.
+    @Query("""
+        SELECT b FROM Booking b
+        JOIN FETCH b.doctorSchedule ds
+        JOIN FETCH ds.doctor
+        JOIN FETCH ds.service
+        JOIN FETCH b.patientProfile pp
+        JOIN FETCH pp.patient
+        WHERE pp.account.accountId = :accountId AND pp.deleted = false AND b.bookingStatus = 4
+        ORDER BY ds.workDate DESC, ds.startTime DESC, b.completedAt DESC
+        """)
+    List<Booking> findRecentPatientDashboardHistory(@Param("accountId") String accountId, Pageable pageable);
 }
