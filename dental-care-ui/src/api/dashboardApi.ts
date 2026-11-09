@@ -1,5 +1,5 @@
 import axiosInstance from './axios'
-import type { AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats } from '../types/dashboard'
+import type { AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T }
 
@@ -54,3 +54,23 @@ export const getDoctorCharts = (weeks = 4) => Promise.all([
 // Lấy tối đa năm buổi tái khám trong 14 ngày tới.
 export const getDoctorUpcomingSessions = (days = 14, limit = 5) =>
   getData<DoctorUpcomingSessions>('/doctor/dashboard/upcoming-sessions', { days, limit })
+
+// Lấy các số liệu nhẹ và real-time cho hàng stat card của lễ tân.
+export const getReceptionistStatCards = () => Promise.all([
+  getData<ReceptionistCheckinQueue>('/receptionist/dashboard/checkin-queue'),
+  getData<ReceptionistCashierSummary>('/receptionist/dashboard/cashier-summary'),
+])
+
+// Lấy timeline và danh sách công việc cần xử lý, hàm này được polling mỗi 30 giây.
+export const getReceptionistTodayTimeline = () =>
+  getData<ReceptionistTodayTimeline>('/receptionist/dashboard/today-timeline')
+
+// Lấy hai nguồn dữ liệu biểu đồ sau khi nhóm vận hành đã bắt đầu tải.
+export const getReceptionistCharts = () => Promise.all([
+  getData<ReceptionistWeeklyTrend>('/receptionist/dashboard/weekly-trend'),
+  getData<ReceptionistPeakHours>('/receptionist/dashboard/peak-hours'),
+])
+
+// Lấy tối đa năm hóa đơn chờ thu ở cuối dashboard.
+export const getReceptionistPendingInvoices = (limit = 5) =>
+  getData<ReceptionistPendingInvoices>('/receptionist/dashboard/pending-invoices', { limit })

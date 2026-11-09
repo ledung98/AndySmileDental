@@ -10,6 +10,11 @@ const navGroups: NavGroup[] = [
     label: "Nghiệp vụ",
     items: [
       {
+        path: "/receptionist/dashboard",
+        label: "Tổng quan",
+        icon: "ph-squares-four",
+      },
+      {
         path: "/receptionist/checkin",
         label: "Tiếp nhận bệnh nhân",
         icon: "ph-clipboard-text",

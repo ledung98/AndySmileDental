@@ -58,6 +58,7 @@ import TreatmentPlanListPage from "./pages/doctor/TreatmentPlanListPage/Treatmen
 import CheckInPage from "./pages/receptionist/CheckInPage";
 import WalkInPage from "./pages/receptionist/WalkInPage";
 import ReceptionistLongTermPatientsPage from "./pages/receptionist/ReceptionistLongTermPatientsPage";
+import ReceptionistDashboardPage from "./pages/receptionist/ReceptionistDashboardPage/ReceptionistDashboardPage";
 
 // Patient Pages
 import PatientProfilesPage from "./pages/patient/PatientProfilesPage";
@@ -183,7 +184,8 @@ function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="/receptionist/checkin" replace />} />
+          <Route index element={<Navigate to="/receptionist/dashboard" replace />} />
+          <Route path="dashboard" element={<ReceptionistDashboardPage />} />
           <Route path="checkin" element={<CheckInPage />} />
           <Route path="walkin" element={<WalkInPage />} />
           <Route path="cashier" element={<CashierPage />} />

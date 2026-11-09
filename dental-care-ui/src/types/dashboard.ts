@@ -26,3 +26,16 @@ export interface DoctorWeeklyStats { weeks: number; data: DoctorWeeklyStat[] }
 export interface DoctorServiceDistribution { distributions: BookingTypeCount[] }
 export interface DoctorUpcomingSession { treatmentPlanId: string; patientName: string; planType: number; sessionOrder: number; totalSessions: number; scheduledDate: string; startTime: string }
 export interface DoctorUpcomingSessions { sessions: DoctorUpcomingSession[] }
+
+export interface ReceptionistCheckinQueue { waitingCheckIn: number; inProgress: number; walkInsToday: number; averageWalkInsPerDayThisWeek: number }
+export interface ReceptionistCashierSummary { pendingInvoices: number; pendingAmount: number }
+export interface ReceptionistTimelineBooking { bookingId: string; bookingCode: string; patientName: string; doctorName: string; serviceName: string; bookingStatus: number; overdue: boolean }
+export interface ReceptionistTimelineSlot { startTime: string; endTime: string; bookingCount: number; bookings: ReceptionistTimelineBooking[] }
+export interface ReceptionistUrgentAction { type: "OVERDUE_CHECKIN" | "OVERDUE_INVOICE" | "WAITING_PAYMENT"; targetId: string; description: string; appointmentTime: string }
+export interface ReceptionistTodayTimeline { slots: ReceptionistTimelineSlot[]; urgentActions: ReceptionistUrgentAction[] }
+export interface ReceptionistWeeklyTrendDay { date: string; done: number; noShow: number }
+export interface ReceptionistWeeklyTrend { data: ReceptionistWeeklyTrendDay[] }
+export interface ReceptionistPeakHoursDay { date: string; morning: number; afternoon: number; evening: number }
+export interface ReceptionistPeakHours { data: ReceptionistPeakHoursDay[] }
+export interface ReceptionistPendingInvoice { invoiceId: string; bookingId: string; bookingCode: string; patientName: string; doctorName: string; serviceSummary: string; finalAmount: number; pendingSince: string }
+export interface ReceptionistPendingInvoices { invoices: ReceptionistPendingInvoice[] }
