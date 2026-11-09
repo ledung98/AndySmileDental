@@ -39,3 +39,23 @@ export interface ReceptionistPeakHoursDay { date: string; morning: number; after
 export interface ReceptionistPeakHours { data: ReceptionistPeakHoursDay[] }
 export interface ReceptionistPendingInvoice { invoiceId: string; bookingId: string; bookingCode: string; patientName: string; doctorName: string; serviceSummary: string; finalAmount: number; pendingSince: string }
 export interface ReceptionistPendingInvoices { invoices: ReceptionistPendingInvoice[] }
+
+export interface PatientNextBooking {
+  bookingId: string
+  bookingCode: string
+  patientName: string
+  doctorName: string
+  doctorAvatarUrl: string | null
+  serviceName: string
+  workDate: string
+  startTime: string
+  endTime: string
+  roomName: string | null
+  bookingStatus: number
+  cancellable: boolean
+}
+export interface PatientNextBookingSummary { nextBooking: PatientNextBooking | null; completedVisits: number; activeTreatmentPlans: number; daysUntilNextBooking: number | null }
+export interface PatientActivePlan { treatmentPlanId: string; patientName: string; planTitle: string; planType: number; doctorName: string; completedSessions: number; totalSessions: number; amountPaid: number; totalAmount: number; nextBookingDate: string | null }
+export interface PatientActivePlans { plans: PatientActivePlan[] }
+export interface PatientRecentHistoryItem { bookingId: string; bookingCode: string; patientName: string; workDate: string; startTime: string; doctorName: string; serviceName: string; bookingStatus: number }
+export interface PatientRecentHistory { bookings: PatientRecentHistoryItem[] }

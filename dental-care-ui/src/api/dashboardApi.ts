@@ -1,5 +1,5 @@
 import axiosInstance from './axios'
-import type { AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
+import type { AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, PatientActivePlans, PatientNextBookingSummary, PatientRecentHistory, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T }
 
@@ -74,3 +74,15 @@ export const getReceptionistCharts = () => Promise.all([
 // Lấy tối đa năm hóa đơn chờ thu ở cuối dashboard.
 export const getReceptionistPendingInvoices = (limit = 5) =>
   getData<ReceptionistPendingInvoices>('/receptionist/dashboard/pending-invoices', { limit })
+
+// Lấy lịch hẹn tiếp theo cùng ba chỉ số tóm tắt của bệnh nhân.
+export const getPatientDashboardSummary = () =>
+  getData<PatientNextBookingSummary>('/patient/dashboard/next-booking')
+
+// Lấy các kế hoạch điều trị đang hoạt động để hiển thị tiến độ.
+export const getPatientActivePlans = () =>
+  getData<PatientActivePlans>('/patient/dashboard/active-plans')
+
+// Lấy các lần khám đã hoàn thành gần nhất trên dashboard.
+export const getPatientRecentHistory = (limit = 3) =>
+  getData<PatientRecentHistory>('/patient/dashboard/recent-history', { limit })

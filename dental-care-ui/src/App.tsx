@@ -69,6 +69,7 @@ import MedicalRecordDetailPage from "./pages/patient/MedicalRecordDetailPage";
 import PatientTreatmentPlanListPage from "./pages/patient/TreatmentPlanListPage";
 import PatientTreatmentPlanDetailPage from "./pages/patient/TreatmentPlanDetailPage";
 import NotificationsPage from "./pages/patient/NotificationsPage";
+import PatientDashboardPage from "./pages/patient/PatientDashboardPage/PatientDashboardPage";
 
 function App() {
   return (
@@ -156,7 +157,8 @@ function App() {
             </ProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="/patient/profiles" replace />} />
+          <Route index element={<Navigate to="/patient/home" replace />} />
+          <Route path="home" element={<PatientDashboardPage />} />
           <Route path="profiles" element={<PatientProfilesPage />} />
           <Route path="bookings" element={<MyBookingsPage />} />
           <Route path="medical-history" element={<MedicalHistoryPage />} />

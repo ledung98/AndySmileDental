@@ -10,6 +10,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: "Cá nhân",
     items: [
+      { path: "/patient/home", label: "Tổng quan", icon: "ph-house" },
       { path: "/patient/profiles", label: "Hồ sơ bệnh nhân", icon: "ph-user-circle" },
       { path: "/patient/bookings", label: "Lịch hẹn sắp tới", icon: "ph-calendar-check" },
     ],
