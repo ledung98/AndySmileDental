@@ -16,3 +16,13 @@ export interface AdminBookingTypeDistribution { distributions: BookingTypeCount[
 export interface AdminTopDoctors { month: number; year: number; doctors: TopDoctor[] }
 export interface AdminPendingInvoices { invoices: PendingInvoice[] }
 export interface AdminRecentActivity { activities: DashboardActivity[] }
+
+export interface DoctorTodayStats { totalBookingsToday: number; completedBookingsToday: number; waitingBookingsToday: number; completedSessionsThisMonth: number; completedSessionsLastMonth: number; contributedRevenueThisMonth: number; contributedRevenueLastMonth: number }
+export interface DoctorTreatmentSummary { activeTreatmentPlans: number; followUpsDueWithinSevenDays: number }
+export interface DoctorTodayPatient { bookingId: string; patientId: string; patientCode: string; patientName: string; startTime: string; serviceName: string; roomName: string; bookingType: number; bookingStatus: number }
+export interface DoctorTodayPatients { patients: DoctorTodayPatient[] }
+export interface DoctorWeeklyStat { startDate: string; endDate: string; done: number; cancelledOrNoShow: number }
+export interface DoctorWeeklyStats { weeks: number; data: DoctorWeeklyStat[] }
+export interface DoctorServiceDistribution { distributions: BookingTypeCount[] }
+export interface DoctorUpcomingSession { treatmentPlanId: string; patientName: string; planType: number; sessionOrder: number; totalSessions: number; scheduledDate: string; startTime: string }
+export interface DoctorUpcomingSessions { sessions: DoctorUpcomingSession[] }

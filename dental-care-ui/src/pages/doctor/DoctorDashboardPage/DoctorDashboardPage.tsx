@@ -1,98 +1,54 @@
-// Trang tổng quan công việc của bác sĩ: thống kê nhanh, danh sách bệnh nhân hôm nay, lịch làm việc
-// Polling 30 giây tự động cập nhật danh sách task mà không reload trang
-import { useState, useEffect, useCallback, useRef } from "react";
-import { toast } from "sonner";
-import { Loader2, RefreshCw } from "lucide-react";
-import { getDoctorTaskList } from "../../../api/doctorBookingApi";
-import type { BookingTaskResponse } from "../../../api/doctorBookingApi";
-import { getMyScheduleByMonth } from "../../../api/doctorApi";
-import type { DoctorScheduleResponse } from "../../../types/doctor";
-import { getErrorMessage } from "../../../utils/errorUtils";
-import { todayIso, POLLING_INTERVAL_MS } from "./dashboardUtils";
+import { useEffect, useState } from "react";
+import { getDoctorCharts, getDoctorStatCards, getDoctorTodayPatients, getDoctorUpcomingSessions } from "../../../api/dashboardApi";
+import PageHeader from "../../../components/ui/PageHeader";
+import type { DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats } from "../../../types/dashboard";
+import DashboardCharts from "./DashboardCharts";
+import DashboardSchedulePanel from "./DashboardSchedulePanel";
+import { ErrorWidget, WidgetSkeleton } from "./DashboardSkeleton";
 import DashboardStatCards from "./DashboardStatCards";
 import DashboardTaskTable from "./DashboardTaskTable";
-import DashboardSchedulePanel from "./DashboardSchedulePanel";
+import { POLLING_INTERVAL_MS } from "./dashboardUtils";
+
+type StatData = [DoctorTodayStats, DoctorTreatmentSummary];
+type ChartData = [DoctorWeeklyStats, DoctorServiceDistribution];
+type Section = "stats" | "patients" | "charts" | "sessions";
 
 export default function DoctorDashboardPage() {
-  const today = todayIso();
-
-  const [tasks, setTasks] = useState<BookingTaskResponse[]>([]);
-  const [todaySlots, setTodaySlots] = useState<DoctorScheduleResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-  // Tải danh sách bệnh nhân hôm nay — silent=true dùng cho polling, không hiện lại skeleton
-  const fetchTasks = useCallback(
-    async (silent = false) => {
-      if (!silent) setLoading(true);
-      else setRefreshing(true);
-      try {
-        const res = await getDoctorTaskList({ date: today, page: 0, size: 50 });
-        setTasks(res.data.data.content);
-      } catch (err) {
-        if (!silent)
-          toast.error(getErrorMessage(err, "Không tải được danh sách bệnh nhân hôm nay."));
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [today]
-  );
-
-  // Tải slot lịch làm việc tháng hiện tại, lọc ra slot của hôm nay
-  const fetchTodaySchedule = useCallback(async () => {
-    try {
-      const now = new Date();
-      const res = await getMyScheduleByMonth(now.getFullYear(), now.getMonth() + 1);
-      setTodaySlots((res.data.data ?? []).filter((s) => s.workDate === today));
-    } catch {
-      // Không chặn toàn trang nếu lịch lỗi — task list quan trọng hơn
-    }
-  }, [today]);
+  const [stats, setStats] = useState<StatData | null>(null);
+  const [patients, setPatients] = useState<DoctorTodayPatients | null>(null);
+  const [charts, setCharts] = useState<ChartData | null>(null);
+  const [sessions, setSessions] = useState<DoctorUpcomingSessions | null>(null);
+  const [errors, setErrors] = useState<Section[]>([]);
 
   useEffect(() => {
-    fetchTasks(false);
-    fetchTodaySchedule();
-  }, [fetchTasks, fetchTodaySchedule]);
-
-  // Polling 30 giây cho task list theo đúng rule FE
-  useEffect(() => {
-    pollingRef.current = setInterval(() => fetchTasks(true), POLLING_INTERVAL_MS);
-    return () => {
-      if (pollingRef.current) clearInterval(pollingRef.current);
+    let active = true;
+    const fail = (section: Section) => active && setErrors(current => current.includes(section) ? current : [...current, section]);
+    // Tải riêng danh sách bệnh nhân để polling không làm hiện lại skeleton của các widget khác.
+    const loadPatients = (initial = false) => {
+      getDoctorTodayPatients().then(data => {
+        if (active) setPatients(data);
+      }).catch(() => {
+        if (initial) fail("patients");
+      });
     };
-  }, [fetchTasks]);
+    getDoctorStatCards().then(data => active && setStats(data)).catch(() => fail("stats"));
+    getDoctorCharts().then(data => active && setCharts(data)).catch(() => fail("charts"));
+    getDoctorUpcomingSessions().then(data => active && setSessions(data)).catch(() => fail("sessions"));
+    loadPatients(true);
+    const polling = window.setInterval(() => loadPatients(false), POLLING_INTERVAL_MS);
+    return () => { active = false; window.clearInterval(polling); };
+  }, []);
 
-  return (
-    <div className="space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <h1 className="text-2xl font-medium text-neutral-800">Tổng quan công việc</h1>
-          <p className="text-sm text-neutral-500 mt-0.5">
-            Hôm nay — {tasks.length} bệnh nhân trong lịch
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5 text-xs text-neutral-400">
-          {refreshing ? (
-            <Loader2 size={12} className="animate-spin text-dental-500" />
-          ) : (
-            <RefreshCw size={12} />
-          )}
-          Tự động cập nhật 30 giây
-        </div>
-      </div>
+  const hasError = (section: Section) => errors.includes(section);
+  return <div className="space-y-6 animate-fadeIn">
+    <PageHeader breadcrumb={[{ label: "Bác sĩ" }]} title="Tổng quan công việc" subtitle={new Date().toLocaleDateString("vi-VN", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}/>
 
-      {/* 4 thẻ thống kê nhanh */}
-      <DashboardStatCards tasks={tasks} />
+    {stats ? <DashboardStatCards stats={stats[0]} treatment={stats[1]}/> : hasError("stats") ? <ErrorWidget message="Không thể tải số liệu tổng quan. Vui lòng tải lại trang."/> : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <WidgetSkeleton key={index} height="h-36"/>)}</div>}
 
-      {/* Bảng task + panel lịch */}
-      <div className="grid gap-3" style={{ gridTemplateColumns: "1fr 280px" }}>
-        <DashboardTaskTable tasks={tasks} loading={loading} />
-        <DashboardSchedulePanel todaySlots={todaySlots} />
-      </div>
-    </div>
-  );
+    {patients ? <DashboardTaskTable patients={patients.patients}/> : hasError("patients") ? <ErrorWidget message="Không thể tải danh sách bệnh nhân hôm nay."/> : <WidgetSkeleton height="h-80"/>}
+
+    {charts ? <DashboardCharts weekly={charts[0]} distribution={charts[1]}/> : hasError("charts") ? <ErrorWidget message="Không thể tải biểu đồ hiệu suất cá nhân."/> : <div className="grid grid-cols-1 gap-4 xl:grid-cols-2"><WidgetSkeleton height="h-80"/><WidgetSkeleton height="h-80"/></div>}
+
+    {sessions ? <DashboardSchedulePanel data={sessions}/> : hasError("sessions") ? <ErrorWidget message="Không thể tải danh sách tái khám sắp tới."/> : <WidgetSkeleton height="h-64"/>}
+  </div>;
 }

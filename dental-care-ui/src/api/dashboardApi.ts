@@ -1,5 +1,5 @@
 import axiosInstance from './axios'
-import type { AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices } from '../types/dashboard'
+import type { AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats } from '../types/dashboard'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T }
 
@@ -34,3 +34,23 @@ export const getAdminActivity = () => Promise.all([
   getData<AdminPendingInvoices>('/admin/dashboard/pending-invoices', { limit: 5 }),
   getData<AdminRecentActivity>('/admin/dashboard/recent-activity', { limit: 10 }),
 ])
+
+// Lấy các chỉ số nhẹ ở đầu trang Doctor Dashboard.
+export const getDoctorStatCards = () => Promise.all([
+  getData<DoctorTodayStats>('/doctor/dashboard/today-stats'),
+  getData<DoctorTreatmentSummary>('/doctor/dashboard/treatment-summary'),
+])
+
+// Lấy danh sách bệnh nhân hôm nay, hàm này được gọi lại mỗi 30 giây.
+export const getDoctorTodayPatients = () =>
+  getData<DoctorTodayPatients>('/doctor/dashboard/today-patients')
+
+// Lấy hai nguồn dữ liệu biểu đồ cá nhân của bác sĩ.
+export const getDoctorCharts = (weeks = 4) => Promise.all([
+  getData<DoctorWeeklyStats>('/doctor/dashboard/weekly-stats', { weeks }),
+  getData<DoctorServiceDistribution>('/doctor/dashboard/service-distribution'),
+])
+
+// Lấy tối đa năm buổi tái khám trong 14 ngày tới.
+export const getDoctorUpcomingSessions = (days = 14, limit = 5) =>
+  getData<DoctorUpcomingSessions>('/doctor/dashboard/upcoming-sessions', { days, limit })

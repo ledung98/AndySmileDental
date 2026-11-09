@@ -1,60 +1,11 @@
-// Panel lịch làm việc hôm nay: danh sách slot, số chỗ còn, link sang trang lịch
+import { CalendarClock } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import type { DoctorScheduleResponse } from "../../../types/doctor";
-import { fmtTime } from "./dashboardUtils";
+import type { DoctorUpcomingSessions } from "../../../types/dashboard";
+import { fmtTime, PLAN_TYPE_LABEL } from "./dashboardUtils";
 
-interface DashboardSchedulePanelProps {
-  todaySlots: DoctorScheduleResponse[];
-}
-
-export default function DashboardSchedulePanel({ todaySlots }: DashboardSchedulePanelProps) {
-  const navigate = useNavigate();
-
-  return (
-    <div className="card">
-      <div className="text-sm font-medium text-neutral-700 mb-3">Lịch làm việc hôm nay</div>
-
-      {todaySlots.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-6 text-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 mx-auto mb-2">
-            <i className="ph-duotone ph-calendar-blank text-xl text-neutral-400" />
-          </div>
-          <p className="text-sm text-neutral-400">Chưa có slot nào hôm nay</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {todaySlots
-            .slice()
-            .sort((a, b) => a.startTime.localeCompare(b.startTime))
-            .map((s) => {
-              const isFull = s.currentSlots >= s.maxSlots;
-              return (
-                <button
-                  key={s.doctorScheduleId}
-                  onClick={() => navigate("/doctor/schedule")}
-                  className="w-full text-left flex items-center justify-between px-3 py-2 rounded-xl border border-neutral-100 hover:bg-neutral-50 cursor-pointer"
-                >
-                  <div>
-                    <div className="text-sm font-medium text-neutral-800">
-                      {fmtTime(s.startTime)} – {fmtTime(s.endTime)}
-                    </div>
-                    <div className="text-xs text-neutral-500">{s.serviceName}</div>
-                  </div>
-                  <span className={`badge ${isFull ? "badge-neutral" : "badge-success"}`}>
-                    {isFull ? "Đầy" : `${s.maxSlots - s.currentSlots} chỗ`}
-                  </span>
-                </button>
-              );
-            })}
-        </div>
-      )}
-
-      <button
-        className="w-full mt-3 text-center bg-transparent border-0 cursor-pointer text-xs font-medium text-dental-600 hover:text-dental-700 hover:underline"
-        onClick={() => navigate("/doctor/schedule")}
-      >
-        Xem toàn bộ lịch →
-      </button>
-    </div>
-  );
+export default function DashboardSchedulePanel({ data }: { data: DoctorUpcomingSessions }) {
+  const navigate = useNavigate(); const today = new Date(); today.setHours(0, 0, 0, 0);
+  return <section className="card overflow-x-auto p-0"><div className="px-5 pb-3 pt-5"><h2 className="text-sm font-medium text-neutral-800 dark:text-neutral-100">Tái khám sắp tới</h2><p className="mt-1 text-xs text-neutral-500">Các buổi đã lên lịch trong 14 ngày tới</p></div>
+    {data.sessions.length === 0 ? <div className="flex min-h-44 flex-col items-center justify-center gap-2 text-neutral-400"><CalendarClock size={30}/><p className="text-sm">Chưa có lịch tái khám sắp tới</p><p className="text-xs">Buổi được lên lịch sẽ hiển thị tại đây.</p></div> : <table className="data-table w-full"><thead><tr><th>Bệnh nhân</th><th>Loại kế hoạch</th><th>Tiến độ</th><th>Ngày tái khám</th><th>Hành động</th></tr></thead><tbody>{data.sessions.map(session => { const date = new Date(`${session.scheduledDate}T00:00:00`); const days = Math.round((date.getTime() - today.getTime()) / 86400000); return <tr key={`${session.treatmentPlanId}-${session.sessionOrder}`}><td className="px-4 py-3 text-sm font-medium text-neutral-800">{session.patientName}</td><td className="px-4 py-3"><span className="badge badge-info">{PLAN_TYPE_LABEL[session.planType] ?? "Khác"}</span></td><td className="px-4 py-3 text-sm text-neutral-600">Buổi {session.sessionOrder} / {session.totalSessions}</td><td className={`px-4 py-3 text-sm ${days <= 3 ? "font-medium text-red-600" : "text-neutral-600"}`}>{date.toLocaleDateString("vi-VN")} · {fmtTime(session.startTime)}</td><td className="px-4 py-3"><button className="btn btn-secondary text-xs" onClick={() => navigate(`/doctor/treatment-plans/${session.treatmentPlanId}`)}>Xem kế hoạch</button></td></tr>; })}</tbody></table>}
+  </section>;
 }
