@@ -4,6 +4,7 @@ import com.andysmiledental.api.dto.request.doctor.CreateMedicalRecordRequest;
 import com.andysmiledental.api.dto.request.doctor.CreateRecordEntryRequest;
 import com.andysmiledental.api.dto.request.doctor.UpdateMedicalRecordRequest;
 import com.andysmiledental.api.dto.request.doctor.UpdateRecordEntryRequest;
+import com.andysmiledental.api.dto.request.doctor.AmendMedicalRecordRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.doctor.MedicalRecordResponse;
 import com.andysmiledental.api.exception.BadRequestException;
@@ -62,6 +63,23 @@ public class DoctorMedicalRecordController {
                 .updateMedicalRecord(medicalRecordId, request, staffId);
 
         return ApiResponse.success("Cập nhật phiếu khám thành công", response);
+    }
+
+    // Bổ sung phiếu khám sau DONE trong cùng ngày và lưu lý do chỉnh sửa.
+    @PutMapping("/medical-records/{medicalRecordId}/amend")
+    public ApiResponse<MedicalRecordResponse> amendMedicalRecord(
+            @PathVariable String medicalRecordId,
+            @Valid @RequestBody AmendMedicalRecordRequest request,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+
+        String staffId = userDetails.getStaffId();
+        if (staffId == null) {
+            throw new BadRequestException("Tài khoản không gắn với bác sĩ nào");
+        }
+
+        MedicalRecordResponse response = medicalRecordService
+                .amendMedicalRecord(medicalRecordId, request, staffId);
+        return ApiResponse.success("Bổ sung phiếu khám thành công", response);
     }
 
     // Thêm RecordEntry chi tiết vào MedicalRecord đã có

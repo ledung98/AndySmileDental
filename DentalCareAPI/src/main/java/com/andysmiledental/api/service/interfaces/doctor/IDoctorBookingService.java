@@ -3,6 +3,7 @@ package com.andysmiledental.api.service.interfaces.doctor;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
 import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
+import com.andysmiledental.api.dto.request.doctor.CompleteWithoutChargeRequest;
 
 import java.time.LocalDate;
 import java.util.Map;
@@ -43,5 +44,10 @@ public interface IDoctorBookingService {
      * Gửi notification in-app cho bệnh nhân sau khi DONE.
      */
     Map<String, Object> completeBooking(String bookingId, String staffId, boolean force);
+
+    /** Hoàn tất ca không thu sau khi hồ sơ chuyên môn đạt điều kiện tối thiểu. */
+    Map<String, Object> completeWithoutCharge(String bookingId,
+                                              String staffId,
+                                              CompleteWithoutChargeRequest request);
 
 }

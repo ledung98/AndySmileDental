@@ -1,8 +1,10 @@
 package com.andysmiledental.api.service.impl.shared;
 
 import com.andysmiledental.api.entity.Booking;
+import com.andysmiledental.api.entity.BookingStatusHistory;
 import com.andysmiledental.api.entity.MedicalRecord;
 import com.andysmiledental.api.repository.BookingRepository;
+import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.MedicalRecordRepository;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.interfaces.shared.ISchedulerService;
@@ -18,6 +20,7 @@ import com.andysmiledental.api.repository.PaymentScheduleRepository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -29,6 +32,7 @@ public class SchedulerServiceImpl implements ISchedulerService {
     private final INotificationService notificationService;
     private final MedicalRecordRepository medicalRecordRepository;
     private final PaymentScheduleRepository paymentScheduleRepository;
+    private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
 
 
     // Job nhắc lịch hẹn: lấy tất cả booking CONFIRMED ngày mai, gửi notification cho từng bệnh nhân
@@ -148,14 +152,29 @@ public class SchedulerServiceImpl implements ISchedulerService {
 
         for (Booking booking : overdueList) {
             try {
+                Booking lockedBooking = bookingRepository.findByIdWithLock(booking.getBookingId())
+                        .orElseThrow(() -> new IllegalStateException("Booking không còn tồn tại"));
+                if (lockedBooking.getBookingStatus() != 1) {
+                    continue;
+                }
+
                 // Chuyển booking sang NO_SHOW (6)
-                booking.setBookingStatus(6);
-                bookingRepository.save(booking);
+                lockedBooking.setBookingStatus(6);
+                bookingRepository.save(lockedBooking);
+
+                BookingStatusHistory history = BookingStatusHistory.builder()
+                        .id(UUID.randomUUID().toString())
+                        .booking(lockedBooking)
+                        .oldStatus(1)
+                        .newStatus(6)
+                        .note("Scheduler ghi nhận bệnh nhân không đến khám")
+                        .build();
+                bookingStatusHistoryRepository.save(history);
 
                 // Bệnh nhân walk-in không có account — bỏ qua việc tăng counter
-                Account account = booking.getPatientProfile().getAccount();
+                Account account = lockedBooking.getPatientProfile().getAccount();
                 if (account == null) {
-                    log.info("[Scheduler] Booking {} là walk-in, bỏ qua đếm no-show counter", booking.getBookingId());
+                    log.info("[Scheduler] Booking {} là walk-in, bỏ qua đếm no-show counter", lockedBooking.getBookingId());
                     continue;
                 }
 
@@ -186,8 +205,8 @@ public class SchedulerServiceImpl implements ISchedulerService {
                 accountRepository.save(account);
 
                 // Gửi thông báo phù hợp theo tình trạng
-                String patientName = booking.getPatientProfile().getPatient().getFullName();
-                String workDate = booking.getDoctorSchedule().getWorkDate().toString();
+                String patientName = lockedBooking.getPatientProfile().getPatient().getFullName();
+                String workDate = lockedBooking.getDoctorSchedule().getWorkDate().toString();
                 String title;
                 String content;
 
@@ -204,12 +223,12 @@ public class SchedulerServiceImpl implements ISchedulerService {
                     content = String.format(
                             "Xin chào %s, lịch hẹn ngày %s (mã: %s) đã bị ghi nhận là không đến khám. "
                             + "Số lần bỏ liên tiếp hiện tại: %d/3.",
-                            patientName, workDate, booking.getBookingCode(), consecutive
+                            patientName, workDate, lockedBooking.getBookingCode(), consecutive
                     );
                 }
 
                 notificationService.createNotification(
-                        account.getAccountId(), title, content, 0, booking.getBookingId());
+                        account.getAccountId(), title, content, 0, lockedBooking.getBookingId());
 
             } catch (Exception e) {
                 // Một booking lỗi không dừng toàn job

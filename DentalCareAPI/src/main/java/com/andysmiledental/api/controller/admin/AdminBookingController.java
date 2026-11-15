@@ -56,14 +56,6 @@ public class AdminBookingController {
         adminBookingService.cancelBooking(bookingId, request, userDetails.getAccountId());
         return ResponseEntity.ok(ApiResponse.success("Huỷ booking thành công", null));
     }
-    // Admin đánh dấu booking đã thanh toán
-    @PatchMapping("/{bookingId}/mark-paid")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> markPaid(@PathVariable String bookingId) {
-        adminBookingService.markPaidByAdmin(bookingId);
-        return ResponseEntity.ok(ApiResponse.success("Đánh dấu thanh toán thành công", null));
-    }
-
     // Admin xem phiếu khám của một booking, không kiểm tra ownership
     @GetMapping("/{bookingId}/medical-record")
     @PreAuthorize("hasRole('ADMIN')")

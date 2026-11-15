@@ -22,7 +22,6 @@ public class AdminBookingServiceImpl implements IAdminBookingService {
     private final AccountRepository accountRepository;
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
-    private final INotificationService notificationService;
     // Lấy danh sách booking toàn hệ thống, hỗ trợ lọc theo status / bookingCode / tên bệnh nhân / ngày khám
     @Override
     public Page<BookingResponse> getAllBookings(Integer status, String bookingCode,
@@ -43,12 +42,12 @@ public class AdminBookingServiceImpl implements IAdminBookingService {
     @Override
     @Transactional
     public void cancelBooking(String bookingId, CancelBookingByAdminRequest request, String adminAccountId) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
         int currentStatus = booking.getBookingStatus();
-        // Không cho huỷ booking đã DONE hoặc NO_SHOW
-        if (currentStatus == 4 || currentStatus == 6) {
-            throw new BadRequestException("Không thể huỷ booking ở trạng thái DONE hoặc NO_SHOW");
+        // Chỉ cho hủy trước tiếp nhận, gồm PENDING, BOOKED và CHECKED_IN
+        if (currentStatus != 0 && currentStatus != 1 && currentStatus != 2) {
+            throw new BadRequestException("Chỉ có thể huỷ booking PENDING, BOOKED hoặc CHECKED_IN");
         }
         Account adminAccount = accountRepository.findById(adminAccountId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản admin"));
@@ -79,34 +78,6 @@ public class AdminBookingServiceImpl implements IAdminBookingService {
         booking.setCancelledBy(adminAccount);
         booking.setCancelledAt(LocalDateTime.now());
         bookingRepository.save(booking);
-    }
-    // Admin đánh dấu booking đã thanh toán — bypass ownership, booking phải đang DONE(4)
-    @Override
-    @Transactional
-    public void markPaidByAdmin(String bookingId) {
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
-        // Chỉ cho phép đánh dấu PAID khi booking đã DONE
-        if (booking.getBookingStatus() != 4) {
-            throw new BadRequestException("Chỉ được đánh dấu thanh toán khi booking đã hoàn thành (DONE)");
-        }
-        // Kiểm tra đã thanh toán chưa
-        if (booking.getPaymentStatus() == 1) {
-            throw new BadRequestException("Booking này đã được thanh toán trước đó");
-        }
-        booking.setPaymentStatus(1);
-        bookingRepository.save(booking);
-        // Gửi notification cho bệnh nhân
-        PatientProfile profile = booking.getPatientProfile();
-        if (profile.getAccount() != null) {
-            notificationService.createNotification(
-                    profile.getAccount().getAccountId(),
-                    "Xác nhận thanh toán",
-                    "Booking " + booking.getBookingCode() + " đã được xác nhận thanh toán.",
-                    2, // PAYMENT
-                    bookingId
-            );
-        }
     }
     // Lấy danh sách booking của bác sĩ theo khoảng ngày và filter status — dùng cho tab Lịch hẹn trong trang chi tiết bác sĩ
     @Override

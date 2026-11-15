@@ -14,9 +14,6 @@ public interface IAdminBookingService {
     // Admin huỷ booking — không tăng cancel_count bệnh nhân
     void cancelBooking(String bookingId, CancelBookingByAdminRequest request, String adminAccountId);
 
-    // Admin đánh dấu booking đã thanh toán
-    void markPaidByAdmin(String bookingId);
-
     // Lấy danh sách booking của bác sĩ theo khoảng ngày, filter thêm status — dùng cho tab Lịch hẹn
     Page<BookingResponse> getBookingsByDoctor(String staffId, LocalDate fromDate, LocalDate toDate, Integer status, Pageable pageable);
 

@@ -45,6 +45,15 @@ public class MedicalRecord {
     @Column(name = "initial_diagnosis", columnDefinition = "TEXT")
     private String initialDiagnosis;
 
+    @Column(name = "final_diagnosis", columnDefinition = "TEXT")
+    private String finalDiagnosis;
+
+    @Column(name = "professional_conclusion", columnDefinition = "TEXT")
+    private String professionalConclusion;
+
+    @Column(name = "follow_up_note", columnDefinition = "TEXT")
+    private String followUpNote;
+
     @Column(name = "tooth_position", length = 100)
     private String toothPosition;
 

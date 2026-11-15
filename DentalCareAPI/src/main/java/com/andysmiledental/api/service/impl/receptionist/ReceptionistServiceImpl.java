@@ -186,7 +186,8 @@ public class ReceptionistServiceImpl implements IReceptionistService {
         if (schedule.getRoom() != null) schedule.getRoom().getRoomName();
 
         // Kiểm tra slot còn chỗ
-        if (schedule.getCurrentSlots() >= schedule.getMaxSlots()) {
+        long reservationCount = bookingRepository.countReservationsByScheduleId(schedule.getDoctorScheduleId());
+        if (reservationCount >= schedule.getMaxSlots()) {
             throw new ConflictException("Slot này đã đầy, vui lòng chọn slot khác");
         }
         if (!schedule.isActive()) {
@@ -214,6 +215,7 @@ public class ReceptionistServiceImpl implements IReceptionistService {
                 .note(request.getNote())
                 .bookedAt(LocalDateTime.now())
                 .checkedInAt(LocalDateTime.now())
+                .checkedInBy(receptionistAccount)
                 .build();
         bookingRepository.save(booking);
 

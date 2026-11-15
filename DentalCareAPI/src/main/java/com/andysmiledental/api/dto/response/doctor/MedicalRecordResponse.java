@@ -30,6 +30,9 @@ public class MedicalRecordResponse {
     // serviceType: 0=SINGLE 1=BRACES 2=IMPLANT 3=CONSULTATION
     private Integer serviceType;
     private String initialDiagnosis;
+    private String finalDiagnosis;
+    private String professionalConclusion;
+    private String followUpNote;
     private String toothPosition;
     private LocalDate reExaminationDate;
 

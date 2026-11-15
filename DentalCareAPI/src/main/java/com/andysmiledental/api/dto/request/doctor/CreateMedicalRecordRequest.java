@@ -19,6 +19,9 @@ public class CreateMedicalRecordRequest {
     private Integer serviceType;
 
     private String initialDiagnosis;
+    private String finalDiagnosis;
+    private String professionalConclusion;
+    private String followUpNote;
 
     // Vị trí răng theo FDI notation, ví dụ: "16,17,26"
     private String toothPosition;

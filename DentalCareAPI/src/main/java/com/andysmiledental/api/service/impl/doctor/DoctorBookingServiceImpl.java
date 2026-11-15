@@ -3,19 +3,28 @@ package com.andysmiledental.api.service.impl.doctor;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
 import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
+import com.andysmiledental.api.dto.request.doctor.CompleteWithoutChargeRequest;
+import com.andysmiledental.api.constant.NoChargeReason;
 import com.andysmiledental.api.entity.Booking;
 import com.andysmiledental.api.entity.BookingStatusHistory;
 import com.andysmiledental.api.entity.DoctorSchedule;
 import com.andysmiledental.api.entity.Patient;
 import com.andysmiledental.api.entity.PatientProfile;
+import com.andysmiledental.api.entity.MedicalRecord;
+import com.andysmiledental.api.entity.RecordEntry;
+import com.andysmiledental.api.entity.Invoice;
 import com.andysmiledental.api.exception.AccessDeniedException;
 import com.andysmiledental.api.exception.BadRequestException;
 import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.repository.BookingRepository;
 import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.MedicalRecordRepository;
+import com.andysmiledental.api.repository.StaffRepository;
+import com.andysmiledental.api.repository.RecordEntryRepository;
+import com.andysmiledental.api.repository.InvoiceRepository;
 import com.andysmiledental.api.service.interfaces.doctor.IDoctorBookingService;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
+import com.andysmiledental.api.service.impl.shared.QueueCommandService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -37,6 +46,10 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final MedicalRecordRepository medicalRecordRepository;
     private final INotificationService notificationService;
+    private final StaffRepository staffRepository;
+    private final RecordEntryRepository recordEntryRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final QueueCommandService queueCommandService;
 
     /**
      * Lấy danh sách booking task list của bác sĩ theo ngày làm việc.
@@ -88,28 +101,33 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
     }
 
     /**
-     * Tiếp nhận bệnh nhân: chuyển booking từ CONFIRMED(1) hoặc CHECKED_IN(2) sang IN_PROGRESS(3).
-     * Ghi thời gian bắt đầu khám vào inProgressAt, lưu lịch sử trạng thái.
+     * Tiếp nhận bệnh nhân đã check-in và ghi Bác sĩ thực hiện trong cùng transaction.
      */
     @Override
     @Transactional
     public BookingDetailResponse acceptBooking(String bookingId, String staffId) {
         // Tìm booking, không có thì báo lỗi
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
 
         // Kiểm tra bác sĩ có quyền thấ với booking này không
         checkDoctorOwnership(booking, staffId, "tiếp nhận");
 
-        // Chỉ tiếp nhận khi đang CONFIRMED(1) hoặc CHECKED_IN(2)
+        // Chỉ tiếp nhận khi bệnh nhân đã được check-in
         int currentStatus = booking.getBookingStatus();
-        if (currentStatus != 1 && currentStatus != 2) {
-            throw new BadRequestException("Chỉ có thể tiếp nhận booking đang CONFIRMED hoặc CHECKED_IN");
+        if (currentStatus != 2) {
+            throw new BadRequestException("Chỉ có thể tiếp nhận booking đang CHECKED_IN");
         }
 
+        var doctor = staffRepository.findById(staffId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy bác sĩ"));
+
         // Chuyển sang IN_PROGRESS(3), ghi thời gian bắt đầu khám
+        LocalDateTime now = LocalDateTime.now();
+        queueCommandService.markAccepted(booking, doctor, now);
         booking.setBookingStatus(3);
-        booking.setInProgressAt(LocalDateTime.now());
+        booking.setInProgressAt(now);
+        booking.setAcceptedBy(doctor);
         bookingRepository.save(booking);
 
         // Lưu lịch sử thay đổi trạng thái
@@ -177,6 +195,80 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
         result.put("bookingId", bookingId);
         result.put("completedAt", booking.getCompletedAt().toString());
         return result;
+    }
+
+    /** Hoàn tất ca không thu sau khi hồ sơ chuyên môn đạt điều kiện tối thiểu. */
+    @Override
+    @Transactional
+    public Map<String, Object> completeWithoutCharge(String bookingId,
+                                                     String staffId,
+                                                     CompleteWithoutChargeRequest request) {
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
+        checkDoctorOwnership(booking, staffId, "hoàn tất không thu");
+        if (booking.getBookingStatus() != 3) {
+            throw new BadRequestException("Chỉ có thể hoàn tất booking đang IN_PROGRESS");
+        }
+        if (request.getReason() == NoChargeReason.OTHER
+                && (request.getNote() == null || request.getNote().isBlank())) {
+            throw new BadRequestException("Ghi chú là bắt buộc khi lý do là OTHER");
+        }
+
+        MedicalRecord record = medicalRecordRepository.findByBookingId(bookingId)
+                .orElseThrow(() -> new BadRequestException("Booking chưa có phiếu khám"));
+        var entries = recordEntryRepository.findByMedicalRecordId(record.getMedicalRecordId());
+        validateClinicalCompletion(record, entries);
+
+        boolean hasPendingInvoice = invoiceRepository.findByBooking_BookingId(bookingId).stream()
+                .map(Invoice::getStatus)
+                .anyMatch(status -> status == 1);
+        if (hasPendingInvoice) {
+            throw new BadRequestException("Booking đang có Invoice PENDING, không thể hoàn tất không thu");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        booking.setNoChargeReason(request.getReason());
+        booking.setNoChargeNote(request.getNote());
+        booking.setBookingStatus(4);
+        booking.setCompletedAt(now);
+        bookingRepository.save(booking);
+        queueCommandService.markCompleted(booking, now);
+        saveStatusHistory(booking, 3, 4, "Bác sĩ hoàn tất ca không thu");
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("done", true);
+        result.put("bookingId", bookingId);
+        result.put("completedAt", booking.getCompletedAt().toString());
+        return result;
+    }
+
+    /** Kiểm tra dữ liệu chuyên môn tối thiểu trước khi hoàn tất ca. */
+    private void validateClinicalCompletion(MedicalRecord record, java.util.List<RecordEntry> entries) {
+        boolean hasChiefComplaint = entries.stream()
+                .anyMatch(entry -> hasText(entry.getChiefComplaint()));
+        boolean hasDiagnosis = hasText(record.getInitialDiagnosis())
+                || hasText(record.getFinalDiagnosis())
+                || hasText(record.getProfessionalConclusion());
+        boolean hasTreatmentOrFollowUp = hasText(record.getFollowUpNote())
+                || entries.stream().anyMatch(entry -> hasText(entry.getTreatmentNote()));
+
+        if (!hasChiefComplaint) {
+            throw new BadRequestException("Hồ sơ thiếu lý do khám");
+        }
+        if (!hasDiagnosis) {
+            throw new BadRequestException("Hồ sơ thiếu chẩn đoán hoặc kết luận chuyên môn");
+        }
+        if (!hasTreatmentOrFollowUp) {
+            throw new BadRequestException("Hồ sơ thiếu ghi chú xử lý hoặc hướng theo dõi");
+        }
+        if (record.getDoctor() == null) {
+            throw new BadRequestException("Hồ sơ thiếu Bác sĩ chịu trách nhiệm");
+        }
+    }
+
+    /** Kiểm tra chuỗi có nội dung sau khi loại khoảng trắng. */
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     // PRIVATE HELPERS

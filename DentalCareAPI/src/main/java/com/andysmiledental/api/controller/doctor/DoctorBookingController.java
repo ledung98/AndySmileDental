@@ -4,6 +4,7 @@ import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
 import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
+import com.andysmiledental.api.dto.request.doctor.CompleteWithoutChargeRequest;
 import com.andysmiledental.api.exception.AccessDeniedException;
 import com.andysmiledental.api.security.CustomUserDetails;
 import com.andysmiledental.api.service.interfaces.doctor.IDoctorBookingService;
@@ -14,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import jakarta.validation.Valid;
 
 import java.time.LocalDate;
 import java.util.Map;
@@ -117,6 +119,20 @@ public class DoctorBookingController {
         return ResponseEntity.ok(
                 ApiResponse.success("Hoàn thành khám thành công", result)
         );
+    }
+
+    /** Hoàn tất ca không thu khi hồ sơ đã đủ dữ liệu chuyên môn tối thiểu. */
+    @PatchMapping("/{bookingId}/complete-without-charge")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> completeWithoutCharge(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId,
+            @Valid @RequestBody CompleteWithoutChargeRequest request
+    ) {
+        String staffId = resolveStaffId(userDetails);
+        Map<String, Object> result = doctorBookingService
+                .completeWithoutCharge(bookingId, staffId, request);
+        return ResponseEntity.ok(ApiResponse.success("Hoàn tất ca không thu thành công", result));
     }
 
     // PRIVATE HELPER

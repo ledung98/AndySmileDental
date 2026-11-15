@@ -4,6 +4,7 @@ import com.andysmiledental.api.dto.request.doctor.CreateMedicalRecordRequest;
 import com.andysmiledental.api.dto.request.doctor.CreateRecordEntryRequest;
 import com.andysmiledental.api.dto.request.doctor.UpdateMedicalRecordRequest;
 import com.andysmiledental.api.dto.request.doctor.UpdateRecordEntryRequest;
+import com.andysmiledental.api.dto.request.doctor.AmendMedicalRecordRequest;
 import com.andysmiledental.api.dto.response.doctor.MedicalRecordResponse;
 import com.andysmiledental.api.dto.response.doctor.RecordEntryResponse;
 import com.andysmiledental.api.entity.*;
@@ -11,7 +12,6 @@ import com.andysmiledental.api.exception.AccessDeniedException;
 import com.andysmiledental.api.exception.BadRequestException;
 import com.andysmiledental.api.exception.ConflictException;
 import com.andysmiledental.api.exception.NotFoundException;
-import com.andysmiledental.api.entity.BookingStatusHistory;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.shared.IMedicalRecordService;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -28,8 +29,8 @@ import java.util.UUID;
 public class MedicalRecordServiceImpl implements IMedicalRecordService {
 
     private final BookingRepository bookingRepository;
-    private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final MedicalRecordRepository medicalRecordRepository;
+    private final MedicalRecordAmendmentRepository medicalRecordAmendmentRepository;
     private final RecordEntryRepository recordEntryRepository;
     private final RecordEntrySingleRepository recordEntrySingleRepository;
     private final RecordEntryBracesRepository recordEntryBracesRepository;
@@ -44,16 +45,16 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                                                      CreateMedicalRecordRequest request,
                                                      String staffId) {
         // Tìm booking
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
 
         // Kiểm tra bác sĩ có quyền trên booking này không
         checkDoctorOwnership(booking, staffId);
 
-        // Chỉ tạo được khi booking đang CHECKED_IN(2) hoặc IN_PROGRESS(3)
+        // Tạo MedicalRecord không được tự chuyển trạng thái Booking
         int currentStatus = booking.getBookingStatus();
-        if (currentStatus != 2 && currentStatus != 3) {
-            throw new BadRequestException("Chỉ được tạo phiếu khám khi booking đang CHECKED_IN hoặc IN_PROGRESS");
+        if (currentStatus != 3) {
+            throw new BadRequestException("Chỉ được tạo phiếu khám khi booking đang IN_PROGRESS");
         }
 
         // Mỗi booking chỉ có tối đa 1 MedicalRecord
@@ -76,29 +77,15 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                 .doctor(booking.getDoctorSchedule().getDoctor())
                 .serviceType(resolvedServiceType)
                 .initialDiagnosis(request.getInitialDiagnosis())
+                .finalDiagnosis(request.getFinalDiagnosis())
+                .professionalConclusion(request.getProfessionalConclusion())
+                .followUpNote(request.getFollowUpNote())
                 .toothPosition(request.getToothPosition())
                 .reExaminationDate(request.getReExaminationDate())
                 .editedAfterDone(false)
                 .build();
 
         medicalRecordRepository.save(record);
-
-        // Nếu booking đang CHECKED_IN(2) thì tự động chuyển sang IN_PROGRESS(3)
-        if (currentStatus == 2) {
-            booking.setBookingStatus(3);
-            booking.setInProgressAt(LocalDateTime.now());
-            bookingRepository.save(booking);
-
-            // Ghi lịch sử thay đổi trạng thái
-            BookingStatusHistory history = BookingStatusHistory.builder()
-                    .id(UUID.randomUUID().toString())
-                    .booking(booking)
-                    .oldStatus(2)
-                    .newStatus(3)
-                    .note("Bắt đầu khám: bác sĩ tạo phiếu khám")
-                    .build();
-            bookingStatusHistoryRepository.save(history);
-        }
 
         // Trả về response (chưa có entry nào)
         return mapToResponse(record, List.of());
@@ -112,28 +99,27 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                                                      UpdateMedicalRecordRequest request,
                                                      String staffId) {
         // Tìm MedicalRecord
-        MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
+        MedicalRecord record = medicalRecordRepository.findByIdWithLock(medicalRecordId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
 
         // Kiểm tra bác sĩ có quyền không
         checkDoctorOwnershipByRecord(record, staffId);
 
-        // Booking phải đang IN_PROGRESS hoặc DONE mới được sửa
+        // Sau DONE phải dùng amendment có lý do
         int status = record.getBooking().getBookingStatus();
-        if (status != 3 && status != 4) {
-            throw new BadRequestException("Chỉ được sửa phiếu khám khi booking đang IN_PROGRESS hoặc DONE");
-        }
-
-        // Nếu booking đã DONE thì đánh dấu đã chỉnh sửa sau khám
-        if (status == 4) {
-            record.setEditedAfterDone(true);
-            record.setLastEditedAt(LocalDateTime.now());
+        if (status != 3) {
+            throw new BadRequestException("Chỉ được sửa trực tiếp phiếu khám khi booking đang IN_PROGRESS");
         }
 
         // Cập nhật thông tin
         if (request.getInitialDiagnosis() != null) {
             record.setInitialDiagnosis(request.getInitialDiagnosis());
         }
+        if (request.getFinalDiagnosis() != null) record.setFinalDiagnosis(request.getFinalDiagnosis());
+        if (request.getProfessionalConclusion() != null) {
+            record.setProfessionalConclusion(request.getProfessionalConclusion());
+        }
+        if (request.getFollowUpNote() != null) record.setFollowUpNote(request.getFollowUpNote());
         if (request.getToothPosition() != null) {
             record.setToothPosition(request.getToothPosition());
         }
@@ -147,6 +133,51 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
         return mapToResponse(record, entries);
     }
 
+    // Bổ sung MedicalRecord sau DONE trong cùng ngày và ghi lý do chỉnh sửa.
+    @Override
+    @Transactional
+    public MedicalRecordResponse amendMedicalRecord(String medicalRecordId,
+                                                    AmendMedicalRecordRequest request,
+                                                    String staffId) {
+        MedicalRecord record = medicalRecordRepository.findByIdWithLock(medicalRecordId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
+        checkDoctorOwnershipByRecord(record, staffId);
+        Booking booking = record.getBooking();
+        if (booking.getBookingStatus() != 4 || booking.getCompletedAt() == null) {
+            throw new BadRequestException("Chỉ được bổ sung phiếu khám của booking đã DONE");
+        }
+        LocalDate today = LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        if (!booking.getCompletedAt().toLocalDate().equals(today)) {
+            throw new BadRequestException("Chỉ được bổ sung phiếu khám trong ngày hoàn thành");
+        }
+
+        if (request.getInitialDiagnosis() != null) record.setInitialDiagnosis(request.getInitialDiagnosis());
+        if (request.getFinalDiagnosis() != null) record.setFinalDiagnosis(request.getFinalDiagnosis());
+        if (request.getProfessionalConclusion() != null) {
+            record.setProfessionalConclusion(request.getProfessionalConclusion());
+        }
+        if (request.getFollowUpNote() != null) record.setFollowUpNote(request.getFollowUpNote());
+        if (request.getToothPosition() != null) record.setToothPosition(request.getToothPosition());
+        if (request.getReExaminationDate() != null) {
+            record.setReExaminationDate(request.getReExaminationDate());
+        }
+
+        LocalDateTime editedAt = LocalDateTime.now(ZoneId.of("Asia/Ho_Chi_Minh"));
+        record.setEditedAfterDone(true);
+        record.setLastEditedAt(editedAt);
+        medicalRecordRepository.save(record);
+        medicalRecordAmendmentRepository.save(MedicalRecordAmendment.builder()
+                .medicalRecordAmendmentId(UUID.randomUUID().toString())
+                .medicalRecord(record)
+                .doctor(record.getDoctor())
+                .reason(request.getReason().trim())
+                .editedAt(editedAt)
+                .build());
+
+        List<RecordEntry> entries = recordEntryRepository.findByMedicalRecordId(medicalRecordId);
+        return mapToResponse(record, entries);
+    }
+
     // Thêm RecordEntry mới vào MedicalRecord.
     // Tạo entry tương ứng với serviceType của phiếu khám.
     @Override
@@ -155,16 +186,16 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                                                 CreateRecordEntryRequest request,
                                                 String staffId) {
         // Tìm MedicalRecord
-        MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
+        MedicalRecord record = medicalRecordRepository.findByIdWithLock(medicalRecordId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
 
         // Kiểm tra bác sĩ có quyền không
         checkDoctorOwnershipByRecord(record, staffId);
 
-        // Booking phải đang IN_PROGRESS hoặc DONE mới được thêm entry
+        // Sau DONE phải dùng amendment có lý do
         int status = record.getBooking().getBookingStatus();
-        if (status != 3 && status != 4) {
-            throw new BadRequestException("Chỉ được thêm chi tiết khám khi booking đang IN_PROGRESS hoặc DONE");
+        if (status != 3) {
+            throw new BadRequestException("Chỉ được thêm chi tiết khám khi booking đang IN_PROGRESS");
         }
 
         // Tính entryOrder tiếp theo
@@ -189,19 +220,12 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
         // Tạo entry chi tiết theo serviceType
         saveDetailEntry(entry, record.getServiceType(), request);
 
-        // Nếu booking đã DONE thì đánh dấu đã chỉnh sửa sau khám
-        if (status == 4) {
-            record.setEditedAfterDone(true);
-            record.setLastEditedAt(LocalDateTime.now());
-            medicalRecordRepository.save(record);
-        }
-
         List<RecordEntry> entries = recordEntryRepository.findByMedicalRecordId(medicalRecordId);
         return mapToResponse(record, entries);
     }
 
     // Cập nhật RecordEntry đã có.
-    // Cho phép sửa cả sau DONE, đánh dấu editedAfterDone trên MedicalRecord.
+    // Chỉ cập nhật RecordEntry trong lúc Booking đang IN_PROGRESS.
     @Override
     @Transactional
     public MedicalRecordResponse updateRecordEntry(String recordEntryId,
@@ -211,15 +235,17 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
         RecordEntry entry = recordEntryRepository.findById(recordEntryId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy chi tiết khám: " + recordEntryId));
 
-        MedicalRecord record = entry.getMedicalRecord();
+        MedicalRecord record = medicalRecordRepository.findByIdWithLock(
+                        entry.getMedicalRecord().getMedicalRecordId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám"));
 
         // Kiểm tra bác sĩ có quyền không
         checkDoctorOwnershipByRecord(record, staffId);
 
-        // Booking phải đang IN_PROGRESS hoặc DONE
+        // Sau DONE phải dùng amendment có lý do
         int status = record.getBooking().getBookingStatus();
-        if (status != 3 && status != 4) {
-            throw new BadRequestException("Chỉ được sửa chi tiết khám khi booking đang IN_PROGRESS hoặc DONE");
+        if (status != 3) {
+            throw new BadRequestException("Chỉ được sửa chi tiết khám khi booking đang IN_PROGRESS");
         }
 
         // Cập nhật các field chung
@@ -234,13 +260,6 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
 
         // Cập nhật entry chi tiết theo serviceType
         updateDetailEntry(entry, record.getServiceType(), request);
-
-        // Nếu booking đã DONE thì đánh dấu đã chỉnh sửa sau khám
-        if (status == 4) {
-            record.setEditedAfterDone(true);
-            record.setLastEditedAt(LocalDateTime.now());
-            medicalRecordRepository.save(record);
-        }
 
         List<RecordEntry> entries = recordEntryRepository.findByMedicalRecordId(
                 record.getMedicalRecordId());
@@ -401,6 +420,9 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                 .doctorName(record.getDoctor().getFullName())
                 .serviceType(record.getServiceType())
                 .initialDiagnosis(record.getInitialDiagnosis())
+                .finalDiagnosis(record.getFinalDiagnosis())
+                .professionalConclusion(record.getProfessionalConclusion())
+                .followUpNote(record.getFollowUpNote())
                 .toothPosition(record.getToothPosition())
                 .reExaminationDate(record.getReExaminationDate())
                 .editedAfterDone(record.isEditedAfterDone())

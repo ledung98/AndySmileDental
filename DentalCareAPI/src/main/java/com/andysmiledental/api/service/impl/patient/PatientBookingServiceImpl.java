@@ -179,7 +179,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 throw new NotFoundException("Hiện không có slot tư vấn nào khả dụng trong ngày " + workDate +
                         ". Vui lòng chọn ngày khác");
             }
-            schedule = consultSlots.get(0);
+            schedule = doctorScheduleRepository.findByIdWithLock(consultSlots.get(0).getDoctorScheduleId())
+                    .orElseThrow(() -> new NotFoundException("Slot tư vấn không còn khả dụng"));
         } else {
             if (request.getDoctorScheduleId() == null || request.getDoctorScheduleId().isBlank()) {
                 throw new BadRequestException("Vui lòng chọn slot khám cụ thể từ danh sách của bác sĩ");
@@ -196,7 +197,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         }
 
         // 6. Kiểm tra tính khả dụng của Slot
-        if (schedule.getCurrentSlots() >= schedule.getMaxSlots()) {
+        long reservationCount = bookingRepository.countReservationsByScheduleId(schedule.getDoctorScheduleId());
+        if (reservationCount >= schedule.getMaxSlots()) {
             throw new ConflictException("Slot khám này vừa mới đầy, vui lòng lựa chọn một slot khác");
         }
         if (schedule.getConfirmStatus() != 2) {
@@ -390,7 +392,7 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
 // Huỷ booking: kiểm tra ownership, trạng thái hợp lệ, cập nhật cancel_count và currentSlots
     public void cancelBooking(String bookingId, String accountId, CancelBookingRequest request) {
         // Tìm booking, không tìm thấy thì báo lỗi
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking"));
 
         // Kiểm tra ownership: booking phải thuộc account đang đăng nhập
@@ -416,7 +418,7 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         }
 
         // Giảm currentSlots nếu booking có liên kết doctorSchedule
-        if (booking.getDoctorSchedule() != null) {
+        if (status == 1 && booking.getDoctorSchedule() != null) {
             DoctorSchedule schedule = booking.getDoctorSchedule();
             if (schedule.getCurrentSlots() > 0) {
                 schedule.setCurrentSlots(schedule.getCurrentSlots() - 1);
@@ -503,7 +505,7 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
     @Override
     @Transactional
     public BookingResponse rescheduleBooking(String bookingId, String accountId, RescheduleBookingRequest request) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking"));
 
         // Kiểm tra quyền sở hữu
@@ -523,10 +525,27 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             throw new BadRequestException("Booking này không có ngày tái khám gợi ý, không thể dời lịch");
         }
 
-        // Lấy slot mới với pessimistic lock để tránh race condition
-        DoctorSchedule newSlot = doctorScheduleRepository
-                .findByIdWithLock(request.getNewDoctorScheduleId())
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy slot được chọn"));
+        DoctorSchedule currentSlot = booking.getDoctorSchedule();
+        if (currentSlot == null) {
+            throw new BadRequestException("Booking chưa gắn với slot hiện tại");
+        }
+        String oldSlotId = currentSlot.getDoctorScheduleId();
+        String newSlotId = request.getNewDoctorScheduleId();
+        if (oldSlotId.equals(newSlotId)) {
+            throw new BadRequestException("Slot mới phải khác slot hiện tại");
+        }
+
+        // Lock hai slot theo thứ tự ID ổn định để giảm nguy cơ deadlock
+        String firstSlotId = oldSlotId.compareTo(newSlotId) < 0 ? oldSlotId : newSlotId;
+        String secondSlotId = oldSlotId.compareTo(newSlotId) < 0 ? newSlotId : oldSlotId;
+        DoctorSchedule firstLockedSlot = doctorScheduleRepository.findByIdWithLock(firstSlotId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy slot: " + firstSlotId));
+        DoctorSchedule secondLockedSlot = doctorScheduleRepository.findByIdWithLock(secondSlotId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy slot: " + secondSlotId));
+        DoctorSchedule oldSlot = firstLockedSlot.getDoctorScheduleId().equals(oldSlotId)
+                ? firstLockedSlot : secondLockedSlot;
+        DoctorSchedule newSlot = firstLockedSlot.getDoctorScheduleId().equals(newSlotId)
+                ? firstLockedSlot : secondLockedSlot;
 
         // Validate ngày slot mới nằm trong suggested_date +/- 7 ngày
         LocalDate suggested = booking.getSuggestedDate();
@@ -538,7 +557,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         }
 
         // Slot mới phải còn chỗ, đã được duyệt và đang active
-        if (newSlot.getCurrentSlots() >= newSlot.getMaxSlots()) {
+        long newSlotReservations = bookingRepository.countReservationsByScheduleId(newSlot.getDoctorScheduleId());
+        if (newSlotReservations >= newSlot.getMaxSlots()) {
             throw new ConflictException("Slot này đã đầy, vui lòng chọn slot khác");
         }
         if (newSlot.getConfirmStatus() != 2 || newSlot.getStatus() != 0 || !newSlot.isActive()) {
@@ -546,7 +566,6 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         }
 
         // Giảm current_slots của slot cũ nếu có
-        DoctorSchedule oldSlot = booking.getDoctorSchedule();
         if (oldSlot != null && oldSlot.getCurrentSlots() > 0) {
             oldSlot.setCurrentSlots(oldSlot.getCurrentSlots() - 1);
             if (oldSlot.getStatus() == 1) {

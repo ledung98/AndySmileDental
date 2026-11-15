@@ -4,6 +4,7 @@ import com.andysmiledental.api.dto.request.doctor.CreateMedicalRecordRequest;
 import com.andysmiledental.api.dto.request.doctor.CreateRecordEntryRequest;
 import com.andysmiledental.api.dto.request.doctor.UpdateMedicalRecordRequest;
 import com.andysmiledental.api.dto.request.doctor.UpdateRecordEntryRequest;
+import com.andysmiledental.api.dto.request.doctor.AmendMedicalRecordRequest;
 import com.andysmiledental.api.dto.response.doctor.MedicalRecordResponse;
 
 import java.util.List;
@@ -19,6 +20,11 @@ public interface IMedicalRecordService {
     MedicalRecordResponse updateMedicalRecord(String medicalRecordId,
                                               UpdateMedicalRecordRequest request,
                                               String staffId);
+
+    // Bổ sung MedicalRecord sau DONE trong cùng ngày và ghi amendment.
+    MedicalRecordResponse amendMedicalRecord(String medicalRecordId,
+                                             AmendMedicalRecordRequest request,
+                                             String staffId);
 
     // Thêm RecordEntry mới vào MedicalRecord
     MedicalRecordResponse addRecordEntry(String medicalRecordId,

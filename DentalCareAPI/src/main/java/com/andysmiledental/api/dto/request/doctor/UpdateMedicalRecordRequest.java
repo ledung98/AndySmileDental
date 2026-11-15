@@ -10,6 +10,9 @@ import java.time.LocalDate;
 public class UpdateMedicalRecordRequest {
 
     private String initialDiagnosis;
+    private String finalDiagnosis;
+    private String professionalConclusion;
+    private String followUpNote;
 
     // Vị trí răng theo FDI notation
     private String toothPosition;

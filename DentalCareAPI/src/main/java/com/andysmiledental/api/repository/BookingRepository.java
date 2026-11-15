@@ -2,9 +2,11 @@ package com.andysmiledental.api.repository;
 
 import com.andysmiledental.api.entity.Booking;
 import com.andysmiledental.api.entity.PatientProfile;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
@@ -14,9 +16,21 @@ import org.springframework.stereotype.Repository;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface BookingRepository extends JpaRepository<Booking, String> {
+
+    // Lấy Booking kèm khóa ghi để tuần tự hóa các command thay đổi trạng thái.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT b FROM Booking b WHERE b.bookingId = :bookingId")
+    Optional<Booking> findByIdWithLock(@Param("bookingId") String bookingId);
+
+    // Đếm reservation thực tế của một DoctorSchedule theo các trạng thái đã chốt.
+    @Query("SELECT COUNT(b) FROM Booking b " +
+            "WHERE b.doctorSchedule.doctorScheduleId = :scheduleId " +
+            "AND b.bookingStatus IN (1, 2, 3, 4, 6, 7)")
+    long countReservationsByScheduleId(@Param("scheduleId") String scheduleId);
 
     // Lấy tất cả booking của một patientProfile
     List<Booking> findByPatientProfile(PatientProfile patientProfile);

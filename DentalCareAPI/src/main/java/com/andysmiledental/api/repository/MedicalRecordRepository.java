@@ -2,7 +2,9 @@ package com.andysmiledental.api.repository;
 
 import com.andysmiledental.api.entity.MedicalRecord;
 import com.andysmiledental.api.entity.PatientProfile;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -13,6 +15,11 @@ import java.util.Optional;
 
 @Repository
 public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, String> {
+
+    // Lấy MedicalRecord kèm khóa ghi để tuần tự hóa cập nhật và cấp entryOrder.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM MedicalRecord m WHERE m.medicalRecordId = :medicalRecordId")
+    Optional<MedicalRecord> findByIdWithLock(@Param("medicalRecordId") String medicalRecordId);
 
     // Chuyển toàn bộ medical_record từ profile phụ sang profile chính (dùng cho merge)
     @Modifying

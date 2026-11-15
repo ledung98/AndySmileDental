@@ -1,5 +1,6 @@
 package com.andysmiledental.api.entity;
 
+import com.andysmiledental.api.constant.NoChargeReason;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -58,6 +59,13 @@ public class Booking {
     @Column(name = "cancel_reason", length = 500)
     private String cancelReason;
 
+    @Enumerated(EnumType.ORDINAL)
+    @Column(name = "no_charge_reason", columnDefinition = "SMALLINT")
+    private NoChargeReason noChargeReason;
+
+    @Column(name = "no_charge_note", columnDefinition = "TEXT")
+    private String noChargeNote;
+
     // cancelled_by account_id trong DB
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cancelled_by")
@@ -69,8 +77,16 @@ public class Booking {
     @Column(name = "checked_in_at")
     private LocalDateTime checkedInAt;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "checked_in_by_account_id")
+    private Account checkedInBy;
+
     @Column(name = "in_progress_at")
     private LocalDateTime inProgressAt;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "accepted_by_staff_id")
+    private Staff acceptedBy;
 
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
@@ -86,6 +102,10 @@ public class Booking {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "source_treatment_plan_id")
     private TreatmentPlan sourceTreatmentPlan;
+
+    @Version
+    @Column(name = "version")
+    private Long version;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

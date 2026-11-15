@@ -7,6 +7,7 @@ import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
 import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
 import com.andysmiledental.api.entity.Booking;
 import com.andysmiledental.api.entity.BookingStatusHistory;
+import com.andysmiledental.api.entity.Account;
 import com.andysmiledental.api.entity.DoctorSchedule;
 import com.andysmiledental.api.entity.Patient;
 import com.andysmiledental.api.entity.PatientProfile;
@@ -16,7 +17,9 @@ import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.repository.BookingRepository;
 import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.DoctorScheduleRepository;
+import com.andysmiledental.api.repository.AccountRepository;
 import com.andysmiledental.api.service.interfaces.receptionist.IReceptionistBookingService;
+import com.andysmiledental.api.service.impl.shared.QueueCommandService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -36,6 +39,8 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
     private final BookingRepository bookingRepository;
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
+    private final AccountRepository accountRepository;
+    private final QueueCommandService queueCommandService;
 
     /**
      * Lấy danh sách booking theo ngày (mặc định hôm nay) cho màn hình check-in của lễ tân.
@@ -74,16 +79,18 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
     }
 
     /**
-     * Lễ tân check-in bệnh nhân: chuyển booking từ CONFIRMED(1) sang IN_PROGRESS(3).
-     * Ghi nhận thời điểm checkedInAt và inProgressAt, lưu lịch sử trạng thái.
-     * Bác sĩ không còn tự chuyển trạng thái này — chỉ lễ tân hoặc Admin mới được gọi endpoint này.
+     * Lễ tân check-in bệnh nhân: khóa Booking và chuyển BOOKED sang CHECKED_IN.
+     * Ghi nhận thời điểm, actor và lịch sử thay đổi trong cùng transaction.
      */
     @Override
     @Transactional
     public BookingDetailResponse checkIn(String bookingId, String receptionistAccountId) {
         // Tìm booking, không có thì báo lỗi
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
+
+        Account receptionist = accountRepository.findById(receptionistAccountId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản lễ tân"));
 
         // Chỉ cho phép check-in khi đang CONFIRMED(1)
         if (booking.getBookingStatus() != 1) {
@@ -102,12 +109,20 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
             );
         }
 
+        // Khóa lịch bác sĩ để tuần tự hóa lần khởi tạo QueueCounter đầu tiên trong ngày.
+        doctorScheduleRepository.findByIdWithLock(schedule.getDoctorScheduleId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy lịch bác sĩ"));
+
         // Ghi thời điểm check-in và chuyển sang CHECKED_IN(2)
         // inProgressAt chưa set ở đây — chỉ set khi bác sĩ bấm Tiếp nhận
         LocalDateTime now = LocalDateTime.now();
         booking.setCheckedInAt(now);
+        booking.setCheckedInBy(receptionist);
         booking.setBookingStatus(2);
         bookingRepository.save(booking);
+
+        // QueueEntry và Booking phải được tạo, cập nhật trong cùng transaction check-in.
+        queueCommandService.createForCheckIn(booking, receptionist, now);
 
         // Lưu lịch sử thay đổi trạng thái
         BookingStatusHistory history = BookingStatusHistory.builder()
@@ -115,6 +130,7 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         .booking(booking)
         .oldStatus(1)
         .newStatus(2)
+        .changedBy(receptionist)
         .note("Lễ tân check-in bệnh nhân (account: " + receptionistAccountId + ")")
         .build();
         bookingStatusHistoryRepository.save(history);
@@ -181,30 +197,42 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
             EmergencyRescheduleRequest request,
             String receptionistAccountId
     ) {
-        Booking booking = bookingRepository.findById(bookingId)
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
 
-        // Chỉ cho phép khi booking đang CHECKED_IN(2) hoặc IN_PROGRESS(3)
+        // Chỉ cho phép chuyển slot trước khi Bác sĩ tiếp nhận
         int currentStatus = booking.getBookingStatus();
-        if (currentStatus != 2 && currentStatus != 3) {
+        if (currentStatus != 2) {
             throw new BadRequestException(
-                    "Chỉ có thể dời lịch khẩn cấp cho booking đang CHECKED_IN hoặc IN_PROGRESS."
+                    "Chỉ có thể dời lịch khẩn cấp cho booking đang CHECKED_IN."
             );
         }
 
-        DoctorSchedule oldSchedule = booking.getDoctorSchedule();
-        if (oldSchedule == null) {
+        DoctorSchedule currentSchedule = booking.getDoctorSchedule();
+        if (currentSchedule == null) {
             throw new BadRequestException("Booking này chưa gắn với slot bác sĩ.");
         }
 
         // Không được dời sang chính slot đang giữ
-        if (oldSchedule.getDoctorScheduleId().equals(request.getNewDoctorScheduleId())) {
+        String oldScheduleId = currentSchedule.getDoctorScheduleId();
+        String newScheduleId = request.getNewDoctorScheduleId();
+        if (oldScheduleId.equals(newScheduleId)) {
             throw new BadRequestException("Slot mới phải khác slot hiện tại.");
         }
 
-        // Lấy slot mới kèm pessimistic lock để tránh race condition
-        DoctorSchedule newSchedule = doctorScheduleRepository.findByIdWithLock(request.getNewDoctorScheduleId())
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy slot: " + request.getNewDoctorScheduleId()));
+        // Lock hai slot theo thứ tự ID ổn định để giảm nguy cơ deadlock
+        String firstScheduleId = oldScheduleId.compareTo(newScheduleId) < 0
+                ? oldScheduleId : newScheduleId;
+        String secondScheduleId = oldScheduleId.compareTo(newScheduleId) < 0
+                ? newScheduleId : oldScheduleId;
+        DoctorSchedule firstLockedSchedule = doctorScheduleRepository.findByIdWithLock(firstScheduleId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy slot: " + firstScheduleId));
+        DoctorSchedule secondLockedSchedule = doctorScheduleRepository.findByIdWithLock(secondScheduleId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy slot: " + secondScheduleId));
+        DoctorSchedule oldSchedule = firstLockedSchedule.getDoctorScheduleId().equals(oldScheduleId)
+                ? firstLockedSchedule : secondLockedSchedule;
+        DoctorSchedule newSchedule = firstLockedSchedule.getDoctorScheduleId().equals(newScheduleId)
+                ? firstLockedSchedule : secondLockedSchedule;
 
         // Slot mới phải cùng ngày và cùng bác sĩ
         if (!newSchedule.getWorkDate().equals(oldSchedule.getWorkDate())) {
@@ -215,7 +243,9 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         }
 
         // Kiểm tra slot mới còn chỗ
-        if (newSchedule.getCurrentSlots() >= newSchedule.getMaxSlots()) {
+        long newScheduleReservations = bookingRepository.countReservationsByScheduleId(
+                newSchedule.getDoctorScheduleId());
+        if (newScheduleReservations >= newSchedule.getMaxSlots()) {
             throw new ConflictException("Slot này đã đầy, vui lòng chọn slot khác.");
         }
 
