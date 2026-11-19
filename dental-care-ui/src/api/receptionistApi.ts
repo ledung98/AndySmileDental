@@ -65,10 +65,12 @@ export const getTodayBookings = (params?: {
     { params },
   );
 
-// Check-in bệnh nhân: chuyển booking CONFIRMED (1) → IN_PROGRESS (3)
-export const checkIn = (bookingId: string) =>
-  api.patch<ApiResponse<BookingDetailResponse>>(
-    `/receptionist/bookings/${bookingId}/checkin`,
+// Check-in bệnh nhân: chuyển booking CONFIRMED (1) sang CHECKED_IN (2).
+export const checkIn = (bookingId: string, idempotencyKey: string) =>
+  api.post<ApiResponse<BookingDetailResponse>>(
+    `/receptionist/bookings/${bookingId}/check-in`,
+    undefined,
+    { headers: { "Idempotency-Key": idempotencyKey } },
   );
 
 // ── Walk-in APIs ──

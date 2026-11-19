@@ -116,6 +116,7 @@ function App() {
           <Route path="services" element={<DentalServicePage />} />
           <Route path="rooms" element={<RoomPage />} />
           <Route path="bookings" element={<BookingManagementPage />} />
+          <Route path="queue" element={<CheckInPage adminMode />} />
           <Route path="cashier" element={<CashierPage />} />
           <Route path="reports" element={<ReportPage />} />
           <Route path="system-config" element={<SystemConfigPage />} />
@@ -190,7 +191,7 @@ function App() {
           <Route path="dashboard" element={<ReceptionistDashboardPage />} />
           <Route path="checkin" element={<CheckInPage />} />
           <Route path="walkin" element={<WalkInPage />} />
-          <Route path="cashier" element={<CashierPage />} />
+          <Route path="cashier" element={<Navigate to="/receptionist/checkin?tab=payments" replace />} />
           <Route path="long-term-patients" element={<ReceptionistLongTermPatientsPage />} />
           {/* Dùng chung PatientManagementPage, AdminPatientDetailPage và BookingExamDetailPage, basePath tự suy từ pathname */}
           <Route path="patients" element={<PatientManagementPage />} />

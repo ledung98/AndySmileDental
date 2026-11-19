@@ -16,18 +16,13 @@ const navGroups: NavGroup[] = [
       },
       {
         path: "/receptionist/checkin",
-        label: "Tiếp nhận bệnh nhân",
+        label: "Vận hành trong ngày",
         icon: "ph-clipboard-text",
       },
       {
         path: "/receptionist/walkin",
         label: "Khách không hẹn trước",
         icon: "ph-user-plus",
-      },
-      {
-        path: "/receptionist/cashier",
-        label: "Thu ngân",
-        icon: "ph-cash-register",
       },
       {
         path: "/receptionist/patients",

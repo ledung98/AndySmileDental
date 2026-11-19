@@ -1,6 +1,8 @@
 package com.andysmiledental.api.controller.receptionist;
 
 import com.andysmiledental.api.dto.request.receptionist.EmergencyRescheduleRequest;
+import com.andysmiledental.api.dto.request.receptionist.CancelAfterCheckInRequest;
+import com.andysmiledental.api.dto.request.receptionist.TransferDoctorRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.booking.AvailableSlotResponse;
@@ -52,26 +54,56 @@ public class ReceptionistBookingController {
     }
 
     /**
-     * Lễ tân check-in bệnh nhân: chuyển booking CONFIRMED(1) → IN_PROGRESS(3).
+     * Lễ tân check-in bệnh nhân: chuyển booking CONFIRMED(1) sang CHECKED_IN(2).
      * Ghi nhận accountId của lễ tân vào lịch sử trạng thái.
      *
-     * PATCH /api/receptionist/bookings/{bookingId}/checkin
+     * POST /api/receptionist/bookings/{bookingId}/check-in
      */
-    @PatchMapping("/{bookingId}/checkin")
+    @PostMapping("/{bookingId}/check-in")
     @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
     public ResponseEntity<ApiResponse<BookingDetailResponse>> checkIn(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable String bookingId
+            @PathVariable String bookingId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey
     ) {
         String accountId = userDetails.getAccountId();
-        BookingDetailResponse result = receptionistBookingService.checkIn(bookingId, accountId);
+        BookingDetailResponse result = receptionistBookingService.checkIn(
+                bookingId, accountId, idempotencyKey);
         return ResponseEntity.ok(
                 ApiResponse.success("Check-in bệnh nhân thành công", result)
         );
     }
 
+    /** Đưa bệnh nhân đã check-in ra khỏi hàng đợi khi họ rời phòng khám trước lượt khám. */
+    @PostMapping("/{bookingId}/cancel-after-check-in")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<BookingDetailResponse>> cancelAfterCheckIn(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody CancelAfterCheckInRequest request
+    ) {
+        BookingDetailResponse result = receptionistBookingService.cancelAfterCheckIn(
+                bookingId, request, userDetails.getAccountId(), idempotencyKey);
+        return ResponseEntity.ok(ApiResponse.success("Đã đưa bệnh nhân ra khỏi hàng đợi", result));
+    }
+
+    /** Chuyển booking sang bác sĩ khác với xác nhận bệnh nhân và idempotency bắt buộc. */
+    @PostMapping("/{bookingId}/transfer-doctor")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<BookingDetailResponse>> transferDoctor(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody TransferDoctorRequest request
+    ) {
+        BookingDetailResponse result = receptionistBookingService.transferDoctor(
+                bookingId, request, userDetails.getAccountId(), idempotencyKey);
+        return ResponseEntity.ok(ApiResponse.success("Chuyển bác sĩ thành công", result));
+    }
+
     /**
-     * Lấy danh sách slot còn chỗ cùng ngày cùng bác sĩ — cho modal chọn slot khi dời lịch khẩn cấp.
+     * Lấy danh sách slot còn chỗ cùng ngày cùng bác sĩ cho modal chọn slot khi dời lịch khẩn cấp.
      * Chỉ trả slot khác slot hiện tại của booking.
      *
      * GET /api/receptionist/bookings/{bookingId}/available-slots-today

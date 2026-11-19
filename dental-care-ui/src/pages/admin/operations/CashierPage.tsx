@@ -15,20 +15,21 @@ const TAB_LABELS: Record<TabKey, string> = {
   "treatment-plans": "Trả góp",
 };
 
-export default function CashierPage() {
+// Cho phép dùng nội dung thu ngân trong tab vận hành mà không lặp tiêu đề trang.
+export default function CashierPage({ embedded = false }: { embedded?: boolean }) {
   const { pathname } = useLocation();
   // Xác định role hiện tại theo path để hiển thị breadcrumb đúng
-  const roleLabel = pathname.startsWith("/receptionist") ? "Lễ tân" : "Admin";
+  const roleLabel = pathname.startsWith("/receptionist") ? "Lễ tân" : "Quản trị";
 
-  const [tab, setTab] = useState<TabKey>("service-orders");
+  const [tab, setTab] = useState<TabKey>(embedded ? "pending" : "service-orders");
 
   return (
     <div className="space-y-5 animate-fadeIn">
-      <PageHeader
+      {!embedded && <PageHeader
         breadcrumb={[{ label: roleLabel }, { label: "Thu ngân" }]}
         title="Thu ngân"
         subtitle="Xử lý yêu cầu thanh toán, thu tiền hóa đơn và kế hoạch trả góp"
-      />
+      />}
 
       {/* Thanh tab */}
       <div className="flex p-1 bg-neutral-100 rounded-xl w-fit">

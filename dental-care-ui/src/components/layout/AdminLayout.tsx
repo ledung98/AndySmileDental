@@ -28,6 +28,11 @@ const navGroups: NavGroup[] = [
         icon: "ph-calendar-blank",
       },
       {
+        path: "/admin/queue",
+        label: "Hàng chờ và tiếp nhận",
+        icon: "ph-queue",
+      },
+      {
         path: "/admin/cashier",
         label: "Thu ngân",
         icon: "ph-cash-register",

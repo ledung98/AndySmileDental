@@ -8,13 +8,17 @@ import com.andysmiledental.api.entity.QueueAuditEvent;
 import com.andysmiledental.api.entity.QueueCounter;
 import com.andysmiledental.api.entity.QueueEntry;
 import com.andysmiledental.api.entity.Staff;
+import com.andysmiledental.api.dto.request.queue.UpdateQueuePriorityRequest;
+import com.andysmiledental.api.dto.response.queue.QueuePriorityResponse;
 import com.andysmiledental.api.exception.ConflictException;
 import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.repository.QueueAuditEventRepository;
 import com.andysmiledental.api.repository.QueueCounterRepository;
 import com.andysmiledental.api.repository.QueueEntryRepository;
+import com.andysmiledental.api.repository.AccountRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -31,9 +35,65 @@ public class QueueCommandService {
     private final QueueCounterRepository queueCounterRepository;
     private final QueueEntryRepository queueEntryRepository;
     private final QueueAuditEventRepository queueAuditEventRepository;
+    private final AccountRepository accountRepository;
+    private final IdempotencyService idempotencyService;
+
+    /** Đặt hoặc gỡ ưu tiên cho QueueEntry đang chờ, có idempotency và audit đầy đủ. */
+    @Transactional
+    public QueuePriorityResponse updatePriority(String queueEntryId,
+                                                UpdateQueuePriorityRequest request,
+                                                String actorAccountId,
+                                                String idempotencyKey) {
+        QueueEntry entry = queueEntryRepository.findByIdWithLock(queueEntryId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy QueueEntry"));
+        String reason = request.getReason().trim();
+        String canonicalPayload = "queueEntryId=" + queueEntryId
+                + "&priority=" + request.getPriority()
+                + "&reason=" + reason;
+        var idempotency = idempotencyService.begin(
+                actorAccountId, "QUEUE_PRIORITY", idempotencyKey, canonicalPayload);
+        if (idempotency.replay()) {
+            return toPriorityResponse(entry);
+        }
+
+        if (entry.getStatus() != QueueEntryStatus.WAITING) {
+            throw new ConflictException("Chỉ có thể thay đổi ưu tiên khi bệnh nhân đang chờ");
+        }
+        boolean newPriority = request.getPriority();
+        if (entry.isPriority() == newPriority) {
+            throw new ConflictException(newPriority
+                    ? "Bệnh nhân đã được đánh dấu ưu tiên"
+                    : "Bệnh nhân hiện không có ưu tiên");
+        }
+
+        Account actor = accountRepository.findById(actorAccountId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản thực hiện"));
+        LocalDateTime now = LocalDateTime.now();
+        String oldValue = Boolean.toString(entry.isPriority());
+        entry.setPriority(newPriority);
+        entry.setPriorityReason(newPriority ? reason : null);
+        entry.setUpdatedAt(now);
+        queueEntryRepository.save(entry);
+        saveAudit(entry,
+                newPriority ? QueueAuditEventType.PRIORITY_SET : QueueAuditEventType.PRIORITY_REMOVED,
+                actor, null, oldValue, Boolean.toString(newPriority), reason, now);
+        idempotencyService.succeed(idempotency, "QUEUE_ENTRY", queueEntryId);
+        return toPriorityResponse(entry);
+    }
 
     /** Cấp số Queue mới khi check-in và ghi audit trong transaction hiện tại. */
     public QueueEntry createForCheckIn(Booking booking, Account actor, LocalDateTime now) {
+        return createQueueEntry(booking, actor, now, false);
+    }
+
+    /** Cấp số Queue mới cho booking walk-in và đánh dấu nguồn tiếp nhận trực tiếp. */
+    public QueueEntry createForWalkIn(Booking booking, Account actor, LocalDateTime now) {
+        return createQueueEntry(booking, actor, now, true);
+    }
+
+    /** Tạo QueueEntry dùng chung cho check-in lịch hẹn và walk-in. */
+    private QueueEntry createQueueEntry(Booking booking, Account actor,
+                                        LocalDateTime now, boolean walkIn) {
         if (queueEntryRepository.findActiveByBookingIdWithLock(booking.getBookingId(), ACTIVE_STATUSES).isPresent()) {
             throw new ConflictException("Booking đã có hàng đợi đang hoạt động");
         }
@@ -47,7 +107,6 @@ public class QueueCommandService {
                         .doctor(doctor)
                         .queueDate(queueDate)
                         .lastNumber(0)
-                        .version(0L)
                         .createdAt(now)
                         .updatedAt(now)
                         .build());
@@ -65,7 +124,7 @@ public class QueueCommandService {
                 .status(QueueEntryStatus.WAITING)
                 .priority(false)
                 .late(false)
-                .walkIn(false)
+                .walkIn(walkIn)
                 .earlyCheckInOverride(false)
                 .acceptedOutOfOrder(false)
                 .enteredAt(now)
@@ -103,6 +162,77 @@ public class QueueCommandService {
                 });
     }
 
+    /** Đóng QueueEntry khi bệnh nhân rời phòng khám sau check-in và ghi audit điều phối. */
+    public void markCancelledAfterCheckIn(Booking booking, Account actor, String reason,
+                                          LocalDateTime now) {
+        QueueEntry entry = queueEntryRepository
+                .findActiveByBookingIdWithLock(booking.getBookingId(), ACTIVE_STATUSES)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy hàng đợi đang hoạt động của booking"));
+        if (entry.getStatus() != QueueEntryStatus.WAITING) {
+            throw new ConflictException("Bệnh nhân không còn ở trạng thái chờ");
+        }
+        entry.setStatus(QueueEntryStatus.CANCELLED);
+        entry.setLeftAt(now);
+        entry.setUpdatedAt(now);
+        queueEntryRepository.save(entry);
+        saveAudit(entry, QueueAuditEventType.CANCELLED_AFTER_CHECK_IN, actor, null,
+                "WAITING", "CANCELLED", reason, now);
+    }
+
+    /** Đóng QueueEntry cũ và cấp QueueEntry mới khi chuyển bác sĩ cho booking đã check-in. */
+    public QueueEntry transferCheckedInBooking(Booking booking, QueueEntry oldEntry,
+                                               Staff targetDoctor, Account actor,
+                                               String reason, LocalDateTime now) {
+        if (oldEntry.getStatus() != QueueEntryStatus.WAITING) {
+            throw new ConflictException("Chỉ có thể chuyển bác sĩ khi bệnh nhân còn đang chờ");
+        }
+
+        oldEntry.setStatus(QueueEntryStatus.TRANSFERRED);
+        oldEntry.setLeftAt(now);
+        oldEntry.setUpdatedAt(now);
+        // Flush trạng thái đóng trước khi insert entry mới để thỏa partial unique active booking.
+        queueEntryRepository.saveAndFlush(oldEntry);
+
+        LocalDate queueDate = booking.getDoctorSchedule().getWorkDate();
+        QueueCounter counter = queueCounterRepository
+                .findByDoctorAndDateWithLock(targetDoctor.getStaffId(), queueDate)
+                .orElseGet(() -> QueueCounter.builder()
+                        .queueCounterId(UUID.randomUUID().toString())
+                        .doctor(targetDoctor)
+                        .queueDate(queueDate)
+                        .lastNumber(0)
+                        .createdAt(now)
+                        .updatedAt(now)
+                        .build());
+        counter.setLastNumber(counter.getLastNumber() + 1);
+        counter.setUpdatedAt(now);
+        queueCounterRepository.save(counter);
+
+        QueueEntry newEntry = QueueEntry.builder()
+                .queueEntryId(UUID.randomUUID().toString())
+                .booking(booking)
+                .doctor(targetDoctor)
+                .queueDate(queueDate)
+                .queueNumber(counter.getLastNumber())
+                .status(QueueEntryStatus.WAITING)
+                .priority(false)
+                .late(oldEntry.isLate())
+                .lateMinutes(oldEntry.getLateMinutes())
+                .walkIn(oldEntry.isWalkIn())
+                .earlyCheckInOverride(oldEntry.isEarlyCheckInOverride())
+                .earlyCheckInReason(oldEntry.getEarlyCheckInReason())
+                .acceptedOutOfOrder(false)
+                .enteredAt(now)
+                .createdAt(now)
+                .updatedAt(now)
+                .build();
+        queueEntryRepository.save(newEntry);
+        saveAudit(oldEntry, QueueAuditEventType.TRANSFERRED, actor, null,
+                oldEntry.getDoctor().getStaffId() + ":" + oldEntry.getQueueNumber(),
+                targetDoctor.getStaffId() + ":" + newEntry.getQueueNumber(), reason, now);
+        return newEntry;
+    }
+
     /** Ghi sự kiện audit Queue với đúng một loại actor. */
     private void saveAudit(
             QueueEntry entry,
@@ -127,5 +257,15 @@ public class QueueCommandService {
                 .createdAt(now)
                 .build();
         queueAuditEventRepository.save(event);
+    }
+
+    /** Chuyển kết quả command priority sang response tối thiểu cho Frontend refetch Queue. */
+    private QueuePriorityResponse toPriorityResponse(QueueEntry entry) {
+        return QueuePriorityResponse.builder()
+                .queueEntryId(entry.getQueueEntryId())
+                .queueNumber(entry.getQueueNumber())
+                .priority(entry.isPriority())
+                .priorityReason(entry.getPriorityReason())
+                .build();
     }
 }
