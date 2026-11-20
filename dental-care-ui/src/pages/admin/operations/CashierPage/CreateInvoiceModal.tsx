@@ -1,11 +1,10 @@
-// Modal tạo hóa đơn từ phiếu chỉ định dịch vụ — thu ngân điều chỉnh giá, chọn phương thức, xác nhận thu
-import PaymentMethodPicker from "../../../../components/ui/PaymentMethodPicker";
+// Modal tạo Invoice PENDING từ phiếu chỉ định, bước thu tiền được thực hiện tại tab Chờ thu.
 import { formatCurrency } from "../../../../utils/formatUtils";
-import { buildVietQRUrl } from "../../../../api/invoiceApi";
 import type { ServiceOrderResponse } from "../../../../api/serviceOrderApi";
 
 // Item tạm — thu ngân có thể sửa đơn giá trước khi xác nhận
 export interface DraftInvoiceItem {
+  serviceOrderItemId: string;
   serviceId?: string;
   description: string;
   unitPrice: number;
@@ -16,11 +15,9 @@ interface Props {
   order: ServiceOrderResponse;
   draftItems: DraftInvoiceItem[];
   discountAmount: number;
-  paymentMethod: number | null;
   confirming: boolean;
   onUpdateItem: (index: number, field: keyof DraftInvoiceItem, value: string | number) => void;
   onDiscountChange: (v: number) => void;
-  onPaymentMethodChange: (v: number | null) => void;
   onConfirm: () => void;
   onClose: () => void;
 }
@@ -29,11 +26,9 @@ export default function CreateInvoiceModal({
   order,
   draftItems,
   discountAmount,
-  paymentMethod,
   confirming,
   onUpdateItem,
   onDiscountChange,
-  onPaymentMethodChange,
   onConfirm,
   onClose,
 }: Props) {
@@ -46,9 +41,14 @@ export default function CreateInvoiceModal({
       <div className="card w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-neutral-200">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <div>
-            <h2 className="text-lg font-medium text-neutral-800">Tạo hóa đơn & thu tiền</h2>
+            <h2 className="text-lg font-medium text-neutral-800">Tạo hóa đơn chờ thu</h2>
             <p className="text-sm text-neutral-500 mt-0.5">
               {order.bookingCode} · {order.patientName ?? ""} · Bác sĩ {order.doctorName}
+            </p>
+            <p className="mt-1 text-sm font-medium text-dental-700">
+              {order.collectionFlow === "POST_EXAM" ? "Thu sau khám"
+                : order.collectionFlow === "PRE_PROCEDURE" ? "Thu trước thủ thuật"
+                  : "Chờ bác sĩ chọn luồng thu"}
             </p>
           </div>
           <button
@@ -116,17 +116,9 @@ export default function CreateInvoiceModal({
             </div>
           </section>
 
-          {/* Phương thức thanh toán */}
-          <section>
-            <h3 className="form-label mb-2">Phương thức thanh toán</h3>
-            <PaymentMethodPicker
-              value={paymentMethod}
-              onChange={onPaymentMethodChange}
-              amount={finalAmount}
-              bookingRef={order.bookingCode}
-              buildQrUrl={buildVietQRUrl}
-            />
-          </section>
+          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+            Hóa đơn sẽ ở trạng thái chờ thu. Chỉ xác nhận đã thu tại quầy sau khi nhân viên nhận tiền.
+          </p>
         </div>
 
         <div className="flex justify-end gap-2 p-5 border-t border-neutral-200">
@@ -139,10 +131,10 @@ export default function CreateInvoiceModal({
           </button>
           <button
             onClick={onConfirm}
-            disabled={paymentMethod === null || confirming}
+            disabled={confirming}
             className="btn btn-primary btn-sm disabled:opacity-60"
           >
-            {confirming ? "Đang xử lý…" : "Tạo hóa đơn & thu tiền"}
+            {confirming ? "Đang xử lý..." : "Tạo hóa đơn chờ thu"}
           </button>
         </div>
       </div>

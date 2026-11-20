@@ -5,6 +5,7 @@ import FilterBar, { FilterSearch } from "../../../../components/ui/FilterBar";
 import TreatmentPlanTab from "./TreatmentPlanTab";
 import CollectScheduleModal from "./CollectScheduleModal";
 import PaymentSuccessModal from "./PaymentSuccessModal";
+import SectionLoadError from "../../../../components/ui/SectionLoadError";
 import {
   getActiveTreatmentPlans,
   createInvoiceFromPaymentSchedule,
@@ -12,7 +13,8 @@ import {
   type PaymentScheduleItem,
 } from "../../../../api/cashierApi";
 import type { InvoiceResponse } from "../../../../api/invoiceApi";
-import { getErrorMessage } from "../../../../utils/errorUtils";
+import { getCommandErrorMessage, getErrorMessage } from "../../../../utils/errorUtils";
+import type { OfflinePaymentChannel } from "../../../../components/ui/PaymentMethodPicker";
 
 export default function TreatmentPlanContainer() {
   // Dữ liệu danh sách
@@ -20,6 +22,7 @@ export default function TreatmentPlanContainer() {
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filter và phân trang
   const [keywordInput, setKeywordInput] = useState("");
@@ -30,7 +33,7 @@ export default function TreatmentPlanContainer() {
   // Modal thu kỳ
   const [selectedPlan, setSelectedPlan] = useState<TreatmentPlanSummary | null>(null);
   const [selectedSchedule, setSelectedSchedule] = useState<PaymentScheduleItem | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<number | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<OfflinePaymentChannel | null>(null);
   const [confirming, setConfirming] = useState(false);
 
   // Modal kết quả sau khi thu xong
@@ -49,10 +52,10 @@ export default function TreatmentPlanContainer() {
         setPlans(data.content);
         setTotalElements(data.totalElements);
         setTotalPages(data.totalPages);
+        setLoadError(null);
       }
     } catch (err) {
-      if (isMounted)
-        toast.error(getErrorMessage(err, "Không thể tải danh sách kế hoạch trả góp"));
+      if (isMounted) setLoadError(getErrorMessage(err, "Không thể tải danh sách kế hoạch trả góp"));
     }
   }, [page, pageSize, keyword]);
 
@@ -60,11 +63,17 @@ export default function TreatmentPlanContainer() {
     let isMounted = true;
     const run = async () => {
       setLoading(true);
+      setPlans([]);
       try { await fetchPlans(isMounted); } finally { if (isMounted) setLoading(false); }
     };
     run();
     return () => { isMounted = false; };
   }, [fetchPlans]);
+
+  const retryLoad = async () => {
+    setLoading(true);
+    try { await fetchPlans(true); } finally { setLoading(false); }
+  };
 
   const handleSearch = () => { setPage(0); setKeyword(keywordInput.trim()); };
 
@@ -91,28 +100,16 @@ export default function TreatmentPlanContainer() {
     try {
       const res = await createInvoiceFromPaymentSchedule(
         selectedSchedule.paymentScheduleId,
-        paymentMethod,
-      );
-      setPlans((prev) =>
-        prev.map((plan) =>
-          plan.treatmentPlanId !== selectedPlan?.treatmentPlanId
-            ? plan
-            : {
-                ...plan,
-                amountPaid: plan.amountPaid + selectedSchedule.amount,
-                paymentSchedules: plan.paymentSchedules.map((s) =>
-                  s.paymentScheduleId === selectedSchedule.paymentScheduleId
-                    ? { ...s, status: 1 }
-                    : s,
-                ),
-              },
-        ),
+        0,
       );
       setSelectedPlan(null);
       setSelectedSchedule(null);
       setPaidSummary(res.data.data);
+      await fetchPlans(true);
     } catch (err) {
-      toast.error(getErrorMessage(err, "Thu kỳ thất bại"));
+      toast.error(getCommandErrorMessage(err, "Thu kỳ thất bại"));
+      const status = (err as { response?: { status?: number } }).response?.status;
+      if (status === 403 || status === 404 || status === 409) await fetchPlans(true);
     } finally {
       setConfirming(false);
     }
@@ -129,7 +126,9 @@ export default function TreatmentPlanContainer() {
         />
       </FilterBar>
 
-      <TreatmentPlanTab
+      {loadError && <SectionLoadError message={loadError} loading={loading} onRetry={retryLoad} hasStaleData={plans.length > 0} />}
+
+      {(!loadError || plans.length > 0 || loading) && <TreatmentPlanTab
         plans={plans}
         loading={loading}
         totalElements={totalElements}
@@ -139,7 +138,7 @@ export default function TreatmentPlanContainer() {
         onPageChange={setPage}
         onPageSizeChange={(s) => { setPageSize(s); setPage(0); }}
         onOpenModal={openModal}
-      />
+      />}
 
       {selectedPlan && selectedSchedule && (
         <CollectScheduleModal

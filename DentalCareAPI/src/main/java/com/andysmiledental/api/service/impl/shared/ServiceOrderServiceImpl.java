@@ -1,5 +1,6 @@
 package com.andysmiledental.api.service.impl.shared;
 
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.dto.request.doctor.AddServiceOrderItemRequest;
 import com.andysmiledental.api.dto.request.doctor.CreateServiceOrderRequest;
 import com.andysmiledental.api.dto.response.doctor.ServiceOrderItemResponse;
@@ -15,7 +16,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -27,6 +30,9 @@ public class ServiceOrderServiceImpl implements IServiceOrderService {
     private final BookingRepository bookingRepository;
     private final StaffRepository staffRepository;
     private final DentalServiceRepository dentalServiceRepository;
+    private final AccountRepository accountRepository;
+    private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
+    private final QueueCommandService queueCommandService;
 
     // Bác sĩ tạo phiếu chỉ định DRAFT cho booking đang IN_PROGRESS
     // Nếu đã có phiếu DRAFT thì trả về phiếu hiện tại, không tạo thêm
@@ -119,11 +125,11 @@ public class ServiceOrderServiceImpl implements IServiceOrderService {
         return toResponse(order);
     }
 
-    // Bác sĩ gửi phiếu sang quầy thu ngân: DRAFT → SENT
-    // Booking_status KHÔNG đổi, vẫn giữ IN_PROGRESS — thu ngân là người đổi khi tạo Invoice
+    // Bác sĩ gửi phiếu chỉ định để tham khảo, không tự thay đổi trạng thái Booking.
     @Override
     @Transactional
-    public ServiceOrderResponse sendToCounter(String serviceOrderId, String doctorStaffId) {
+    public ServiceOrderResponse sendToCounter(String serviceOrderId, String doctorStaffId,
+                                              InvoiceCollectionFlow collectionFlow) {
         ServiceOrder order = findOrderOrThrow(serviceOrderId);
         validateDoctorOwnsOrder(order, doctorStaffId);
 
@@ -135,23 +141,28 @@ public class ServiceOrderServiceImpl implements IServiceOrderService {
             throw new BadRequestException("Phiếu chỉ định không được để trống. Vui lòng thêm ít nhất một dịch vụ");
         }
 
+        if (order.getBooking().getBookingStatus() != 3) {
+            throw new ConflictException("Booking không còn ở trạng thái đang khám");
+        }
+        if (collectionFlow == null || collectionFlow == InvoiceCollectionFlow.SCHEDULE_ONLY) {
+            throw new BadRequestException("Bác sĩ phải chọn thời điểm thu tiền cho ca khám");
+        }
+
+        order.setCollectionFlow(collectionFlow);
         order.setStatus(1);
         serviceOrderRepository.save(order);
         return toResponse(order);
     }
 
-    // Bác sĩ hủy phiếu chỉ định (DRAFT hoặc SENT nếu thu ngân chưa tạo Invoice)
+    // Bác sĩ chỉ hủy phiếu khi còn DRAFT vì gửi sang quầy đã kết thúc phần khám.
     @Override
     @Transactional
     public ServiceOrderResponse cancelOrder(String serviceOrderId, String doctorStaffId) {
         ServiceOrder order = findOrderOrThrow(serviceOrderId);
         validateDoctorOwnsOrder(order, doctorStaffId);
 
-        if (order.getStatus() == 2) {
-            throw new BadRequestException("Phiếu đã được thu ngân xác nhận tạo hóa đơn, không thể hủy");
-        }
-        if (order.getStatus() == 3) {
-            throw new BadRequestException("Phiếu đã bị hủy trước đó");
+        if (order.getStatus() != 0) {
+            throw new BadRequestException("Chỉ có thể hủy phiếu khi đang ở trạng thái DRAFT");
         }
 
         order.setStatus(3);
@@ -231,6 +242,7 @@ public class ServiceOrderServiceImpl implements IServiceOrderService {
             .patientPhone(patientPhone)
             .doctorName(order.getDoctor().getFullName())
             .status(order.getStatus())
+            .collectionFlow(order.getCollectionFlow())
             .note(order.getNote())
             .estimatedTotal(calcEstimatedTotal(order))
             .createdAt(order.getCreatedAt())

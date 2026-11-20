@@ -3,7 +3,7 @@ import SkeletonRow from "../../../../components/ui/SkeletonRow";
 import Pagination from "../../../../components/ui/Pagination";
 import { formatCurrency, formatDateTime } from "../../../../utils/formatUtils";
 import { Receipt } from "lucide-react";
-import type { InvoiceResponse } from "../../../../api/invoiceApi";
+import { canCollectInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
 
 // Nhãn loại hóa đơn — phân biệt invoice thường vs invoice thu theo đợt BRACES/IMPLANT
 export function invoiceKindLabel(invoice: InvoiceResponse): string {
@@ -116,7 +116,7 @@ export default function InvoiceTab({
                       className="btn btn-primary text-xs py-1.5 px-3"
                       onClick={() => onOpenModal(invoice)}
                     >
-                      Thu tiền
+                      {canCollectInvoice(invoice) ? "Thu tiền" : "Xem trạng thái"}
                     </button>
                   ) : (
                     <button

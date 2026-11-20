@@ -1,16 +1,17 @@
 // Modal chi tiết hóa đơn — xác nhận thu tiền (tab pending) hoặc xem lại (tab paid)
-import PaymentMethodPicker from "../../../../components/ui/PaymentMethodPicker";
+import PaymentMethodPicker, { type OfflinePaymentChannel } from "../../../../components/ui/PaymentMethodPicker";
 import { formatCurrency, formatDateTime } from "../../../../utils/formatUtils";
-import { buildVietQRUrl, type InvoiceResponse } from "../../../../api/invoiceApi";
+import { buildVietQRUrl, canCollectInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
 import { invoiceKindLabel } from "./InvoiceTab";
 
 interface InvoiceDetailModalProps {
   invoice: InvoiceResponse;
   tab: "pending" | "paid";
-  paymentMethod: number | null;
+  paymentMethod: OfflinePaymentChannel | null;
   confirming: boolean;
-  onPaymentMethodChange: (v: number) => void;
+  onPaymentMethodChange: (v: OfflinePaymentChannel) => void;
   onConfirm: () => void;
+  onCancelInvoice: () => void;
   onClose: () => void;
 }
 
@@ -22,8 +23,10 @@ export default function InvoiceDetailModal({
   confirming,
   onPaymentMethodChange,
   onConfirm,
+  onCancelInvoice,
   onClose,
 }: InvoiceDetailModalProps) {
+  const collectible = canCollectInvoice(invoice);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
       <div className="card w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-neutral-200">
@@ -108,9 +111,9 @@ export default function InvoiceDetailModal({
                   <span className="text-neutral-500">Phương thức</span>
                   <p className="font-medium text-neutral-800 mt-0.5">
                     {invoice.paymentMethod === 0
-                      ? "Tiền mặt (OFFLINE)"
+                      ? "Thu tại quầy"
                       : invoice.paymentMethod === 1
-                      ? "Chuyển khoản (VietQR)"
+                      ? "VNPAY"
                       : "—"}
                   </p>
                 </div>
@@ -125,13 +128,18 @@ export default function InvoiceDetailModal({
           ) : (
             <section>
               <h3 className="form-label mb-2">Phương thức thanh toán</h3>
-              <PaymentMethodPicker
+              {!collectible && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+                {invoice.collectionFlow === "POST_EXAM"
+                  ? "Chờ bác sĩ bấm Hoàn thành ca khám trước khi thu tiền."
+                  : "Chờ bác sĩ xác nhận luồng khoản thu cũ trước khi thu tiền."}
+              </p>}
+              {collectible && <PaymentMethodPicker
                 value={paymentMethod}
                 onChange={onPaymentMethodChange}
                 amount={invoice.finalAmount}
                 bookingRef={invoice.bookingCode}
                 buildQrUrl={buildVietQRUrl}
-              />
+              />}
             </section>
           )}
         </div>
@@ -145,13 +153,19 @@ export default function InvoiceDetailModal({
             {tab === "pending" ? "Huỷ" : "Đóng"}
           </button>
           {tab === "pending" && (
-            <button
-              onClick={onConfirm}
-              disabled={paymentMethod === null || confirming}
-              className="btn btn-primary btn-sm disabled:opacity-60"
-            >
-              {confirming ? "Đang xử lý…" : "Xác nhận đã thu tiền"}
-            </button>
+            <>
+              <button type="button" onClick={onCancelInvoice} disabled={confirming} className="btn btn-danger btn-sm">
+                Hủy hóa đơn
+              </button>
+              {collectible && <button
+                type="button"
+                onClick={onConfirm}
+                disabled={paymentMethod === null || confirming}
+                className="btn btn-primary btn-sm disabled:opacity-60"
+              >
+                {confirming ? "Đang xử lý..." : "Xác nhận đã nhận tiền"}
+              </button>}
+            </>
           )}
         </div>
       </div>

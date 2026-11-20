@@ -4,6 +4,7 @@ import com.andysmiledental.api.entity.Invoice;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.NativeQuery;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -12,8 +13,19 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import jakarta.persistence.LockModeType;
 
 public interface InvoiceRepository extends JpaRepository<Invoice, String> {
+
+    // Khóa Invoice trong lúc hoàn tất thanh toán để callback hoặc request lặp không cập nhật hai lần.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Invoice i WHERE i.invoiceId = :invoiceId")
+    Optional<Invoice> findByIdForPaymentCompletion(@Param("invoiceId") String invoiceId);
+
+    // Khóa Invoice chính của Booking khi bác sĩ chốt khoản thu để tránh hai command chạy đồng thời.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT i FROM Invoice i WHERE i.booking.bookingId = :bookingId AND i.deposit = false AND i.status IN (0, 1, 2)")
+    Optional<Invoice> findMainByBookingIdWithLock(@Param("bookingId") String bookingId);
 
     // Tổng hợp doanh thu Invoice PAID theo tháng của một năm dựa trên thời điểm thu tiền thực tế.
     @Query("""
@@ -57,7 +69,7 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
 
     // Đếm và cộng tổng tiền invoice PENDING để hiển thị stat card thu ngân thời gian thực.
     @Query("SELECT COUNT(i), COALESCE(SUM(i.finalAmount), 0) FROM Invoice i WHERE i.status = 1")
-    Object[] summarizePendingInvoices();
+    List<Object[]> summarizePendingInvoices();
 
     // Lấy invoice PENDING lâu nhất trước, không fetch collection items để database áp dụng Pageable chính xác.
     @Query("""
@@ -98,6 +110,14 @@ public interface InvoiceRepository extends JpaRepository<Invoice, String> {
 
     // Lấy invoice chính (duy nhất) của booking — mỗi booking chỉ có tối đa 1 invoice
     Optional<Invoice> findByBooking_BookingIdAndDepositFalse(String bookingId);
+
+    /** Lấy Invoice còn hiệu lực, bỏ qua lịch sử đã hủy để bác sĩ lập lại khoản thu. */
+    @Query("SELECT i FROM Invoice i WHERE i.booking.bookingId = :bookingId AND i.deposit = false AND i.status IN (0, 1, 2)")
+    Optional<Invoice> findActiveByBookingId(@Param("bookingId") String bookingId);
+
+    /** Cộng tiền thực thu của các Invoice liên kết buổi điều trị trong một kế hoạch. */
+    @Query("SELECT COALESCE(SUM(i.finalAmount), 0) FROM Invoice i WHERE i.status = 2 AND i.treatmentSession.treatmentPlan.treatmentPlanId = :planId")
+    BigDecimal sumPaidSessionInvoicesByPlanId(@Param("planId") String planId);
 
     // Danh sách invoice đang PENDING (1) phục vụ trang Thu ngân, lọc theo tên bệnh nhân hoặc booking_code
     // và tùy chọn lọc theo ngày chốt hóa đơn (createdAt).

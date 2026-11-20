@@ -35,17 +35,38 @@ public class DoctorInvoiceController {
         return ResponseEntity.ok(ApiResponse.success("Lấy hóa đơn thành công", result));
     }
 
-    /* Đã ẩn theo Sprint 1.3 Bước 6 BE: bác sĩ không còn tạo Invoice DRAFT trực tiếp.
-     * Luồng mới: bác sĩ tạo ServiceOrder, thu ngân đọc và lập Invoice chính thức.
-     * Giữ lại IInvoiceService.createDraft/addItem/removeItem/confirmInvoice trong service
-     * phòng trường hợp nội bộ cần dùng, nhưng không expose endpoint ra ngoài.
-     *
-     * Các endpoint đã ẩn:
-     *   POST  /api/doctor/invoices/booking/{bookingId}/draft
-     *   POST  /api/doctor/invoices/{invoiceId}/items
-     *   DELETE /api/doctor/invoices/{invoiceId}/items/{itemId}
-     *   PATCH /api/doctor/invoices/{invoiceId}/confirm
-     */
+    // Tạo hoặc lấy lại Invoice DRAFT của Booking đang khám.
+    @PostMapping("/booking/{bookingId}/draft")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<InvoiceResponse>> createDraft(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId,
+            @RequestBody(required = false) CreateDraftInvoiceRequest request) {
+        InvoiceResponse result = invoiceService.createDraft(bookingId, resolveStaffId(userDetails), request);
+        return ResponseEntity.ok(ApiResponse.success("Tạo hóa đơn nháp thành công", result));
+    }
+
+    // Thêm một khoản dịch vụ vào Invoice DRAFT của bác sĩ phụ trách.
+    @PostMapping("/{invoiceId}/items")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<InvoiceResponse>> addItem(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String invoiceId,
+            @Valid @RequestBody AddInvoiceItemRequest request) {
+        InvoiceResponse result = invoiceService.addItem(invoiceId, request, resolveStaffId(userDetails));
+        return ResponseEntity.ok(ApiResponse.success("Thêm khoản thu thành công", result));
+    }
+
+    // Xóa một khoản dịch vụ khỏi Invoice khi hóa đơn còn DRAFT.
+    @DeleteMapping("/{invoiceId}/items/{itemId}")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<InvoiceResponse>> removeItem(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String invoiceId,
+            @PathVariable String itemId) {
+        InvoiceResponse result = invoiceService.removeItem(invoiceId, itemId, resolveStaffId(userDetails));
+        return ResponseEntity.ok(ApiResponse.success("Xóa khoản thu thành công", result));
+    }
 
     // Xuất phiếu khám (PDF) sau khi hóa đơn đã chốt — chỉ xuất file, không đổi trạng thái booking/invoice
     @GetMapping("/booking/{bookingId}/export/medical-record")

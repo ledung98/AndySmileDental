@@ -20,6 +20,7 @@ import fontkit from "@pdf-lib/fontkit";
 import type { MedicalRecordResponse, RecordEntryResponse } from "../api/medicalRecordApi";
 import type { InvoiceResponse } from "../api/invoiceApi";
 import type { BookingDetailResponse } from "../api/doctorBookingApi";
+import type { ServiceOrderResponse } from "../api/serviceOrderApi";
 
 // CAC HANG SO BO CUC
 
@@ -31,10 +32,11 @@ const CONTENT_W = PAGE_W - MARGIN_X * 2;
 // Mau sac
 const COLOR_BLACK  = rgb(0.08, 0.08, 0.08);
 const COLOR_GRAY   = rgb(0.45, 0.45, 0.45);
-const COLOR_LIGHT  = rgb(0.80, 0.80, 0.80);
-const COLOR_HEADER = rgb(0.22, 0.22, 0.22);
+const COLOR_PRIMARY = rgb(0.02, 0.38, 0.58);
+const COLOR_LIGHT  = rgb(0.72, 0.84, 0.89);
+const COLOR_HEADER = rgb(0.89, 0.96, 0.98);
 const COLOR_WHITE  = rgb(1, 1, 1);
-const COLOR_ROW_ALT = rgb(0.96, 0.96, 0.96);
+const COLOR_ROW_ALT = rgb(0.97, 0.99, 1);
 
 // Font size
 const FS_CLINIC  = 9;
@@ -53,6 +55,7 @@ const LABEL_TIEU_DE_PHIEU = "PHIẾU KHÁM BỆNH";
 const LABEL_CHI_TIET_KHAM = "CHI TIẾT KHÁM";
 const LABEL_LICH_HEN = "Lịch hẹn:";
 const LABEL_BANG_HOA_DON = "BẢNG HÓA ĐƠN";
+const LABEL_DICH_VU_CHI_DINH = "DỊCH VỤ CHỈ ĐỊNH";
 const LABEL_KHACH_HANG = "KHÁCH HÀNG";
 const LABEL_KE_TOAN = "KẾ TOÁN";
 const LABEL_BAC_SY = "BÁC SỸ";
@@ -348,7 +351,8 @@ class DrawContext {
 export async function buildClinicPdf(
   booking: BookingDetailResponse,
   record: MedicalRecordResponse,
-  invoice: InvoiceResponse | null
+  invoice: InvoiceResponse | null,
+  serviceOrder: ServiceOrderResponse | null = null,
 ): Promise<Blob> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
@@ -356,7 +360,7 @@ export async function buildClinicPdf(
   // Nap font Roboto Unicode tu public/fonts — bat buoc de hien thi dau tieng Viet
   const fontBytes = await fetch("/fonts/Roboto-Regular.ttf").then((res) => res.arrayBuffer());
   const fontReg  = await doc.embedFont(fontBytes, { subset: true });
-  const fontBold = fontReg; // chua co Bold rieng, dung chung 1 weight
+  const fontBold = fontReg; // Font hiện có chưa có file Bold riêng.
 
   const firstPage = doc.addPage([PAGE_W, PAGE_H]);
   const ctx = new DrawContext(doc, firstPage, fontReg, fontBold);
@@ -368,7 +372,7 @@ export async function buildClinicPdf(
   ctx.newline(6);
   ctx.hline(MARGIN_X, CONTENT_W, 0.8, COLOR_LIGHT);
   ctx.newline(16);
-  ctx.text(LABEL_TIEU_DE_PHIEU, PAGE_W / 2 - fontWidth(LABEL_TIEU_DE_PHIEU, FS_TITLE) / 2, { size: FS_TITLE, bold: true });
+  ctx.text(LABEL_TIEU_DE_PHIEU, PAGE_W / 2 - fontWidth(LABEL_TIEU_DE_PHIEU, FS_TITLE) / 2, { size: FS_TITLE, bold: true, color: COLOR_PRIMARY });
   ctx.newline(20);
   const subLabel = `(${serviceTypeLabel(record.serviceType)})`;
   ctx.text(subLabel, PAGE_W / 2 - fontWidth(subLabel, FS_LABEL) / 2, { size: FS_LABEL, color: COLOR_GRAY });
@@ -381,9 +385,14 @@ export async function buildClinicPdf(
 
   // 4. BANG CHI TIET KHAM
   ctx.newline(10);
-  ctx.text(LABEL_CHI_TIET_KHAM, MARGIN_X, { size: FS_LABEL, bold: true });
+  ctx.text(LABEL_CHI_TIET_KHAM, MARGIN_X, { size: FS_LABEL, bold: true, color: COLOR_PRIMARY });
   ctx.newline(LINE_H + 4);
-  drawEntriesTable(ctx, record);
+  if (record.entries.length > 0) {
+    drawEntriesTable(ctx, record);
+  } else {
+    ctx.text("Chưa ghi nhận nội dung khám.", MARGIN_X + 4, { size: FS_LABEL, color: COLOR_GRAY });
+    ctx.newline(LINE_H);
+  }
 
   // 5. LICH HEN TAI KHAM
   const reDate = record.reExaminationDate
@@ -399,13 +408,18 @@ export async function buildClinicPdf(
   // 6. BANG HOA DON (chi ve neu co invoice — phieu kham thuan tuy khong co invoice)
   if (invoice) {
     ctx.newline(10);
-    ctx.text(LABEL_BANG_HOA_DON, MARGIN_X, { size: FS_LABEL, bold: true });
+    ctx.text(LABEL_BANG_HOA_DON, MARGIN_X, { size: FS_LABEL, bold: true, color: COLOR_PRIMARY });
     ctx.newline(LINE_H + 4);
     drawInvoiceTable(ctx, invoice);
 
     // 7. TONG KET TIEN
     ctx.newline(10);
     drawInvoiceSummary(ctx, invoice);
+  } else if (serviceOrder && serviceOrder.items.length > 0) {
+    ctx.newline(10);
+    ctx.text(LABEL_DICH_VU_CHI_DINH, MARGIN_X, { size: FS_LABEL, bold: true, color: COLOR_PRIMARY });
+    ctx.newline(LINE_H + 4);
+    drawServiceOrderTable(ctx, serviceOrder);
   }
 
   // 8. CHU KY 3 BEN
@@ -417,13 +431,57 @@ export async function buildClinicPdf(
   return new Blob([pdfBytes.buffer], { type: "application/pdf" });
 }
 
+// Vẽ danh sách dịch vụ bác sĩ đã chỉ định khi chưa có hóa đơn chính thức.
+function drawServiceOrderTable(ctx: DrawContext, serviceOrder: ServiceOrderResponse) {
+  const cols = [
+    { label: LABEL_DICH_VU, x: MARGIN_X, w: 255, align: "left" as const },
+    { label: "Giá tham khảo", x: MARGIN_X + 255, w: 95, align: "right" as const },
+    { label: LABEL_SL, x: MARGIN_X + 350, w: 40, align: "center" as const },
+    { label: "Tạm tính", x: MARGIN_X + 390, w: 115, align: "right" as const },
+  ];
+  const totalH = TABLE_HEAD + TABLE_ROW * serviceOrder.items.length;
+  ctx.ensureSpace(totalH + 10);
+  const tableTopY = ctx.y;
+
+  ctx.page.drawRectangle({
+    x: MARGIN_X,
+    y: tableTopY - TABLE_HEAD,
+    width: CONTENT_W,
+    height: TABLE_HEAD,
+    color: COLOR_HEADER,
+  });
+  const headerTextY = tableTopY - TABLE_HEAD / 2 - (FS_TABLE - 1) / 2 + 1;
+  cols.forEach((col) => {
+    const tx = col.align === "right"
+      ? col.x + col.w - 4 - fontWidth(col.label, FS_TABLE - 1)
+      : col.align === "center"
+        ? col.x + col.w / 2 - fontWidth(col.label, FS_TABLE - 1) / 2
+        : col.x + 4;
+    ctx.page.drawText(col.label, { x: tx, y: headerTextY, size: FS_TABLE - 1, font: ctx.fontBold, color: COLOR_PRIMARY });
+  });
+
+  let curY = tableTopY - TABLE_HEAD;
+  serviceOrder.items.forEach((item, index) => {
+    const name = item.serviceName ?? item.description ?? "";
+    ctx.drawTableRow(curY, TABLE_ROW, index % 2 === 0 ? COLOR_ROW_ALT : COLOR_WHITE, [
+      { text: name, x: cols[0].x, w: cols[0].w, align: "left" },
+      { text: fmtMoney(item.estimatedPrice), x: cols[1].x, w: cols[1].w, align: "right" },
+      { text: String(item.quantity), x: cols[2].x, w: cols[2].w, align: "center" },
+      { text: fmtMoney(item.subtotal), x: cols[3].x, w: cols[3].w, align: "right", bold: true },
+    ]);
+    curY -= TABLE_ROW;
+  });
+  ctx.drawTableBorder(tableTopY, totalH);
+  ctx.y = curY;
+}
+
 // SECTION FUNCTIONS
 
 // Ve header phong kham: trai = thong tin PKH, phai = ma phieu + ngay
 function drawHeader(ctx: DrawContext, booking: BookingDetailResponse) {
   const topY = ctx.y;
 
-  ctx.text("NHA KHOA ANDY SMILE DENTAL", MARGIN_X, { size: FS_CLINIC, bold: true });
+  ctx.text("NHA KHOA ANDY SMILE DENTAL", MARGIN_X, { size: FS_CLINIC, bold: true, color: COLOR_PRIMARY });
   ctx.newline(LINE_H);
   ctx.text("Địa chỉ: 123 Nguyễn Văn Linh, Q.7, TP.HCM", MARGIN_X, { size: FS_CLINIC, color: COLOR_GRAY });
   ctx.newline(LINE_H);
@@ -518,7 +576,7 @@ function drawEntriesTable(ctx: DrawContext, record: MedicalRecordResponse) {
   for (const col of cols) {
     ctx.page.drawText(col.label, {
       x: col.x + 4, y: headerTextY,
-      size: FS_TABLE - 1, font: ctx.fontBold, color: COLOR_WHITE,
+      size: FS_TABLE - 1, font: ctx.fontBold, color: COLOR_PRIMARY,
     });
   }
 
@@ -591,7 +649,7 @@ function drawInvoiceTable(ctx: DrawContext, invoice: InvoiceResponse /* khong ba
     }
     ctx.page.drawText(col.label, {
       x: tx, y: headerTextY,
-      size: FS_TABLE - 1, font: ctx.fontBold, color: COLOR_WHITE,
+      size: FS_TABLE - 1, font: ctx.fontBold, color: COLOR_PRIMARY,
     });
   }
   // Duong ke duoi header
@@ -695,7 +753,7 @@ function drawSignatures(ctx: DrawContext, doctorName: string) {
   positions.forEach(({ label, sub, centerX }) => {
     const lx = centerX - fontWidth(label, FS_SIGN) / 2;
     const sx = centerX - fontWidth(sub, FS_SIGN - 1) / 2;
-    ctx.text(label, lx, { size: FS_SIGN, bold: true });
+    ctx.text(label, lx, { size: FS_SIGN, bold: true, color: COLOR_PRIMARY });
     ctx.textAt(sub, sx, ctx.y - LINE_H, { size: FS_SIGN - 1, color: COLOR_GRAY });
   });
 }

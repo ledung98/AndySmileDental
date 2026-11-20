@@ -2,11 +2,13 @@
 // Thay thế 3 chỗ lặp lại trong CashierPage (modal service order, modal pending invoice, modal trả góp)
 // Caller truyền vào amount và bookingRef để tạo URL QR — component không tự gọi API
 
+export type OfflinePaymentChannel = "CASH" | "VIETQR";
+
 interface PaymentMethodPickerProps {
-  // Phương thức đang được chọn: 0 = tiền mặt, 1 = VietQR, null = chưa chọn
-  value: number | null;
+  // Kênh OFFLINE đang chọn, cả tiền mặt và VietQR thủ công đều gửi paymentMethod=0.
+  value: OfflinePaymentChannel | null;
   // Callback khi người dùng bấm chọn phương thức
-  onChange: (method: number) => void;
+  onChange: (method: OfflinePaymentChannel) => void;
   // Số tiền cần thanh toán — dùng để tạo URL QR
   amount: number;
   // Mã tham chiếu (booking code hoặc session label) — nhúng vào addInfo của QR
@@ -28,20 +30,20 @@ export default function PaymentMethodPicker({
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
-          onClick={() => onChange(0)}
+          onClick={() => onChange("CASH")}
           className={`rounded-xl border px-4 py-3 text-sm font-medium transition-colors ${
-            value === 0
+            value === "CASH"
               ? "border-teal-500 bg-teal-50 text-teal-700"
               : "border-neutral-200 text-neutral-600 hover:border-neutral-300"
           }`}
         >
-          Tiền mặt (OFFLINE)
+          Tiền mặt
         </button>
         <button
           type="button"
-          onClick={() => onChange(1)}
+          onClick={() => onChange("VIETQR")}
           className={`rounded-xl border px-4 py-3 text-sm font-medium transition-colors ${
-            value === 1
+            value === "VIETQR"
               ? "border-teal-500 bg-teal-50 text-teal-700"
               : "border-neutral-200 text-neutral-600 hover:border-neutral-300"
           }`}
@@ -51,7 +53,7 @@ export default function PaymentMethodPicker({
       </div>
 
       {/* Hiển thị QR khi chọn VietQR */}
-      {value === 1 && (
+      {value === "VIETQR" && (
         <div className="flex flex-col items-center gap-2 bg-neutral-50 rounded-xl p-4">
           <img
             src={buildQrUrl(amount, bookingRef)}

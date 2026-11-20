@@ -11,6 +11,8 @@ export interface InvoiceItemResponse {
   subtotal: number;
 }
 
+export type InvoiceCollectionFlow = "POST_EXAM" | "PRE_PROCEDURE" | "SCHEDULE_ONLY";
+
 export interface InvoiceResponse {
   invoiceId: string;
   bookingId: string;
@@ -22,6 +24,9 @@ export interface InvoiceResponse {
   deposit: boolean;
   // 0=DRAFT 1=PENDING 2=PAID 3=CANCELLED
   status: number;
+  collectionFlow: InvoiceCollectionFlow | null;
+  bookingStatus: number;
+  clinicalCompletedAt: string | null;
   // 0=OFFLINE 1=VNPAY
   paymentMethod: number | null;
   totalAmount: number;
@@ -35,6 +40,16 @@ export interface InvoiceResponse {
   paymentScheduleId: string | null;
   treatmentSessionId: string | null;
 }
+
+// Chỉ hiển thị xác nhận thu khi trạng thái chuyên môn cho phép đúng luồng.
+export const canCollectInvoice = (invoice: InvoiceResponse): boolean =>
+  invoice.status === 1 && (
+    (invoice.collectionFlow === "POST_EXAM" && invoice.clinicalCompletedAt != null
+      && invoice.bookingStatus === 7)
+    || (invoice.collectionFlow === "PRE_PROCEDURE" && invoice.clinicalCompletedAt == null
+      && invoice.bookingStatus === 7)
+    || invoice.collectionFlow === "SCHEDULE_ONLY"
+  );
 
 export interface AddInvoiceItemRequest {
   serviceId?: string;
@@ -66,8 +81,23 @@ export const removeInvoiceItem = (invoiceId: string, itemId: string): Promise<Ax
   axiosInstance.delete(`/doctor/invoices/${invoiceId}/items/${itemId}`);
 
 // Bác sĩ chốt hóa đơn DRAFT → PENDING, booking chuyển WAITING_PAYMENT
-export const confirmInvoice = (invoiceId: string): Promise<AxiosResponse<ApiResponse<InvoiceResponse>>> =>
-  axiosInstance.patch(`/doctor/invoices/${invoiceId}/confirm`);
+export const confirmInvoice = (
+  bookingId: string,
+  collectionFlow: Exclude<InvoiceCollectionFlow, "SCHEDULE_ONLY">,
+  idempotencyKey: string,
+): Promise<AxiosResponse<ApiResponse<InvoiceResponse>>> =>
+  axiosInstance.post(`/doctor/bookings/${bookingId}/confirm-invoice`, { collectionFlow }, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+
+// Bác sĩ phân loại thủ công Invoice PENDING cũ trước khi tiếp tục xử lý.
+export const classifyPendingInvoice = (
+  bookingId: string,
+  collectionFlow: Exclude<InvoiceCollectionFlow, "SCHEDULE_ONLY">,
+  idempotencyKey: string,
+): Promise<AxiosResponse<ApiResponse<InvoiceResponse>>> =>
+  axiosInstance.post(`/doctor/bookings/${bookingId}/classify-pending-invoice`,
+    { collectionFlow }, { headers: { "Idempotency-Key": idempotencyKey } });
 
 // LƯU Ý: Bác sĩ KHÔNG còn quyền xác nhận thu tiền (markPaid).
 // Hành động này chỉ thuộc về Admin (vai trò thu ngân tạm thời) tại trang Thu ngân.

@@ -1,5 +1,6 @@
 import axiosInstance from "./axios";
 import type { AxiosResponse } from "axios";
+import type { InvoiceCollectionFlow } from "./invoiceApi";
 
 // Phiếu chỉ định dịch vụ nội bộ — bác sĩ tạo, thu ngân đọc và lập hóa đơn chính thức
 // 0=DRAFT 1=SENT 2=COMPLETED 3=CANCELLED
@@ -25,6 +26,7 @@ export interface ServiceOrderResponse {
   doctorName: string;
   // 0=DRAFT 1=SENT 2=COMPLETED 3=CANCELLED
   status: number;
+  collectionFlow: InvoiceCollectionFlow | null;
   note: string | null;
   // Tổng tạm tính từ tất cả item (estimatedPrice * quantity)
   estimatedTotal: number;
@@ -64,10 +66,12 @@ export const removeServiceOrderItem = (
 ): Promise<AxiosResponse<ApiResponse<ServiceOrderResponse>>> =>
   axiosInstance.delete(`/doctor/service-orders/${serviceOrderId}/items/${itemId}`);
 
-// Bác sĩ gửi phiếu chỉ định sang quầy: DRAFT → SENT
-// Sau khi gửi, booking vẫn giữ IN_PROGRESS (không thay đổi trạng thái booking ở bước này)
-export const sendServiceOrder = (serviceOrderId: string): Promise<AxiosResponse<ApiResponse<ServiceOrderResponse>>> =>
-  axiosInstance.post(`/doctor/service-orders/${serviceOrderId}/send`);
+// Bác sĩ gửi phiếu chỉ định sang quầy: DRAFT sang SENT, Booking sang WAITING_PAYMENT.
+export const sendServiceOrder = (
+  serviceOrderId: string,
+  collectionFlow: Exclude<InvoiceCollectionFlow, "SCHEDULE_ONLY">,
+): Promise<AxiosResponse<ApiResponse<ServiceOrderResponse>>> =>
+  axiosInstance.post(`/doctor/service-orders/${serviceOrderId}/send`, { collectionFlow });
 
 // Bác sĩ huỷ phiếu chỉ định: → CANCELLED
 export const cancelServiceOrder = (serviceOrderId: string): Promise<AxiosResponse<ApiResponse<ServiceOrderResponse>>> =>

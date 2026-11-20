@@ -93,7 +93,7 @@ export default function InvoicePdfActions({
     try {
       const blob = await buildPdf();
       downloadPdfBlob(blob, `phieu-kham-${record.bookingCode}.pdf`);
-      toast.success("Đã tải phiếu hóa đơn PDF.");
+      toast.success("Đã tải tệp hóa đơn.");
     } catch {
       toast.error("Tải phiếu hóa đơn thất bại.");
     } finally {

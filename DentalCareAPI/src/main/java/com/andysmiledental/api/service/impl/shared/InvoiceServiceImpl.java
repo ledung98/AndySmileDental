@@ -1,5 +1,7 @@
 package com.andysmiledental.api.service.impl.shared;
 
+import com.andysmiledental.api.constant.PaymentMethod;
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.dto.request.invoice.AddInvoiceItemRequest;
 import com.andysmiledental.api.dto.request.invoice.CreateDraftInvoiceRequest;
 import com.andysmiledental.api.dto.request.invoice.CreateInvoiceFromServiceOrderRequest;
@@ -13,6 +15,7 @@ import com.andysmiledental.api.exception.*;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.shared.IInvoiceService;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
+import com.andysmiledental.api.payment.service.PaymentCompletionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -53,6 +56,10 @@ public class InvoiceServiceImpl implements IInvoiceService {
     private final TreatmentSessionRepository treatmentSessionRepository;
     private final TreatmentPlanRepository treatmentPlanRepository;
     private final ServiceOrderRepository serviceOrderRepository;
+    private final PaymentCompletionService paymentCompletionService;
+    private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
+    private final QueueCommandService queueCommandService;
+    private final IdempotencyService idempotencyService;
 
     // ── Lấy invoice duy nhất của booking, kiểm tra quyền truy cập theo role
     @Override
@@ -72,7 +79,7 @@ public class InvoiceServiceImpl implements IInvoiceService {
         }
 
         Invoice invoice = invoiceRepository
-                .findByBooking_BookingIdAndDepositFalse(bookingId)
+                .findActiveByBookingId(bookingId)
                 .orElse(null);
         return invoice != null ? toResponse(invoice) : null;
     }
@@ -82,7 +89,7 @@ public class InvoiceServiceImpl implements IInvoiceService {
     public InvoiceResponse getInvoiceByBookingIdForAdmin(String bookingId) {
         findBookingOrThrow(bookingId);
         Invoice invoice = invoiceRepository
-                .findByBooking_BookingIdAndDepositFalse(bookingId)
+                .findActiveByBookingId(bookingId)
                 .orElse(null);
         return invoice != null ? toResponse(invoice) : null;
     }
@@ -93,11 +100,13 @@ public class InvoiceServiceImpl implements IInvoiceService {
     @Override
     @Transactional
     public InvoiceResponse createDraft(String bookingId, String staffId, CreateDraftInvoiceRequest request) {
-        Booking booking = findBookingOrThrow(bookingId);
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
 
         // Kiểm tra booking đang IN_PROGRESS (status=3)
-        if (booking.getBookingStatus() != 3) {
-            throw new BadRequestException("Chỉ được tạo hóa đơn khi booking đang IN_PROGRESS");
+        if (booking.getBookingStatus() != 3
+                && !(booking.getBookingStatus() == 7 && booking.getClinicalCompletedAt() != null)) {
+            throw new BadRequestException("Chỉ được tạo hóa đơn khi đang khám hoặc cần lập lại khoản thu sau khám");
         }
         // Kiểm tra bác sĩ có quyền
         validateDoctorOwnership(booking, staffId);
@@ -118,12 +127,20 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 if (linkedSchedule.getStatus() == 1) {
                     throw new BadRequestException("Kỳ thanh toán này đã được thu rồi");
                 }
+                if (!linkedSchedule.getTreatmentPlan().getPatientProfile().getPatientProfileId()
+                        .equals(booking.getPatientProfile().getPatientProfileId())) {
+                    throw new AccessDeniedException("Kỳ thanh toán không thuộc bệnh nhân của ca khám");
+                }
             }
             if (hasSessionId) {
                 linkedSession = treatmentSessionRepository.findById(request.getTreatmentSessionId())
                         .orElseThrow(() -> new NotFoundException("Không tìm thấy giai đoạn điều trị (TreatmentSession)"));
-                if (linkedSession.getStatus() == 1) {
-                    throw new BadRequestException("Giai đoạn này đã được thu rồi");
+                if (linkedSession.getStatus() == 2) {
+                    throw new BadRequestException("Không thể lập khoản thu cho buổi điều trị đã bỏ qua");
+                }
+                if (!linkedSession.getTreatmentPlan().getPatientProfile().getPatientProfileId()
+                        .equals(booking.getPatientProfile().getPatientProfileId())) {
+                    throw new AccessDeniedException("Buổi điều trị không thuộc bệnh nhân của ca khám");
                 }
             }
         }
@@ -132,7 +149,7 @@ public class InvoiceServiceImpl implements IInvoiceService {
         final PaymentSchedule finalLinkedSchedule = linkedSchedule;
         final TreatmentSession finalLinkedSession = linkedSession;
         return invoiceRepository
-                .findByBooking_BookingIdAndDepositFalse(bookingId)
+                .findActiveByBookingId(bookingId)
                 .map(this::toResponse)
                 .orElseGet(() -> {
                     // Tạo invoice DRAFT mới
@@ -227,16 +244,37 @@ public class InvoiceServiceImpl implements IInvoiceService {
     }
 
     // ── Bác sĩ chốt hóa đơn: DRAFT → PENDING
-    // Không còn cọc nên discount luôn = 0, final = total. Đồng thời chuyển booking sang WAITING_PAYMENT
+    // Không còn cọc; luồng do bác sĩ chọn quyết định thời điểm Booking chờ thu.
     @Override
     @Transactional
-    public InvoiceResponse confirmInvoice(String invoiceId, String staffId) {
-        Invoice invoice = findInvoiceOrThrow(invoiceId);
+    public InvoiceResponse confirmInvoice(String bookingId, String staffId,
+                                          InvoiceCollectionFlow collectionFlow, String idempotencyKey) {
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
+        validateDoctorOwnership(booking, staffId);
 
-        if (invoice.getStatus() != 0) {
-            throw new BadRequestException("Chỉ được chốt hóa đơn khi đang ở trạng thái DRAFT");
+        var idempotency = idempotencyService.begin(
+                staffId, "DOCTOR_CONFIRM_INVOICE", idempotencyKey,
+                "bookingId=" + bookingId + "&collectionFlow=" + collectionFlow);
+        Invoice invoice = invoiceRepository.findMainByBookingIdWithLock(bookingId)
+                .orElseThrow(() -> new BadRequestException("Booking chưa có Invoice DRAFT"));
+        if (idempotency.replay()) {
+            return toResponse(invoice);
         }
-        validateDoctorOwnership(invoice.getBooking(), staffId);
+        if (collectionFlow == null || collectionFlow == InvoiceCollectionFlow.SCHEDULE_ONLY) {
+            throw new BadRequestException("Bác sĩ phải chọn thời điểm thu tiền cho ca khám");
+        }
+        if (booking.getBookingStatus() != 3
+                && !(booking.getBookingStatus() == 7 && booking.getClinicalCompletedAt() != null)) {
+            throw new ConflictException("STATE_CONFLICT: Booking không còn ở trạng thái lập khoản thu");
+        }
+        if (collectionFlow == InvoiceCollectionFlow.PRE_PROCEDURE
+                && booking.getClinicalCompletedAt() != null) {
+            throw new ConflictException("Ca đã hoàn thành chuyên môn, không thể chọn thu trước thủ thuật");
+        }
+        if (invoice.getStatus() != 0) {
+            throw new ConflictException("STATE_CONFLICT: Invoice không còn ở trạng thái DRAFT");
+        }
 
         // Phải có ít nhất 1 item trước khi chốt
         if (invoice.getItems().isEmpty()) {
@@ -247,89 +285,141 @@ public class InvoiceServiceImpl implements IInvoiceService {
         invoice.setDiscountAmount(BigDecimal.ZERO);
         invoice.setFinalAmount(invoice.getTotalAmount());
         invoice.setStatus(1); // PENDING
+        invoice.setCollectionFlow(collectionFlow);
         invoiceRepository.save(invoice);
 
-        // Chuyển booking sang WAITING_PAYMENT (7) — bác sĩ không còn quyền chuyển DONE trực tiếp
-        Booking booking = invoice.getBooking();
-        booking.setBookingStatus(7); // WAITING_PAYMENT
-        bookingRepository.save(booking);
+        LocalDateTime now = LocalDateTime.now();
+        if (collectionFlow == InvoiceCollectionFlow.PRE_PROCEDURE) {
+            queueCommandService.pauseForPayment(booking, now);
+            moveBookingToWaitingPayment(booking,
+                    accountRepository.findByStaff_StaffId(staffId).orElse(null),
+                    "Bác sĩ gửi bệnh nhân thu trước thủ thuật");
+        } else if (booking.getClinicalCompletedAt() != null && booking.getBookingStatus() == 3) {
+            queueCommandService.markCompleted(booking, now);
+            moveBookingToWaitingPayment(booking,
+                    accountRepository.findByStaff_StaffId(staffId).orElse(null),
+                    "Bác sĩ đã hoàn thành chuyên môn, chờ thu tiền");
+        }
+        idempotencyService.succeed(idempotency, "INVOICE", invoice.getInvoiceId());
 
         return toResponse(invoice);
     }
 
-    // ── Chỉ Admin (vai trò thu ngân) gọi: xác nhận đã thu tiền, PENDING → PAID
-    // Ghi nhận cashierAccountId vào paidByAccount, chuyển booking sang DONE
+    // Bác sĩ chọn rõ luồng cho Invoice cũ; không suy đoán từ WAITING_PAYMENT.
     @Override
     @Transactional
-    public InvoiceResponse markPaid(String invoiceId, Integer paymentMethod, String cashierAccountId) {
-        Invoice invoice = findInvoiceOrThrow(invoiceId);
+    public InvoiceResponse classifyLegacyPendingInvoice(String bookingId, String staffId,
+                                                         InvoiceCollectionFlow collectionFlow,
+                                                         String idempotencyKey) {
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking"));
+        validateDoctorOwnership(booking, staffId);
+        var idempotency = idempotencyService.begin(staffId, "DOCTOR_CLASSIFY_LEGACY_INVOICE",
+                idempotencyKey, "bookingId=" + bookingId + "&collectionFlow=" + collectionFlow);
+        Invoice invoice = invoiceRepository.findMainByBookingIdWithLock(bookingId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy Invoice đang hiệu lực"));
+        if (idempotency.replay()) return toResponse(invoice);
+        if (collectionFlow == null || collectionFlow == InvoiceCollectionFlow.SCHEDULE_ONLY
+                || booking.getBookingStatus() != 7 || booking.getClinicalCompletedAt() != null
+                || invoice.getStatus() != 1 || invoice.getCollectionFlow() != null) {
+            throw new ConflictException("Chỉ có thể phân loại Invoice PENDING cũ đang chờ thu");
+        }
+        invoice.setCollectionFlow(collectionFlow);
+        invoiceRepository.save(invoice);
+        idempotencyService.succeed(idempotency, "INVOICE", invoice.getInvoiceId());
+        return toResponse(invoice);
+    }
 
-        if (invoice.getStatus() != 1) {
-            throw new BadRequestException("Chỉ được xác nhận thu tiền khi hóa đơn đang PENDING");
+    // ── Chỉ Admin (vai trò thu ngân) gọi: xác nhận đã thu tiền, PENDING → PAID
+    // Ghi nhận cashierAccountId và chuyển Booking theo luồng thu của ca khám.
+    @Override
+    @Transactional
+    public InvoiceResponse markPaid(String invoiceId, Integer paymentMethod,
+                                    String cashierAccountId, String idempotencyKey) {
+        if (paymentMethod == null || paymentMethod != PaymentMethod.OFFLINE.ordinal()) {
+            throw new BadRequestException("Endpoint thu ngân chỉ xác nhận phương thức OFFLINE");
+        }
+        Invoice existingInvoice = invoiceRepository.findById(invoiceId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy hóa đơn: " + invoiceId));
+        bookingRepository.findByIdWithLock(existingInvoice.getBooking().getBookingId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking của hóa đơn"));
+        Invoice lockedInvoice = invoiceRepository.findByIdForPaymentCompletion(invoiceId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy hóa đơn: " + invoiceId));
+        var idempotency = idempotencyService.begin(
+                cashierAccountId,
+                "CASHIER_MARK_PAID_OFFLINE",
+                idempotencyKey,
+                "invoiceId=" + invoiceId + "&paymentMethod=" + paymentMethod);
+        if (idempotency.replay()) {
+            return toResponse(lockedInvoice);
+        }
+        Invoice completed = paymentCompletionService.completeOffline(invoiceId, cashierAccountId);
+        idempotencyService.succeed(idempotency, "INVOICE", invoiceId);
+        return toResponse(completed);
+    }
+
+    // Hủy Invoice PENDING; giữ mốc chuyên môn để bác sĩ có thể lập lại khoản thu.
+    @Override
+    @Transactional
+    public InvoiceResponse cancelPendingInvoice(String invoiceId, String cashierAccountId,
+                                                String idempotencyKey) {
+        Invoice existingInvoice = invoiceRepository.findById(invoiceId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy hóa đơn: " + invoiceId));
+        Booking booking = bookingRepository.findByIdWithLock(existingInvoice.getBooking().getBookingId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking của hóa đơn"));
+        Invoice invoice = invoiceRepository.findByIdForPaymentCompletion(invoiceId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy hóa đơn: " + invoiceId));
+        var idempotency = idempotencyService.begin(
+                cashierAccountId,
+                "CASHIER_CANCEL_PENDING_INVOICE",
+                idempotencyKey,
+                "invoiceId=" + invoiceId);
+        if (idempotency.replay()) {
+            return toResponse(invoice);
+        }
+        if (invoice.getStatus() != 1 || (booking.getBookingStatus() != 7
+                && booking.getBookingStatus() != 3)) {
+            throw new ConflictException(
+                    "STATE_CONFLICT: Chỉ có thể hủy Invoice PENDING của ca chưa DONE");
+        }
+
+        int previousBookingStatus = booking.getBookingStatus();
+        invoice.setStatus(3);
+        invoiceRepository.save(invoice);
+        // Ca đã xong chuyên môn giữ trạng thái chờ để bác sĩ lập lại khoản thu.
+        if (booking.getBookingStatus() == 7 && booking.getClinicalCompletedAt() == null) {
+            booking.setBookingStatus(3);
+            bookingRepository.save(booking);
+            if (invoice.getCollectionFlow() == InvoiceCollectionFlow.PRE_PROCEDURE
+                    || invoice.getCollectionFlow() == null) {
+                queueCommandService.resumeAfterPayment(booking, LocalDateTime.now());
+            }
         }
 
         Account cashier = accountRepository.findById(cashierAccountId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản thu ngân"));
-
-        // Cập nhật invoice → PAID, ghi nhận người thu và phương thức thanh toán
-        invoice.setStatus(2); // PAID
-        invoice.setPaymentMethod(paymentMethod);
-        invoice.setPaidByAccount(cashier);
-        invoice.setPaidAt(LocalDateTime.now());
-        invoiceRepository.save(invoice);
-
-        // Nếu invoice này gắn với 1 PaymentSchedule (BRACES) hoặc TreatmentSession (IMPLANT) cụ thể:
-        // đánh dấu đợt đó đã thu xong, sau đó tính lại amount_paid của TreatmentPlan bằng SUM
-        // (không dùng cộng dồn để tránh sai lệch nếu markPaid bị gọi lại hoặc session/schedule được đổi trạng thái ở nơi khác)
-        if (invoice.getPaymentSchedule() != null) {
-            PaymentSchedule schedule = invoice.getPaymentSchedule();
-            schedule.setStatus(1); // PAID
-            schedule.setPaidAt(LocalDateTime.now());
-            paymentScheduleRepository.save(schedule);
-
-            TreatmentPlan plan = schedule.getTreatmentPlan();
-            plan.setAmountPaid(paymentScheduleRepository.sumPaidAmountByPlanId(plan.getTreatmentPlanId()));
-            treatmentPlanRepository.save(plan);
+        if (previousBookingStatus == 7 && booking.getBookingStatus() == 3) {
+            bookingStatusHistoryRepository.save(BookingStatusHistory.builder()
+                    .id(UUID.randomUUID().toString())
+                    .booking(booking)
+                    .oldStatus(7)
+                    .newStatus(3)
+                    .changedBy(cashier)
+                    .note("Thu ngân hủy Invoice PENDING để bác sĩ lập lại khoản thu")
+                    .build());
         }
-        if (invoice.getTreatmentSession() != null) {
-            TreatmentSession session = invoice.getTreatmentSession();
-            session.setStatus(1); // DONE
-            treatmentSessionRepository.save(session);
-
-            TreatmentPlan plan = session.getTreatmentPlan();
-            plan.setAmountPaid(treatmentSessionRepository.sumDoneSessionFeeByPlanId(plan.getTreatmentPlanId()));
-            treatmentPlanRepository.save(plan);
-        }
-
-        // Cập nhật booking: payment_status=PAID, booking_status=DONE
-        Booking booking = invoice.getBooking();
-        booking.setPaymentStatus(1); // PAID
-        booking.setBookingStatus(4); // DONE
-        booking.setCompletedAt(LocalDateTime.now());
-        bookingRepository.save(booking);
-
-        // Gửi notification in-app cho bệnh nhân
-        String patientAccountId = booking.getPatientProfile().getAccount() != null
-                ? booking.getPatientProfile().getAccount().getAccountId() : null;
-        if (patientAccountId != null) {
-            notificationService.createNotification(
-                    patientAccountId,
-                    "Thanh toán thành công",
-                    "Lịch khám " + booking.getBookingCode() + " đã hoàn tất và thanh toán thành công.",
-                    2, // PAYMENT
-                    booking.getBookingId()
-            );
-        }
-
+        idempotencyService.succeed(idempotency, "INVOICE", invoiceId);
         return toResponse(invoice);
     }
 
     // ── Thu ngân tạo Invoice chính thức từ ServiceOrder được bác sĩ gửi sang
     // Tạo Invoice PENDING ngay, không qua DRAFT. ServiceOrder được đánh dấu COMPLETED.
-    // Booking chuyển sang WAITING_PAYMENT để thu ngân biết có hóa đơn chờ xác nhận thu tiền.
+    // Booking chỉ chờ thu ngay khi bác sĩ đã chọn thu trước thủ thuật.
     @Override
     @Transactional
     public InvoiceResponse createInvoiceFromServiceOrder(CreateInvoiceFromServiceOrderRequest request, String cashierAccountId) {
+        Account cashier = accountRepository.findById(cashierAccountId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản thu ngân"));
         ServiceOrder order = serviceOrderRepository.findById(request.getServiceOrderId())
             .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu chỉ định"));
 
@@ -337,11 +427,15 @@ public class InvoiceServiceImpl implements IInvoiceService {
         if (order.getStatus() != 1) {
             throw new BadRequestException("Chỉ có thể tạo hóa đơn từ phiếu đang ở trạng thái SENT");
         }
+        if (order.getItems().isEmpty()) {
+            throw new BadRequestException("Phiếu chỉ định không có khoản thu");
+        }
 
-        Booking booking = order.getBooking();
+        Booking booking = bookingRepository.findByIdWithLock(order.getBooking().getBookingId())
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking của phiếu chỉ định"));
 
         // Kiểm tra booking chưa có Invoice để tránh tạo trùng
-        invoiceRepository.findByBooking_BookingIdAndDepositFalse(booking.getBookingId())
+        invoiceRepository.findActiveByBookingId(booking.getBookingId())
             .ifPresent(existing -> {
                 throw new ConflictException("Booking này đã có hóa đơn. Mã hóa đơn: " + existing.getInvoiceId());
             });
@@ -354,12 +448,21 @@ public class InvoiceServiceImpl implements IInvoiceService {
             }
         }
 
+        if (order.getCollectionFlow() == null
+                || order.getCollectionFlow() == InvoiceCollectionFlow.SCHEDULE_ONLY) {
+            throw new ConflictException("Bác sĩ chưa chọn thời điểm thu tiền cho phiếu chỉ định");
+        }
+        if (booking.getBookingStatus() != 3) {
+            throw new ConflictException("Ca khám không còn ở trạng thái lập khoản thu");
+        }
+
         // Tạo Invoice PENDING ngay, không qua DRAFT
         Invoice invoice = Invoice.builder()
             .invoiceId(UUID.randomUUID().toString())
             .booking(booking)
             .deposit(false)
             .status(1) // PENDING
+            .collectionFlow(order.getCollectionFlow())
             .discountAmount(request.getDiscountAmount() != null ? request.getDiscountAmount() : BigDecimal.ZERO)
             .totalAmount(BigDecimal.ZERO)
             .finalAmount(BigDecimal.ZERO)
@@ -388,6 +491,7 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 .subtotal(subtotal)
                 .build();
             invoiceItemRepository.save(item);
+            invoice.getItems().add(item);
         }
 
         // Tính lại total và final sau khi đã có hết item
@@ -401,17 +505,17 @@ public class InvoiceServiceImpl implements IInvoiceService {
         order.setStatus(2);
         serviceOrderRepository.save(order);
 
-        // Chuyển booking sang WAITING_PAYMENT (7)
-        booking.setBookingStatus(7);
-        bookingRepository.save(booking);
+        if (order.getCollectionFlow() == InvoiceCollectionFlow.PRE_PROCEDURE) {
+            queueCommandService.pauseForPayment(booking, LocalDateTime.now());
+            moveBookingToWaitingPayment(booking, cashier,
+                    "Phiếu chỉ định thu trước thủ thuật đã thành Invoice");
+        }
 
         return toResponse(invoice);
     }
 
     // Thu ngân tạo Invoice từ một kỳ PaymentSchedule của TreatmentPlan (BRACES):
-    // Invoice được tạo PAID ngay (thu tại quầy), gắn payment_schedule_id, 1 item tự do mô tả kỳ thanh toán.
-    // Đồng thời đánh dấu PaymentSchedule = PAID, cập nhật amount_paid trong plan,
-    // nếu plan hoàn tất (amount_paid >= total_amount) thì đổi status plan sang COMPLETED
+    // Invoice kỳ thu được hoàn tất OFFLINE trong một transaction, không đổi Booking.
     @Override
     @Transactional
     public InvoiceResponse createInvoiceFromPaymentSchedule(String paymentScheduleId,
@@ -436,21 +540,23 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 .orElseGet(() -> bookingRepository
                         .findFirstByPatientProfile_PatientProfileIdOrderByCreatedAtDesc(profileId)
                         .orElseThrow(() -> new NotFoundException("Không tìm thấy booking liên quan đến kế hoạch điều trị này")));
+        if (invoiceRepository.findActiveByBookingId(booking.getBookingId()).isPresent()) {
+            throw new ConflictException("Booking đã có Invoice đang hiệu lực, cần chọn ca khám khác cho kỳ thu");
+        }
 
         BigDecimal amount = schedule.getAmount();
 
-        // Tạo Invoice PAID trực tiếp — thu ngân thực thu tại quầy, gắn payment_schedule_id
+        // Tạo Invoice PENDING trước, sau đó hoàn tất qua PaymentCompletionService.
         Invoice invoice = Invoice.builder()
                 .invoiceId(UUID.randomUUID().toString())
                 .booking(booking)
                 .paymentSchedule(schedule)
                 .deposit(false)
-                .status(2) // PAID
-                .paymentMethod(paymentMethod)
+                .status(1) // PENDING
+                .collectionFlow(InvoiceCollectionFlow.SCHEDULE_ONLY)
                 .discountAmount(BigDecimal.ZERO)
                 .totalAmount(amount)
                 .finalAmount(amount)
-                .paidAt(LocalDateTime.now())
                 .build();
         invoiceRepository.save(invoice);
 
@@ -465,23 +571,12 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 .subtotal(amount)
                 .build();
         invoiceItemRepository.save(item);
+        invoice.getItems().add(item);
 
-        // Đánh dấu schedule = PAID (1), ghi thời điểm thu
-        schedule.setStatus(1);
-        schedule.setPaidAt(LocalDateTime.now());
-        paymentScheduleRepository.save(schedule);
-
-        // Cập nhật amount_paid của plan bằng cách cộng dồn từng kỳ đã PAID
-        BigDecimal totalPaid = paymentScheduleRepository.sumPaidAmountByPlanId(plan.getTreatmentPlanId());
-        plan.setAmountPaid(totalPaid);
-
-        // Nếu đã trả đủ hoặc vượt thì chuyển plan COMPLETED
-        if (totalPaid.compareTo(plan.getTotalAmount()) >= 0) {
-            plan.setStatus(1); // COMPLETED
+        if (paymentMethod == null || paymentMethod != PaymentMethod.OFFLINE.ordinal()) {
+            throw new BadRequestException("Thu kỳ thanh toán tại quầy chỉ hỗ trợ OFFLINE");
         }
-        treatmentPlanRepository.save(plan);
-
-        return toResponse(invoice);
+        return toResponse(paymentCompletionService.completeOffline(invoice.getInvoiceId(), cashierAccountId));
     }
 
     // ── Danh sách invoice đang PENDING, phục vụ trang Thu ngân, lọc theo tên bệnh nhân/booking_code và tùy chọn theo ngày chốt hóa đơn
@@ -501,6 +596,22 @@ public class InvoiceServiceImpl implements IInvoiceService {
     }
 
     // PRIVATE HELPERS
+
+    // Đưa ca sang chờ thu và ghi lịch sử đúng người chọn luồng.
+    private void moveBookingToWaitingPayment(Booking booking, Account actor, String note) {
+        int oldStatus = booking.getBookingStatus();
+        if (oldStatus == 7) return;
+        booking.setBookingStatus(7);
+        bookingRepository.save(booking);
+        bookingStatusHistoryRepository.save(BookingStatusHistory.builder()
+                .id(UUID.randomUUID().toString())
+                .booking(booking)
+                .oldStatus(oldStatus)
+                .newStatus(7)
+                .changedBy(actor)
+                .note(note)
+                .build());
+    }
 
     // Tính lại total_amount từ tất cả item hiện có trong invoice, final theo total vì không còn discount
     private void recalcTotal(Invoice invoice) {
@@ -566,6 +677,9 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 .patientPhone(invoice.getBooking().getPatientProfile().getPatient().getPhoneNumber())
                 .deposit(invoice.isDeposit())
                 .status(invoice.getStatus())
+                .collectionFlow(invoice.getCollectionFlow())
+                .bookingStatus(invoice.getBooking().getBookingStatus())
+                .clinicalCompletedAt(invoice.getBooking().getClinicalCompletedAt())
                 .paymentMethod(invoice.getPaymentMethod())
                 .totalAmount(invoice.getTotalAmount())
                 .discountAmount(invoice.getDiscountAmount())

@@ -4,15 +4,14 @@ import { toast } from "sonner";
 import FilterBar, { FilterSearch } from "../../../../components/ui/FilterBar";
 import ServiceOrderTab from "./ServiceOrderTab";
 import CreateInvoiceModal, { type DraftInvoiceItem } from "./CreateInvoiceModal";
-import PaymentSuccessModal from "./PaymentSuccessModal";
+import SectionLoadError from "../../../../components/ui/SectionLoadError";
 import {
   getSentServiceOrders,
   createInvoiceFromServiceOrder,
   type CreateInvoiceFromServiceOrderRequest,
 } from "../../../../api/cashierApi";
-import type { InvoiceResponse } from "../../../../api/invoiceApi";
 import type { ServiceOrderResponse } from "../../../../api/serviceOrderApi";
-import { getErrorMessage } from "../../../../utils/errorUtils";
+import { getCommandErrorMessage, getErrorMessage } from "../../../../utils/errorUtils";
 
 export default function ServiceOrdersContainer() {
   // Dữ liệu danh sách
@@ -20,6 +19,7 @@ export default function ServiceOrdersContainer() {
   const [totalElements, setTotalElements] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Filter và phân trang
   const [keywordInput, setKeywordInput] = useState("");
@@ -31,11 +31,7 @@ export default function ServiceOrdersContainer() {
   const [selectedOrder, setSelectedOrder] = useState<ServiceOrderResponse | null>(null);
   const [draftItems, setDraftItems] = useState<DraftInvoiceItem[]>([]);
   const [discountAmount, setDiscountAmount] = useState(0);
-  const [paymentMethod, setPaymentMethod] = useState<number | null>(null);
   const [confirming, setConfirming] = useState(false);
-
-  // Modal kết quả sau khi thu xong
-  const [paidSummary, setPaidSummary] = useState<InvoiceResponse | null>(null);
 
   // Tải danh sách phiếu chỉ định SENT
   const fetchOrders = useCallback(async (isMounted: boolean) => {
@@ -50,10 +46,10 @@ export default function ServiceOrdersContainer() {
         setOrders(data.content);
         setTotalElements(data.totalElements);
         setTotalPages(data.totalPages);
+        setLoadError(null);
       }
     } catch (err) {
-      if (isMounted)
-        toast.error(getErrorMessage(err, "Không thể tải danh sách yêu cầu thanh toán"));
+      if (isMounted) setLoadError(getErrorMessage(err, "Không thể tải danh sách yêu cầu thanh toán"));
     }
   }, [page, pageSize, keyword]);
 
@@ -61,11 +57,17 @@ export default function ServiceOrdersContainer() {
     let isMounted = true;
     const run = async () => {
       setLoading(true);
+      setOrders([]);
       try { await fetchOrders(isMounted); } finally { if (isMounted) setLoading(false); }
     };
     run();
     return () => { isMounted = false; };
   }, [fetchOrders]);
+
+  const retryLoad = async () => {
+    setLoading(true);
+    try { await fetchOrders(true); } finally { setLoading(false); }
+  };
 
   const handleSearch = () => { setPage(0); setKeyword(keywordInput.trim()); };
 
@@ -73,13 +75,13 @@ export default function ServiceOrdersContainer() {
   const openModal = (order: ServiceOrderResponse) => {
     setSelectedOrder(order);
     setDraftItems(order.items.map((item) => ({
+      serviceOrderItemId: item.serviceOrderItemId,
       serviceId: item.serviceId ?? undefined,
       description: item.description,
       unitPrice: item.estimatedPrice,
       quantity: item.quantity,
     })));
     setDiscountAmount(0);
-    setPaymentMethod(null);
   };
 
   const closeModal = () => {
@@ -99,9 +101,13 @@ export default function ServiceOrdersContainer() {
     );
   };
 
-  // Tạo hóa đơn chính thức từ phiếu chỉ định và thu tiền ngay
+  // Tạo Invoice PENDING từ phiếu chỉ định, chưa ghi nhận đã thu tiền.
   const handleConfirm = async () => {
-    if (!selectedOrder || paymentMethod === null) return;
+    if (!selectedOrder) return;
+    if (!selectedOrder.collectionFlow || selectedOrder.collectionFlow === "SCHEDULE_ONLY") {
+      toast.warning("Bác sĩ chưa chọn thời điểm thu tiền cho phiếu chỉ định.");
+      return;
+    }
     if (draftItems.length === 0) {
       toast.warning("Danh sách dịch vụ không được để trống");
       return;
@@ -110,25 +116,21 @@ export default function ServiceOrdersContainer() {
     try {
       const payload: CreateInvoiceFromServiceOrderRequest = {
         serviceOrderId: selectedOrder.serviceOrderId,
-        items: draftItems.map((item) => ({
-          serviceId: item.serviceId,
-          description: item.description,
+        itemOverrides: draftItems.map((item) => ({
+          serviceOrderItemId: item.serviceOrderItemId,
           unitPrice: item.unitPrice,
-          quantity: item.quantity,
         })),
         discountAmount: discountAmount > 0 ? discountAmount : undefined,
-        paymentMethod,
       };
-      const res = await createInvoiceFromServiceOrder(payload);
-      setOrders((prev) =>
-        prev.filter((o) => o.serviceOrderId !== selectedOrder.serviceOrderId),
-      );
-      setTotalElements((prev) => Math.max(0, prev - 1));
+      await createInvoiceFromServiceOrder(payload);
       setSelectedOrder(null);
       setDraftItems([]);
-      setPaidSummary(res.data.data);
+      toast.success("Đã tạo hóa đơn chờ thu.");
+      await fetchOrders(true);
     } catch (err) {
-      toast.error(getErrorMessage(err, "Tạo hóa đơn thất bại"));
+      toast.error(getCommandErrorMessage(err, "Tạo hóa đơn thất bại"));
+      const status = (err as { response?: { status?: number } }).response?.status;
+      if (status === 403 || status === 404 || status === 409) await fetchOrders(true);
     } finally {
       setConfirming(false);
     }
@@ -145,7 +147,9 @@ export default function ServiceOrdersContainer() {
         />
       </FilterBar>
 
-      <ServiceOrderTab
+      {loadError && <SectionLoadError message={loadError} loading={loading} onRetry={retryLoad} hasStaleData={orders.length > 0} />}
+
+      {(!loadError || orders.length > 0 || loading) && <ServiceOrderTab
         orders={orders}
         loading={loading}
         totalElements={totalElements}
@@ -155,29 +159,21 @@ export default function ServiceOrdersContainer() {
         onPageChange={setPage}
         onPageSizeChange={(s) => { setPageSize(s); setPage(0); }}
         onOpenModal={openModal}
-      />
+      />}
 
       {selectedOrder && (
         <CreateInvoiceModal
           order={selectedOrder}
           draftItems={draftItems}
           discountAmount={discountAmount}
-          paymentMethod={paymentMethod}
           confirming={confirming}
           onUpdateItem={updateDraftItem}
           onDiscountChange={setDiscountAmount}
-          onPaymentMethodChange={setPaymentMethod}
           onConfirm={handleConfirm}
           onClose={closeModal}
         />
       )}
 
-      {paidSummary && (
-        <PaymentSuccessModal
-          invoice={paidSummary}
-          onClose={() => setPaidSummary(null)}
-        />
-      )}
     </>
   );
 }

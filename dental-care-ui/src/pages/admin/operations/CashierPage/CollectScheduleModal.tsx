@@ -1,5 +1,5 @@
 // Modal thu kỳ trả góp — hiển thị thông tin kỳ cần thu, chọn phương thức, xác nhận
-import PaymentMethodPicker from "../../../../components/ui/PaymentMethodPicker";
+import PaymentMethodPicker, { type OfflinePaymentChannel } from "../../../../components/ui/PaymentMethodPicker";
 import { formatCurrency, formatDate } from "../../../../utils/formatUtils";
 import { buildVietQRUrl } from "../../../../api/invoiceApi";
 import type {
@@ -11,9 +11,9 @@ import { planTypeLabel } from "./cashierUtils";
 interface Props {
   plan: TreatmentPlanSummary;
   schedule: PaymentScheduleItem;
-  paymentMethod: number | null;
+  paymentMethod: OfflinePaymentChannel | null;
   confirming: boolean;
-  onPaymentMethodChange: (v: number | null) => void;
+  onPaymentMethodChange: (v: OfflinePaymentChannel | null) => void;
   onConfirm: () => void;
   onClose: () => void;
 }

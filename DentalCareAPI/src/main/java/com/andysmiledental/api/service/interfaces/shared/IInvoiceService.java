@@ -4,6 +4,7 @@ import com.andysmiledental.api.dto.request.invoice.AddInvoiceItemRequest;
 import com.andysmiledental.api.dto.request.invoice.CreateDraftInvoiceRequest;
 import com.andysmiledental.api.dto.request.invoice.CreateInvoiceFromServiceOrderRequest;
 import com.andysmiledental.api.dto.response.invoice.InvoiceResponse;
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.time.LocalDate;
@@ -31,12 +32,23 @@ public interface IInvoiceService {
     // Bác sĩ chốt hóa đơn: DRAFT → PENDING
     // total_amount tính từ tổng item, discount luôn = 0, final = total
     // Đồng thời chuyển booking sang WAITING_PAYMENT (7)
-    InvoiceResponse confirmInvoice(String invoiceId, String staffId);
+    InvoiceResponse confirmInvoice(String bookingId, String staffId,
+                                   InvoiceCollectionFlow collectionFlow, String idempotencyKey);
+
+    // Bác sĩ phân loại Invoice PENDING cũ chưa lưu lựa chọn luồng.
+    InvoiceResponse classifyLegacyPendingInvoice(String bookingId, String staffId,
+                                                  InvoiceCollectionFlow collectionFlow,
+                                                  String idempotencyKey);
 
     // Chỉ Admin (vai trò thu ngân) gọi: xác nhận đã thu tiền, PENDING → PAID
     // cashierAccountId ghi nhận vào invoice.paidByAccount
     // Sau khi PAID: booking.payment_status=PAID, booking.status=DONE, gửi notification
-    InvoiceResponse markPaid(String invoiceId, Integer paymentMethod, String cashierAccountId);
+    InvoiceResponse markPaid(String invoiceId, Integer paymentMethod,
+                             String cashierAccountId, String idempotencyKey);
+
+    // Admin hoặc Lễ tân hủy Invoice PENDING và đưa Booking về IN_PROGRESS.
+    InvoiceResponse cancelPendingInvoice(String invoiceId, String cashierAccountId,
+                                         String idempotencyKey);
 
     // Thu ngân tạo Invoice chính thức từ ServiceOrder do bác sĩ gửi
     // Copy danh sách item, cho phép điều chỉnh giá, tạo Invoice PENDING ngay (không qua DRAFT)

@@ -40,12 +40,20 @@ export const getInvoiceByBookingIdForReceptionist = (bookingId: string) =>
     `/receptionist/patient-management/bookings/${bookingId}/invoice`,
   );
 
-// Xác nhận thu tiền: PENDING → PAID, booking chuyển DONE. paymentMethod: 0=OFFLINE 1=VNPAY
-export const markPaidByCashier = (invoiceId: string, paymentMethod: number) =>
+// Xác nhận OFFLINE: PENDING chuyển PAID, tiền mặt và VietQR thủ công đều dùng ordinal 0.
+export const markPaidByCashier = (invoiceId: string, idempotencyKey: string) =>
   api.patch<ApiResponse<InvoiceResponse>>(
     `/admin/cashier/invoices/${invoiceId}/mark-paid`,
     null,
-    { params: { paymentMethod } },
+    { params: { paymentMethod: 0 }, headers: { "Idempotency-Key": idempotencyKey } },
+  );
+
+// Hủy Invoice PENDING và đưa Booking từ WAITING_PAYMENT về IN_PROGRESS.
+export const cancelPendingInvoice = (invoiceId: string, idempotencyKey: string) =>
+  api.post<ApiResponse<InvoiceResponse>>(
+    `/admin/cashier/invoices/${invoiceId}/cancel`,
+    undefined,
+    { headers: { "Idempotency-Key": idempotencyKey } },
   );
 
 // Thu ngân lấy danh sách phiếu chỉ định SENT (bác sĩ đã gửi, chờ lập hóa đơn)
@@ -61,15 +69,12 @@ export const getSentServiceOrders = (params?: {
 
 export interface CreateInvoiceFromServiceOrderRequest {
   serviceOrderId: string;
-  // Items cho phép thu ngân điều chỉnh giá trước khi lập hóa đơn
-  items: {
-    serviceId?: string;
-    description: string;
+  // Các giá được thu ngân điều chỉnh theo đúng ServiceOrderItem nguồn.
+  itemOverrides: {
+    serviceOrderItemId: string;
     unitPrice: number;
-    quantity: number;
   }[];
   discountAmount?: number;
-  paymentMethod: number;
 }
 
 // Thu ngân tạo hóa đơn chính thức từ phiếu chỉ định: copy item, cho điều chỉnh giá, tạo PENDING luôn

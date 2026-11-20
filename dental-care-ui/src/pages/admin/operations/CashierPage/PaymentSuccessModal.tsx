@@ -29,7 +29,7 @@ export default function PaymentSuccessModal({
       link.click();
       URL.revokeObjectURL(url);
     } catch {
-      toast.error("Xuất PDF thất bại, vui lòng thử lại");
+      toast.error("Không thể xuất tệp hóa đơn, vui lòng thử lại");
     } finally {
       setExporting(false);
     }
@@ -62,7 +62,7 @@ export default function PaymentSuccessModal({
           <div className="flex justify-between">
             <span className="text-neutral-500">Phương thức</span>
             <span className="text-neutral-800">
-              {invoice.paymentMethod === 0 ? "Tiền mặt" : "Chuyển khoản"}
+              {invoice.paymentMethod === 0 ? "Thu tại quầy" : "VNPAY"}
             </span>
           </div>
           <div className="flex justify-between">

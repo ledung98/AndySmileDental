@@ -75,15 +75,29 @@ public class AdminInvoiceController {
         return ResponseEntity.ok(ApiResponse.success("Tạo hóa đơn thành công", result));
     }
 
-    // Admin và Lễ tân đều được xác nhận thu tiền: PENDING → PAID, booking chuyển DONE
+    // Admin và Lễ tân xác nhận OFFLINE; Booking chuyển theo luồng bác sĩ đã chọn.
     @PatchMapping("/invoices/{invoiceId}/mark-paid")
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public ResponseEntity<ApiResponse<InvoiceResponse>> markPaid(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable String invoiceId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestParam Integer paymentMethod) {
-        InvoiceResponse result = invoiceService.markPaid(invoiceId, paymentMethod, userDetails.getAccountId());
+        InvoiceResponse result = invoiceService.markPaid(
+                invoiceId, paymentMethod, userDetails.getAccountId(), idempotencyKey);
         return ResponseEntity.ok(ApiResponse.success("Xác nhận thu tiền thành công", result));
+    }
+
+    // Admin và Lễ tân hủy Invoice PENDING để bác sĩ tiếp tục xử lý Booking.
+    @PostMapping("/invoices/{invoiceId}/cancel")
+    @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
+    public ResponseEntity<ApiResponse<InvoiceResponse>> cancelPendingInvoice(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String invoiceId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey) {
+        InvoiceResponse result = invoiceService.cancelPendingInvoice(
+                invoiceId, userDetails.getAccountId(), idempotencyKey);
+        return ResponseEntity.ok(ApiResponse.success("Hủy hóa đơn chờ thu thành công", result));
     }
 
     // Danh sách kế hoạch điều trị ACTIVE — dùng cho tab "Trả góp" của trang Thu ngân
@@ -98,7 +112,7 @@ public class AdminInvoiceController {
                 PageResponse.from(result)));
     }
 
-    // Thu ngân thu một kỳ của kế hoạch trả góp BRACES — Invoice tạo PAID ngay, gắn payment_schedule_id
+    // Thu ngân thu kỳ PaymentSchedule độc lập, không tự hoàn thành ca khám.
     @PostMapping("/invoices/from-payment-schedule")
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public ResponseEntity<ApiResponse<InvoiceResponse>> createFromPaymentSchedule(

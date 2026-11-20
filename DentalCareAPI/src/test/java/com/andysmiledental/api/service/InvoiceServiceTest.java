@@ -1,10 +1,14 @@
 package com.andysmiledental.api.service;
 
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.entity.*;
 import com.andysmiledental.api.exception.BadRequestException;
 import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.repository.*;
+import com.andysmiledental.api.payment.service.PaymentCompletionService;
 import com.andysmiledental.api.service.impl.shared.InvoiceServiceImpl;
+import com.andysmiledental.api.service.impl.shared.IdempotencyService;
+import com.andysmiledental.api.service.impl.shared.QueueCommandService;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -38,6 +42,10 @@ class InvoiceServiceTest {
     @Mock TreatmentSessionRepository treatmentSessionRepository;
     @Mock TreatmentPlanRepository treatmentPlanRepository;
     @Mock ServiceOrderRepository serviceOrderRepository;
+    @Mock PaymentCompletionService paymentCompletionService;
+    @Mock BookingStatusHistoryRepository bookingStatusHistoryRepository;
+    @Mock QueueCommandService queueCommandService;
+    @Mock IdempotencyService idempotencyService;
 
     @InjectMocks
     InvoiceServiceImpl invoiceService;
@@ -103,7 +111,7 @@ class InvoiceServiceTest {
        ═══════════════════════════════════════════════════ */
 
     @Test
-    @DisplayName("A1.1 — confirmInvoice: DRAFT có item → chuyển PENDING, booking chuyển WAITING_PAYMENT")
+    @DisplayName("A1.1 confirmInvoice thu sau khám giữ Booking IN_PROGRESS")
     void confirmInvoice_draft_hasItem_success() {
         // Chuẩn bị item trong invoice
         InvoiceItem item = new InvoiceItem();
@@ -112,21 +120,25 @@ class InvoiceServiceTest {
 
         Invoice invoice = buildDraftInvoice(List.of(item));
 
-        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
+        when(bookingRepository.findByIdWithLock("booking-001")).thenReturn(Optional.of(booking));
+        when(invoiceRepository.findMainByBookingIdWithLock("booking-001")).thenReturn(Optional.of(invoice));
+        when(idempotencyService.begin(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(new IdempotencyService.IdempotencyDecision(new IdempotencyRecord(), false));
         when(invoiceRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(bookingRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-
-        invoiceService.confirmInvoice("invoice-001", "staff-001");
+        invoiceService.confirmInvoice("booking-001", "staff-001",
+                InvoiceCollectionFlow.POST_EXAM, "key-confirm-001");
 
         // Invoice phải chuyển PENDING (1)
         assertThat(invoice.getStatus()).isEqualTo(1);
         // discount luôn = 0, final = total
         assertThat(invoice.getDiscountAmount()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(invoice.getFinalAmount()).isEqualByComparingTo(invoice.getTotalAmount());
-        // Booking phải chuyển WAITING_PAYMENT (7)
-        assertThat(booking.getBookingStatus()).isEqualTo(7);
+        // Bác sĩ chưa hoàn thành chuyên môn nên Booking vẫn đang khám.
+        assertThat(booking.getBookingStatus()).isEqualTo(3);
+        assertThat(invoice.getCollectionFlow()).isEqualTo(InvoiceCollectionFlow.POST_EXAM);
         verify(invoiceRepository).save(invoice);
-        verify(bookingRepository).save(booking);
+        verify(bookingRepository, never()).save(any());
+        verify(queueCommandService, never()).markCompleted(any(), any());
     }
 
     @Test
@@ -135,9 +147,13 @@ class InvoiceServiceTest {
         // Invoice DRAFT nhưng items rỗng
         Invoice invoice = buildDraftInvoice(List.of());
 
-        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
+        when(bookingRepository.findByIdWithLock("booking-001")).thenReturn(Optional.of(booking));
+        when(invoiceRepository.findMainByBookingIdWithLock("booking-001")).thenReturn(Optional.of(invoice));
+        when(idempotencyService.begin(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(new IdempotencyService.IdempotencyDecision(new IdempotencyRecord(), false));
 
-        assertThatThrownBy(() -> invoiceService.confirmInvoice("invoice-001", "staff-001"))
+        assertThatThrownBy(() -> invoiceService.confirmInvoice("booking-001", "staff-001",
+                InvoiceCollectionFlow.POST_EXAM, "key-confirm-002"))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("ít nhất một dịch vụ");
 
@@ -156,10 +172,14 @@ class InvoiceServiceTest {
         Invoice invoice = buildDraftInvoice(List.of(item));
         invoice.setStatus(1); // Đã PENDING rồi
 
-        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
+        when(bookingRepository.findByIdWithLock("booking-001")).thenReturn(Optional.of(booking));
+        when(invoiceRepository.findMainByBookingIdWithLock("booking-001")).thenReturn(Optional.of(invoice));
+        when(idempotencyService.begin(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(new IdempotencyService.IdempotencyDecision(new IdempotencyRecord(), false));
 
-        assertThatThrownBy(() -> invoiceService.confirmInvoice("invoice-001", "staff-001"))
-                .isInstanceOf(BadRequestException.class)
+        assertThatThrownBy(() -> invoiceService.confirmInvoice("booking-001", "staff-001",
+                InvoiceCollectionFlow.POST_EXAM, "key-confirm-003"))
+                .isInstanceOf(com.andysmiledental.api.exception.ConflictException.class)
                 .hasMessageContaining("DRAFT");
     }
 
@@ -171,125 +191,41 @@ class InvoiceServiceTest {
 
         Invoice invoice = buildDraftInvoice(List.of(item));
 
-        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
+        when(bookingRepository.findByIdWithLock("booking-001")).thenReturn(Optional.of(booking));
 
         // Truyền staffId khác với doctor của booking
-        assertThatThrownBy(() -> invoiceService.confirmInvoice("invoice-001", "staff-WRONG"))
+        assertThatThrownBy(() -> invoiceService.confirmInvoice("booking-001", "staff-WRONG",
+                InvoiceCollectionFlow.POST_EXAM, "key-confirm-004"))
                 .isInstanceOf(com.andysmiledental.api.exception.AccessDeniedException.class);
     }
 
-    /* ═══════════════════════════════════════════════════
-       A2 — markPaid
-       ═══════════════════════════════════════════════════ */
-
     @Test
-    @DisplayName("A2.1 — markPaid: PENDING → PAID, booking DONE, ghi cashierAccountId, gửi notification")
-    void markPaid_pending_success() {
-        InvoiceItem item = new InvoiceItem();
-        item.setSubtotal(BigDecimal.valueOf(500_000));
-
-        Invoice invoice = buildDraftInvoice(List.of(item));
-        invoice.setStatus(1); // PENDING
-
-        // Bệnh nhân có account để nhận notification
-        Account patientAccount = Account.builder()
-                .accountId("acc-patient-001")
-                .noshowCount(0)
-                .consecutiveNoshowCount(0)
-                .noshowUnlockCount(0)
-                .cancelCount(0)
-                .build();
-        patientProfile.setAccount(patientAccount);
-
-        Account cashier = Account.builder()
-                .accountId("acc-cashier-001")
-                .noshowCount(0)
-                .consecutiveNoshowCount(0)
-                .noshowUnlockCount(0)
-                .cancelCount(0)
-                .build();
-
+    @DisplayName("A2.1 - markPaid OFFLINE: chuyển xử lý sang PaymentCompletionService")
+    void markPaid_offline_delegatesToCompletionService() {
+        Invoice invoice = buildDraftInvoice(List.of());
+        invoice.setStatus(2);
+        invoice.setPaymentMethod(0);
         when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
-        when(accountRepository.findById("acc-cashier-001")).thenReturn(Optional.of(cashier));
-        when(invoiceRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(bookingRepository.save(any())).thenAnswer(i -> i.getArgument(0));
+        when(bookingRepository.findByIdWithLock("booking-001")).thenReturn(Optional.of(booking));
+        when(invoiceRepository.findByIdForPaymentCompletion("invoice-001"))
+                .thenReturn(Optional.of(invoice));
+        when(idempotencyService.begin(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(new IdempotencyService.IdempotencyDecision(new IdempotencyRecord(), false));
+        when(paymentCompletionService.completeOffline("invoice-001", "acc-cashier-001"))
+                .thenReturn(invoice);
 
-        invoiceService.markPaid("invoice-001", 0, "acc-cashier-001");
+        invoiceService.markPaid("invoice-001", 0, "acc-cashier-001", "key-paid-001");
 
-        // Invoice phải chuyển PAID (2)
-        assertThat(invoice.getStatus()).isEqualTo(2);
-        // Cashier được ghi nhận
-        assertThat(invoice.getPaidByAccount()).isEqualTo(cashier);
-        // paymentMethod được set
-        assertThat(invoice.getPaymentMethod()).isEqualTo(0);
-        // paidAt phải có giá trị
-        assertThat(invoice.getPaidAt()).isNotNull();
-        // Booking phải chuyển DONE (4) và PAID
-        assertThat(booking.getBookingStatus()).isEqualTo(4);
-        assertThat(booking.getPaymentStatus()).isEqualTo(1);
-        // Gửi notification cho bệnh nhân
-        verify(notificationService).createNotification(
-                eq("acc-patient-001"), any(), any(), eq(2), eq("booking-001"));
+        verify(paymentCompletionService).completeOffline("invoice-001", "acc-cashier-001");
     }
 
     @Test
-    @DisplayName("A2.2 — markPaid: invoice không phải PENDING → throw BadRequestException")
-    void markPaid_notPending_throws() {
-        Invoice invoice = buildDraftInvoice(List.of());
-        invoice.setStatus(0); // DRAFT, không phải PENDING
-
-        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
-
-        assertThatThrownBy(() -> invoiceService.markPaid("invoice-001", 0, "acc-cashier-001"))
+    @DisplayName("A2.2 - markPaid không cho nhân viên tự xác nhận VNPAY")
+    void markPaid_vnpay_throws() {
+        assertThatThrownBy(() -> invoiceService.markPaid(
+                "invoice-001", 1, "acc-cashier-001", "key-paid-002"))
                 .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("PENDING");
-
-        verify(invoiceRepository, never()).save(any());
-        verify(bookingRepository, never()).save(any());
-    }
-
-    @Test
-    @DisplayName("A2.3 — markPaid: cashierAccountId không tồn tại → throw NotFoundException")
-    void markPaid_cashierNotFound_throws() {
-        Invoice invoice = buildDraftInvoice(List.of());
-        invoice.setStatus(1); // PENDING
-
-        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
-        when(accountRepository.findById("acc-cashier-FAKE")).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> invoiceService.markPaid("invoice-001", 0, "acc-cashier-FAKE"))
-                .isInstanceOf(NotFoundException.class);
-    }
-
-    @Test
-    @DisplayName("A2.4 — markPaid: bệnh nhân walk-in (account = null) → PAID thành công, không gửi notification")
-    void markPaid_walkIn_noNotification() {
-        InvoiceItem item = new InvoiceItem();
-        item.setSubtotal(BigDecimal.valueOf(300_000));
-
-        Invoice invoice = buildDraftInvoice(List.of(item));
-        invoice.setStatus(1); // PENDING
-
-        // Walk-in: patientProfile không có account
-        patientProfile.setAccount(null);
-
-        Account cashier = Account.builder()
-                .accountId("acc-cashier-001")
-                .noshowCount(0)
-                .consecutiveNoshowCount(0)
-                .noshowUnlockCount(0)
-                .cancelCount(0)
-                .build();
-
-        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
-        when(accountRepository.findById("acc-cashier-001")).thenReturn(Optional.of(cashier));
-        when(invoiceRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-        when(bookingRepository.save(any())).thenAnswer(i -> i.getArgument(0));
-
-        invoiceService.markPaid("invoice-001", 0, "acc-cashier-001");
-
-        assertThat(invoice.getStatus()).isEqualTo(2);
-        // Không gửi notification vì không có account
-        verify(notificationService, never()).createNotification(any(), any(), any(), anyInt(), any());
+                .hasMessageContaining("OFFLINE");
+        verifyNoInteractions(paymentCompletionService);
     }
 }
