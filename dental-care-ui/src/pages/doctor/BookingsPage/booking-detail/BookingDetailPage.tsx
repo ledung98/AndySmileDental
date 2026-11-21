@@ -1,13 +1,16 @@
 // Trang chi tiết buổi khám — patient banner ngang + grid chart (2/3) + sidebar (1/3)
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { createPortal } from "react-dom";
+import { createIdempotencyKey } from "../../../../utils/idempotency";
 import {
-  getBookingDetail, acceptBooking, completeBooking,
+  getBookingDetail, acceptBooking, completeWithoutCharge, completeVisit,
+  type NoChargeReason,
   type BookingDetailResponse,
 } from "../../../../api/doctorBookingApi";
 import { getMedicalRecordByBooking, type MedicalRecordResponse } from "../../../../api/medicalRecordApi";
-import { getDoctorInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
+import { classifyPendingInvoice, getDoctorInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
 import { getServiceOrderByBooking, type ServiceOrderResponse } from "../../../../api/serviceOrderApi";
 import { getDentalServices } from "../../../../api/dentalServiceApi";
 import type { DentalServiceResponse } from "../../../../types/dentalService";
@@ -21,8 +24,11 @@ import PatientHistoryInline from "./PatientHistoryInline";
 import ActivePlanSummary from "./ActivePlanSummary";
 import XRayUploader from "../../../../components/dental/XRayUploader";
 import XRayGallery from "../../../../components/dental/XRayGallery";
-import DentalChartEditor from "../../../../components/dental/DentalChartEditor";
 import type { XRayImageResponse } from "../../../../api/xrayApi";
+import PostVisitActions from "./PostVisitActions";
+import SectionLoadError from "../../../../components/ui/SectionLoadError";
+import { getCommandErrorMessage, getErrorMessage } from "../../../../utils/errorUtils";
+import { useSseStream } from "../../../../hooks/useSseStream";
 
 /* Accordion nhỏ dùng ở sidebar phải */
 function SideAccordion({
@@ -51,6 +57,10 @@ function SideAccordion({
 }
 
 export default function BookingDetailPage() {
+  const acceptKey = useRef<string | null>(null);
+  const noChargeKey = useRef<string | null>(null);
+  const completeKey = useRef<string | null>(null);
+  const classifyKey = useRef<string | null>(null);
   const { bookingId } = useParams<{ bookingId: string }>();
   const navigate = useNavigate();
 
@@ -60,72 +70,206 @@ export default function BookingDetailPage() {
   const [serviceOrder, setServiceOrder]   = useState<ServiceOrderResponse | null>(null);
   const [services, setServices]           = useState<DentalServiceResponse[]>([]);
   const [loading, setLoading]             = useState(true);
+  const [refreshingContent, setRefreshingContent] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [errorMsg, setErrorMsg]           = useState<string | null>(null);
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const [servicesError, setServicesError] = useState<string | null>(null);
   const [newXRayImages, setNewXRayImages] = useState<XRayImageResponse[]>([]);
+  const [showNoChargeModal, setShowNoChargeModal] = useState(false);
+  const [noChargeReason, setNoChargeReason] = useState<NoChargeReason | "">("");
+  const [noChargeNote, setNoChargeNote] = useState("");
+  const [legacyFlow, setLegacyFlow] = useState<"POST_EXAM" | "PRE_PROCEDURE" | "">("");
+  const requestVersion = useRef(0);
+  const fullLoadVersion = useRef(0);
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (silent = false) => {
     if (!bookingId) return;
-    setLoading(true);
+    // Mọi lượt đọc cùng dùng một số thứ tự để response cũ không ghi đè dữ liệu mới.
+    const version = ++requestVersion.current;
+    const fullVersion = ++fullLoadVersion.current;
+    if (!silent) setLoading(true);
     setErrorMsg(null);
     try {
       const bookingRes = await getBookingDetail(bookingId);
+      if (fullVersion !== fullLoadVersion.current) return;
       const b = bookingRes.data.data;
-      setBooking(b);
+      if (version === requestVersion.current) setBooking(b);
 
       const hasClinical = b.bookingStatus >= 3;
       if (hasClinical) {
-        try { setMedicalRecord((await getMedicalRecordByBooking(bookingId)).data.data); } catch { setMedicalRecord(null); }
-        try { setInvoice((await getDoctorInvoice(bookingId)).data.data); } catch { setInvoice(null); }
-        try { setServiceOrder((await getServiceOrderByBooking(bookingId)).data.data); } catch { setServiceOrder(null); }
-        try { setServices((await getDentalServices({ size: 200, isActive: true })).data.data.content); } catch { setServices([]); }
+        const [recordResult, invoiceResult, orderResult, servicesResult] = await Promise.allSettled([
+          getMedicalRecordByBooking(bookingId),
+          getDoctorInvoice(bookingId),
+          getServiceOrderByBooking(bookingId),
+          getDentalServices({ size: 200, isActive: true }),
+        ]);
+        const missing = (err: unknown) => (err as { response?: { status?: number } }).response?.status === 404;
+        if (fullVersion !== fullLoadVersion.current) return;
+        if (recordResult.status === "fulfilled") {
+          setMedicalRecord(recordResult.value.data.data);
+          setRecordError(null);
+        } else if (missing(recordResult.reason)) {
+          setMedicalRecord(null);
+          setRecordError(null);
+        } else {
+          setRecordError(getErrorMessage(recordResult.reason, "Không thể tải phiếu khám"));
+        }
+        if (version === requestVersion.current) {
+          if (invoiceResult.status === "fulfilled") {
+            setInvoice(invoiceResult.value.data.data);
+          } else if (missing(invoiceResult.reason)) {
+            setInvoice(null);
+          }
+        }
+        if (orderResult.status === "fulfilled") {
+          setServiceOrder(orderResult.value.data.data);
+        } else if (missing(orderResult.reason)) {
+          setServiceOrder(null);
+        }
+        if (version === requestVersion.current) setPaymentError(
+          invoiceResult.status === "rejected" && !missing(invoiceResult.reason)
+            ? getErrorMessage(invoiceResult.reason, "Không thể tải khoản thu")
+            : orderResult.status === "rejected" && !missing(orderResult.reason)
+              ? getErrorMessage(orderResult.reason, "Không thể tải phiếu chỉ định")
+              : null,
+        );
+        if (servicesResult.status === "fulfilled") {
+          setServices(servicesResult.value.data.data.content);
+          setServicesError(null);
+        } else {
+          setServicesError(getErrorMessage(servicesResult.reason, "Không thể tải danh mục dịch vụ"));
+        }
       } else {
-        setMedicalRecord(null); setInvoice(null); setServiceOrder(null); setServices([]);
+        setMedicalRecord(null); if (version === requestVersion.current) setInvoice(null); setServiceOrder(null); setServices([]);
+        setRecordError(null); if (version === requestVersion.current) setPaymentError(null); setServicesError(null);
       }
-    } catch {
-      setErrorMsg("Không tải được thông tin lịch khám. Vui lòng thử lại.");
+    } catch (err) {
+      if (fullVersion === fullLoadVersion.current) setErrorMsg(getErrorMessage(err, "Không tải được thông tin lịch khám. Vui lòng thử lại."));
     } finally {
-      setLoading(false);
+      if (fullVersion === fullLoadVersion.current && !silent) setLoading(false);
     }
   }, [bookingId]);
 
-  useEffect(() => { loadAll(); }, [loadAll]);
+  // SSE chỉ đọc lại Booking và Invoice; Invoice từ API quyết định trạng thái thanh toán.
+  const refreshPayment = useCallback(async () => {
+    if (!bookingId) return;
+    const version = ++requestVersion.current;
+    const [bookingResult, invoiceResult] = await Promise.allSettled([
+      getBookingDetail(bookingId), getDoctorInvoice(bookingId),
+    ]);
+    if (version !== requestVersion.current) return;
+    if (bookingResult.status === "fulfilled") {
+      setBooking(bookingResult.value.data.data);
+      setErrorMsg(null);
+    }
+    else setErrorMsg(getErrorMessage(bookingResult.reason, "Không thể cập nhật trạng thái ca khám"));
+    if (invoiceResult.status === "fulfilled") {
+      setInvoice(invoiceResult.value.data.data);
+      setPaymentError(null);
+    } else if ((invoiceResult.reason as { response?: { status?: number } }).response?.status === 404) {
+      setInvoice(null);
+      setPaymentError(null);
+    } else {
+      setPaymentError(getErrorMessage(invoiceResult.reason, "Không thể cập nhật khoản thu"));
+    }
+  }, [bookingId]);
+
+  useSseStream({
+    onEvent: (event) => { if (event.type === "PAYMENT_COMPLETED" && event.bookingId === bookingId) void refreshPayment(); },
+    onFirstOpen: () => { void refreshPayment(); },
+    onReconnect: () => { void refreshPayment(); },
+  });
+
+  useEffect(() => {
+    void loadAll();
+    return () => { requestVersion.current++; fullLoadVersion.current++; };
+  }, [loadAll]);
+
+  // Làm mới dữ liệu con nhưng giữ nguyên màn hình và vị trí cuộn hiện tại.
+  const refreshContent = useCallback(async () => {
+    setRefreshingContent(true);
+    try { await loadAll(true); } finally { setRefreshingContent(false); }
+  }, [loadAll]);
 
   const handleAccept = async () => {
-    if (!bookingId) return;
+    if (!bookingId || actionLoading) return;
+    acceptKey.current ??= createIdempotencyKey();
     setActionLoading(true);
     try {
-      await acceptBooking(bookingId);
+      await acceptBooking(bookingId, acceptKey.current);
+      acceptKey.current = null;
       toast.success("Đã tiếp nhận bệnh nhân.");
-      await loadAll();
-    } catch {
-      toast.error("Tiếp nhận thất bại. Vui lòng thử lại.");
+      await loadAll(true);
+    } catch (err) {
+      toast.error(getCommandErrorMessage(err, "Tiếp nhận thất bại. Vui lòng thử lại."));
+      if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) acceptKey.current = null;
+      await loadAll(true);
     } finally {
       setActionLoading(false);
     }
   };
 
   const handleCompleteWithoutPayment = async () => {
-    if (!bookingId) return;
+    if (!bookingId || !noChargeReason || actionLoading) return;
+    if (noChargeReason === "OTHER" && !noChargeNote.trim()) {
+      toast.warning("Vui lòng nhập ghi chú cho lý do khác.");
+      return;
+    }
+    noChargeKey.current ??= createIdempotencyKey();
     setActionLoading(true);
     try {
-      await completeBooking(bookingId, false);
-      toast.success("Hoàn thành khám thành công.");
-      await loadAll();
-    } catch {
-      toast.warning("Booking chưa có phiếu khám đầy đủ hoặc có cảnh báo khác.", {
-        description: "Bạn có chắc muốn hoàn thành khám mà không tính tiền?",
-        action: {
-          label: "Vẫn hoàn thành",
-          onClick: async () => {
-            try { await completeBooking(bookingId, true); toast.success("Hoàn thành khám thành công."); await loadAll(); }
-            catch { toast.error("Hoàn thành khám thất bại. Vui lòng thử lại."); }
-          },
-        },
-      });
+      await completeWithoutCharge(
+        bookingId,
+        { reason: noChargeReason, note: noChargeNote.trim() || undefined },
+        noChargeKey.current,
+      );
+      noChargeKey.current = null;
+      setShowNoChargeModal(false);
+      toast.success("Đã hoàn tất ca không thu.");
+      await loadAll(true);
+    } catch (err) {
+      toast.error(getCommandErrorMessage(err, "Không thể hoàn tất. Vui lòng kiểm tra phần tóm tắt hồ sơ chuyên môn."));
+      if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) noChargeKey.current = null;
+      await loadAll(true);
     } finally {
       setActionLoading(false);
     }
+  };
+
+  // Hoàn thành chuyên môn qua command riêng, rồi tải lại nguồn trạng thái từ Backend.
+  const handleCompleteVisit = async () => {
+    if (!bookingId || actionLoading) return;
+    completeKey.current ??= createIdempotencyKey();
+    setActionLoading(true);
+    try {
+      await completeVisit(bookingId, completeKey.current);
+      completeKey.current = null;
+      toast.success("Đã hoàn thành chuyên môn ca khám.");
+      await loadAll(true);
+    } catch (error) {
+      toast.error(getCommandErrorMessage(error, "Chưa thể hoàn thành ca khám"));
+      if (getErrorMessage(error).includes("IDEMPOTENCY_KEY_REUSED")) completeKey.current = null;
+      await loadAll(true);
+    } finally { setActionLoading(false); }
+  };
+
+  // Invoice cũ chỉ được phân loại sau lựa chọn thủ công của bác sĩ phụ trách.
+  const handleClassifyLegacy = async () => {
+    if (!bookingId || !legacyFlow || actionLoading) return;
+    classifyKey.current ??= createIdempotencyKey();
+    setActionLoading(true);
+    try {
+      await classifyPendingInvoice(bookingId, legacyFlow, classifyKey.current);
+      classifyKey.current = null;
+      toast.success("Đã xác nhận luồng khoản thu.");
+      await loadAll(true);
+    } catch (error) {
+      toast.error(getCommandErrorMessage(error, "Không thể xác nhận luồng khoản thu"));
+      if (getErrorMessage(error).includes("IDEMPOTENCY_KEY_REUSED")) classifyKey.current = null;
+      await loadAll(true);
+    } finally { setActionLoading(false); }
   };
 
   if (loading) {
@@ -137,18 +281,37 @@ export default function BookingDetailPage() {
   }
 
   if (!booking) {
-    return <div className="p-8 text-neutral-500 text-center">Không tìm thấy lịch khám.</div>;
+    return <div className="p-8 space-y-4"><button className="btn btn-secondary" onClick={() => navigate(-1)}>← Quay lại</button><SectionLoadError message={errorMsg ?? "Không tìm thấy lịch khám."} onRetry={() => loadAll()} /></div>;
   }
 
   const isInProgress     = booking.bookingStatus === 3;
   const isWaitingPayment = booking.bookingStatus === 7;
   const isDone           = booking.bookingStatus === 4;
+  const isPrepaidWaitingProcedure = isInProgress && invoice?.collectionFlow === "PRE_PROCEDURE"
+    && invoice.status === 2 && !booking.clinicalCompletedAt;
+  const canCompleteVisit = !booking.clinicalCompletedAt && (
+    (invoice?.collectionFlow === "POST_EXAM" && invoice.status === 1
+      && (isInProgress || isWaitingPayment))
+    || (invoice?.collectionFlow === "PRE_PROCEDURE" && invoice.status === 2 && isInProgress)
+  );
   const showClinicalBlocks = isInProgress || isWaitingPayment || isDone;
+  const hasChiefComplaint = Boolean(medicalRecord?.entries.some((entry) => entry.chiefComplaint?.trim()));
+  const hasDiagnosis = Boolean(
+    medicalRecord?.initialDiagnosis?.trim()
+    || medicalRecord?.finalDiagnosis?.trim()
+    || medicalRecord?.professionalConclusion?.trim(),
+  );
+  const hasTreatmentNote = Boolean(
+    medicalRecord?.followUpNote?.trim()
+    || medicalRecord?.entries.some((entry) => entry.treatmentNote?.trim()),
+  );
 
   const isToday             = booking.scheduledDate === new Date().toLocaleDateString("sv-SE");
-  const canAccept           = (booking.bookingStatus === 1 || booking.bookingStatus === 2) && isToday;
-  const pendingAcceptWrongDay = (booking.bookingStatus === 1 || booking.bookingStatus === 2) && !isToday;
+  const canAccept           = booking.bookingStatus === 2 && isToday;
+  const pendingAcceptWrongDay = booking.bookingStatus === 2 && !isToday;
   const isBracesOrImplant   = medicalRecord && (medicalRecord.serviceType === 1 || medicalRecord.serviceType === 2);
+  const canAmendToday = isDone && booking.completedAt != null
+    && new Date(booking.completedAt).toLocaleDateString("sv-SE") === new Date().toLocaleDateString("sv-SE");
 
   const handleXRayUploaded = (img: XRayImageResponse) =>
     setNewXRayImages((prev) => [...prev, img]);
@@ -170,7 +333,7 @@ export default function BookingDetailPage() {
       </div>
 
       {errorMsg && (
-        <div className="card border border-red-200 text-red-600 text-sm">{errorMsg}</div>
+        <SectionLoadError message={errorMsg} onRetry={refreshContent} loading={refreshingContent} hasStaleData />
       )}
 
       {/* ── Patient banner ngang ───────────────────────────── */}
@@ -234,6 +397,37 @@ export default function BookingDetailPage() {
         </div>
       )}
 
+      {isPrepaidWaitingProcedure && (
+        <div className="rounded-xl border border-dental-200 bg-dental-50 px-4 py-3 font-medium text-dental-800">
+          Đã thanh toán, chờ thực hiện thủ thuật
+        </div>
+      )}
+
+      {isWaitingPayment && invoice?.collectionFlow === "PRE_PROCEDURE" && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800">
+          Bệnh nhân đang thu tiền trước thủ thuật. Ca khám sẽ trở lại sau khi quầy xác nhận.
+        </div>
+      )}
+
+      {isWaitingPayment && invoice?.status === 1 && !invoice.collectionFlow && (
+        <section className="card space-y-3">
+          <p className="font-medium">Khoản thu cũ chưa có lựa chọn luồng</p>
+          <p className="text-sm text-neutral-600">Bác sĩ phụ trách cần xác nhận trước khi quầy được thu tiền.</p>
+          <select className="input" value={legacyFlow}
+            onChange={(event) => { setLegacyFlow(event.target.value as typeof legacyFlow); classifyKey.current = null; }}>
+            <option value="">Chọn luồng</option>
+            <option value="POST_EXAM">Thu sau khám</option>
+            <option value="PRE_PROCEDURE">Thu trước thủ thuật</option>
+          </select>
+          <button type="button" className="btn btn-primary" disabled={!legacyFlow || actionLoading}
+            onClick={handleClassifyLegacy}>Xác nhận luồng</button>
+        </section>
+      )}
+
+      {((isWaitingPayment && booking.clinicalCompletedAt && invoice?.status === 1) || isDone) && (
+        <PostVisitActions bookingStatus={booking.bookingStatus} scheduledDate={booking.scheduledDate} />
+      )}
+
       {/* ── Grid 2 cột: khu vực lâm sàng (2/3) + sidebar phải (1/3) ── */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
 
@@ -250,29 +444,24 @@ export default function BookingDetailPage() {
           )}
 
           {/* Phiếu khám */}
-          {showClinicalBlocks && (
+          {showClinicalBlocks && recordError && <SectionLoadError message={recordError} onRetry={refreshContent} loading={refreshingContent} />}
+          {showClinicalBlocks && !recordError && (
             <MedicalRecordSection
               bookingId={booking.bookingId}
               medicalRecord={medicalRecord}
               isDone={isDone}
-              onChanged={loadAll}
+              readOnly={isWaitingPayment || isDone}
+              canAmend={canAmendToday}
+              onChanged={refreshContent}
               bookingServiceType={booking.serviceType}
             />
           )}
 
-          {/* Sơ đồ răng — to, chiếm hết chiều rộng */}
-          {showClinicalBlocks && medicalRecord && !isDone && (
-            <section className="card space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Sơ đồ răng</div>
-              <DentalChartEditor medicalRecordId={medicalRecord.medicalRecordId} />
-            </section>
-          )}
-
           {/* X-quang */}
-          {showClinicalBlocks && medicalRecord && (
+          {showClinicalBlocks && !recordError && medicalRecord && (
             <section className="card space-y-4">
               <div className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Phim X-quang</div>
-              {!isDone && (
+              {isInProgress && (
                 <XRayUploader
                   medicalRecordId={medicalRecord.medicalRecordId}
                   onUploaded={handleXRayUploaded}
@@ -287,7 +476,9 @@ export default function BookingDetailPage() {
           )}
 
           {/* Dịch vụ & thanh toán */}
-          {showClinicalBlocks && (
+          {showClinicalBlocks && paymentError && <SectionLoadError message={paymentError} onRetry={refreshContent} loading={refreshingContent} />}
+          {showClinicalBlocks && servicesError && <SectionLoadError message={servicesError} onRetry={refreshContent} loading={refreshingContent} />}
+          {showClinicalBlocks && !recordError && !paymentError && !servicesError && (
             <ServiceOrderSection
               bookingId={booking.bookingId}
               booking={booking}
@@ -297,7 +488,7 @@ export default function BookingDetailPage() {
               services={services}
               hasMedicalRecord={!!medicalRecord}
               isDone={isDone}
-              onChanged={loadAll}
+              onChanged={refreshContent}
             />
           )}
 
@@ -310,17 +501,29 @@ export default function BookingDetailPage() {
           )}
 
           {/* Hoàn thành không thu tiền */}
-          {isInProgress && (
+          {canCompleteVisit && !recordError && !paymentError && (
+            <section className="card space-y-2">
+              <p className="text-sm text-neutral-600">Hoàn tất hồ sơ chuyên môn trước khi kết thúc ca khám.</p>
+              <button type="button" className="btn btn-primary" disabled={actionLoading}
+                onClick={handleCompleteVisit}>Hoàn thành ca khám</button>
+            </section>
+          )}
+
+          {isInProgress && !invoice && serviceOrder?.status !== 1 && !recordError && !paymentError && (
             <section className="card space-y-2">
               <p className="text-sm text-neutral-500">
                 Dùng khi buổi khám không phát sinh dịch vụ tính phí (khám sơ bộ, hẹn tái khám...).
               </p>
               <button
+                type="button"
                 className="btn btn-secondary"
                 disabled={actionLoading}
-                onClick={handleCompleteWithoutPayment}
+                onClick={() => {
+                  noChargeKey.current = null;
+                  setShowNoChargeModal(true);
+                }}
               >
-                Hoàn thành khám (không thu tiền)
+                Hoàn tất không thu
               </button>
             </section>
           )}
@@ -367,6 +570,47 @@ export default function BookingDetailPage() {
         </div>
 
       </div>
+      {showNoChargeModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-900/50 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="no-charge-title" className="card w-full max-w-lg space-y-4 p-5">
+            <div>
+              <h2 id="no-charge-title" className="text-lg font-semibold text-neutral-900">Hoàn tất ca không thu</h2>
+              <p className="mt-1 text-sm text-neutral-500">Ca khám sẽ chuyển sang hoàn thành và không tạo hóa đơn rỗng.</p>
+            </div>
+            <div className="rounded-xl bg-neutral-50 p-3 text-sm">
+              <p className="font-medium text-neutral-700">Tóm tắt điều kiện hồ sơ</p>
+              <p className={hasChiefComplaint ? "mt-2 text-emerald-700" : "mt-2 text-red-600"}>{hasChiefComplaint ? "✓" : "✕"} Có lý do khám</p>
+              <p className={hasDiagnosis ? "mt-1 text-emerald-700" : "mt-1 text-red-600"}>{hasDiagnosis ? "✓" : "✕"} Có chẩn đoán hoặc kết luận chuyên môn</p>
+              <p className={hasTreatmentNote ? "mt-1 text-emerald-700" : "mt-1 text-red-600"}>{hasTreatmentNote ? "✓" : "✕"} Có ghi chú điều trị hoặc theo dõi</p>
+            </div>
+            <label className="block text-sm font-medium text-neutral-700">
+              Lý do <span className="text-red-500">*</span>
+              <select className="input mt-1 w-full" value={noChargeReason} onChange={(event) => setNoChargeReason(event.target.value as NoChargeReason | "")}>
+                <option value="">Chọn lý do</option>
+                <option value="CONSULTATION_ONLY">Chỉ tư vấn</option>
+                <option value="NO_TREATMENT_NEEDED">Không cần điều trị</option>
+                <option value="FOLLOW_UP_ONLY">Chỉ tái khám</option>
+                <option value="PATIENT_DECLINED">Bệnh nhân từ chối điều trị</option>
+                <option value="INCLUDED_IN_PLAN">Đã bao gồm trong kế hoạch</option>
+                <option value="OTHER">Lý do khác</option>
+              </select>
+            </label>
+            {noChargeReason === "OTHER" && (
+              <label className="block text-sm font-medium text-neutral-700">
+                Ghi chú <span className="text-red-500">*</span>
+                <textarea className="input mt-1 min-h-24 w-full" value={noChargeNote} onChange={(event) => setNoChargeNote(event.target.value)} />
+              </label>
+            )}
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => setShowNoChargeModal(false)}>Hủy</button>
+              <button type="button" className="btn btn-primary" disabled={actionLoading || !noChargeReason || !hasChiefComplaint || !hasDiagnosis || !hasTreatmentNote} onClick={handleCompleteWithoutPayment}>
+                {actionLoading ? "Đang hoàn tất..." : "Xác nhận hoàn tất"}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

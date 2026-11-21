@@ -52,9 +52,6 @@ export const createBooking = (data: CreateBookingRequest) =>
 export const adminCancelBooking = (bookingId: string, data: CancelBookingRequest) =>
   api.patch<ApiResponse<void>>(`/admin/bookings/${bookingId}/cancel`, data)
 
-export const markBookingPaid = (bookingId: string) =>
-  api.patch<ApiResponse<BookingItem>>(`/admin/bookings/${bookingId}/mark-paid`)
-
 export const patientCancelBooking = (bookingId: string, data: CancelBookingRequest) =>
   api.patch<ApiResponse<void>>(`/patient/bookings/${bookingId}/cancel`, data)
 

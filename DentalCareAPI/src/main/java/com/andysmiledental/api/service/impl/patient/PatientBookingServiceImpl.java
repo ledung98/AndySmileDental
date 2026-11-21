@@ -1,5 +1,6 @@
 package com.andysmiledental.api.service.impl.patient;
 
+import com.andysmiledental.api.constant.BookingStatus;
 import com.andysmiledental.api.dto.request.booking.CreateBookingRequest;
 import com.andysmiledental.api.dto.request.booking.RescheduleBookingRequest;
 import com.andysmiledental.api.dto.response.admin.DentalServiceResponse;
@@ -15,6 +16,9 @@ import com.andysmiledental.api.dto.request.booking.CancelBookingRequest;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.interfaces.patient.IPatientBookingService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
+import com.andysmiledental.api.sse.NotificationSsePublisher;
+import com.andysmiledental.api.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -42,6 +46,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
     private final NotificationRepository notificationRepository;
     private final AccountRepository accountRepository;
     private final INotificationService notificationService;
+    private final BookingSsePublisher bookingSsePublisher;
+    private final NotificationSsePublisher notificationSsePublisher;
 
 
     @Override
@@ -281,6 +287,13 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .read(false)
                 .build();
         notificationRepository.save(notification);
+        notificationSsePublisher.publish(account.getAccountId());
+
+        // Báo bác sĩ và các tab lịch đến khám sau commit khi Booking mới được lưu.
+        String doctorAccountId = accountRepository.findByStaff_StaffId(schedule.getDoctor().getStaffId())
+                .map(Account::getAccountId).orElse(null);
+        bookingSsePublisher.publish(SseEventType.BOOKING_CREATED, booking.getBookingId(),
+                BookingStatus.BOOKED.name(), doctorAccountId, false, false);
 
         return mapToBookingResponse(booking);
     }
@@ -396,8 +409,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking"));
 
         // Kiểm tra ownership: booking phải thuộc account đang đăng nhập
-        String ownerAccountId = booking.getPatientProfile().getAccount().getAccountId();
-        if (!ownerAccountId.equals(accountId)) {
+        Account owner = booking.getPatientProfile().getAccount();
+        if (owner == null || !accountId.equals(owner.getAccountId())) {
             throw new AccessDeniedException("Bạn không có quyền huỷ booking này");
         }
 
@@ -456,6 +469,11 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 0,  // BOOKING type
                 booking.getBookingId()
         );
+        // Chỉ lịch đã gắn slot mới có mặt trong danh sách lễ tân.
+        if (booking.getDoctorSchedule() != null) {
+            bookingSsePublisher.publishArrivalsChanged(bookingId, booking.getBookingStatus(),
+                    booking.getDoctorSchedule().getDoctor().getStaffId());
+        }
     }
 
     // Lấy slot khả dụng cho dời lịch: kiểm tra ownership, ngày phải trong khung +/- 7 ngày,
@@ -465,8 +483,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking"));
 
-        String ownerAccountId = booking.getPatientProfile().getAccount().getAccountId();
-        if (!ownerAccountId.equals(accountId)) {
+        Account owner = booking.getPatientProfile().getAccount();
+        if (owner == null || !accountId.equals(owner.getAccountId())) {
             throw new AccessDeniedException("Bạn không có quyền xem slot của booking này");
         }
         if (booking.getSuggestedDate() == null) {
@@ -509,8 +527,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking"));
 
         // Kiểm tra quyền sở hữu
-        String ownerAccountId = booking.getPatientProfile().getAccount().getAccountId();
-        if (!ownerAccountId.equals(accountId)) {
+        Account owner = booking.getPatientProfile().getAccount();
+        if (owner == null || !accountId.equals(owner.getAccountId())) {
             throw new AccessDeniedException("Bạn không có quyền dời lịch booking này");
         }
 
@@ -603,7 +621,11 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .read(false)
                 .build();
         notificationRepository.save(notification);
+        notificationSsePublisher.publish(accountId);
 
+        // Dời lịch có thể làm thay đổi kết quả của cả ngày cũ lẫn ngày mới.
+        bookingSsePublisher.publishArrivalsChanged(bookingId, booking.getBookingStatus(),
+                oldSlot.getDoctor().getStaffId(), newSlot.getDoctor().getStaffId());
         return mapToBookingResponse(booking);
     }
 

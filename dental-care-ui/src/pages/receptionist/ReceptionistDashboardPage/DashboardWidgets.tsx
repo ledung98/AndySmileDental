@@ -5,10 +5,10 @@ import { formatCurrency, formatTime } from "./dashboardUtils";
 
 export function DashboardStatCards({ queue, cashier }: { queue: ReceptionistCheckinQueue; cashier: ReceptionistCashierSummary }) {
   const cards = [
-    { label: "Đang chờ check-in", value: queue.waitingCheckIn, note: "Lịch đã xác nhận hôm nay", icon: CalendarCheck, danger: queue.waitingCheckIn > 5 },
+    { label: "Chờ xác nhận đến khám", value: queue.waitingCheckIn, note: "Lịch đã xác nhận hôm nay", icon: CalendarCheck, danger: queue.waitingCheckIn > 5 },
     { label: "Đang khám", value: queue.inProgress, note: "Bệnh nhân đang được phục vụ", icon: Stethoscope },
-    { label: "Invoice chờ thu", value: cashier.pendingInvoices, note: formatCurrency(cashier.pendingAmount), icon: CircleDollarSign },
-    { label: "Walk-in hôm nay", value: queue.walkInsToday, note: `Trung bình tuần ${queue.averageWalkInsPerDayThisWeek.toLocaleString("vi-VN")} lượt/ngày`, icon: UserRoundPlus },
+    { label: "Hóa đơn chờ thu", value: cashier.pendingInvoices, note: formatCurrency(cashier.pendingAmount), icon: CircleDollarSign },
+    { label: "Khách đến trực tiếp hôm nay", value: queue.walkInsToday, note: `Trung bình tuần ${queue.averageWalkInsPerDayThisWeek.toLocaleString("vi-VN")} lượt/ngày`, icon: UserRoundPlus },
   ];
   return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{cards.map(({ label, value, note, icon: Icon, danger }) =>
     <section key={label} className={`card min-h-36 ${danger ? "border-red-200 bg-red-50/60 dark:border-red-900/40 dark:bg-red-950/20" : ""}`}>
@@ -21,7 +21,7 @@ export function TimelineAndActions({ data }: { data: ReceptionistTodayTimeline }
   const navigate = useNavigate();
   const currentHour = new Date().getHours();
   return <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
-    <section className="card xl:col-span-8"><h2 className="mb-5 text-sm font-medium text-neutral-800 dark:text-neutral-100">Timeline lịch hẹn hôm nay</h2>
+    <section className="card xl:col-span-8"><h2 className="mb-5 text-sm font-medium text-neutral-800 dark:text-neutral-100">Lịch hẹn hôm nay theo giờ</h2>
       {data.slots.length === 0 ? <EmptyState icon="ph-calendar-blank" title="Hôm nay chưa có lịch hẹn" hint="Lịch mới sẽ tự động xuất hiện tại đây."/> : <div className="max-h-[430px] space-y-3 overflow-y-auto pr-1">{data.slots.map(slot => {
         const hour = Number(slot.startTime.slice(0, 2)); const active = hour === currentHour; const overdue = slot.bookings.some(item => item.overdue);
         return <button key={slot.startTime} onClick={() => navigate(`/receptionist/checkin?time=${formatTime(slot.startTime)}`)} className={`w-full rounded-2xl border p-4 text-left transition-colors ${overdue ? "border-red-200 bg-red-50/60 dark:border-red-900/40 dark:bg-red-950/20" : active ? "border-teal-400 bg-teal-50/60 dark:bg-teal-950/20" : "border-neutral-200 hover:border-dental-300"}`}>
@@ -31,7 +31,7 @@ export function TimelineAndActions({ data }: { data: ReceptionistTodayTimeline }
       })}</div>}
     </section>
     <section className="card xl:col-span-4"><h2 className="mb-5 text-sm font-medium text-neutral-800 dark:text-neutral-100">Cần xử lý ngay</h2>
-      {data.urgentActions.length === 0 ? <EmptyState icon="ph-check-circle" title="Không có việc khẩn" hint="Các việc quá hạn sẽ xuất hiện tại đây."/> : <div className="space-y-3">{data.urgentActions.map((item, index) => <div key={`${item.type}-${item.targetId}-${index}`} className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900/40 dark:bg-amber-950/20"><p className="text-sm text-neutral-700 dark:text-neutral-200">{item.description}</p><div className="mt-3 flex items-center justify-between"><span className="text-xs text-neutral-500">Lịch {formatTime(item.appointmentTime)}</span><button className="btn btn-sm btn-primary" onClick={() => navigate(item.type === "OVERDUE_CHECKIN" ? `/receptionist/checkin?bookingId=${item.targetId}` : "/receptionist/cashier")}>{item.type === "OVERDUE_CHECKIN" ? "Check-in" : "Thu tiền"}</button></div></div>)}</div>}
+      {data.urgentActions.length === 0 ? <EmptyState icon="ph-check-circle" title="Không có việc khẩn" hint="Các việc quá hạn sẽ xuất hiện tại đây."/> : <div className="space-y-3">{data.urgentActions.map((item, index) => <div key={`${item.type}-${item.targetId}-${index}`} className="rounded-2xl border border-amber-200 bg-amber-50/60 p-3 dark:border-amber-900/40 dark:bg-amber-950/20"><p className="text-sm text-neutral-700 dark:text-neutral-200">{item.description}</p><div className="mt-3 flex items-center justify-between"><span className="text-xs text-neutral-500">Lịch {formatTime(item.appointmentTime)}</span><button className="btn btn-sm btn-primary" onClick={() => navigate(item.type === "OVERDUE_CHECKIN" ? `/receptionist/checkin?bookingId=${item.targetId}` : "/receptionist/checkin?tab=payments")}>{item.type === "OVERDUE_CHECKIN" ? "Xác nhận đã đến" : "Thu tiền"}</button></div></div>)}</div>}
     </section>
   </div>;
 }

@@ -162,6 +162,33 @@ public class QueueCommandService {
                 });
     }
 
+    /** Tạm rời hàng đợi bác sĩ khi bệnh nhân đi thu tiền trước thủ thuật. */
+    public void pauseForPayment(Booking booking, LocalDateTime now) {
+        QueueEntry entry = queueEntryRepository
+                .findActiveByBookingIdWithLock(booking.getBookingId(), ACTIVE_STATUSES)
+                .orElseThrow(() -> new ConflictException("Không tìm thấy ca đang khám để chuyển sang quầy"));
+        if (entry.getStatus() != QueueEntryStatus.IN_PROGRESS) {
+            throw new ConflictException("Ca chưa được bác sĩ tiếp nhận");
+        }
+        entry.setStatus(QueueEntryStatus.WAITING_PAYMENT);
+        entry.setLeftAt(now);
+        entry.setUpdatedAt(now);
+        queueEntryRepository.save(entry);
+    }
+
+    /** Đưa đúng lượt cũ trở lại bác sĩ sau khi quầy xác nhận thu tiền. */
+    public void resumeAfterPayment(Booking booking, LocalDateTime now) {
+        queueEntryRepository.findFirstByBooking_BookingIdAndStatusInOrderByEnteredAtDesc(
+                        booking.getBookingId(), List.of(QueueEntryStatus.WAITING_PAYMENT,
+                                QueueEntryStatus.COMPLETED))
+                .ifPresent(entry -> {
+                    entry.setStatus(QueueEntryStatus.IN_PROGRESS);
+                    entry.setLeftAt(null);
+                    entry.setUpdatedAt(now);
+                    queueEntryRepository.save(entry);
+                });
+    }
+
     /** Đóng QueueEntry khi bệnh nhân rời phòng khám sau check-in và ghi audit điều phối. */
     public void markCancelledAfterCheckIn(Booking booking, Account actor, String reason,
                                           LocalDateTime now) {

@@ -143,7 +143,7 @@ export default function Step2SelectSlot({
                         <CalendarCheck size={18} className="text-neutral-400" />
                       </div>
                       <p className="text-sm font-medium text-neutral-600">Không có lịch trống</p>
-                      <p className="text-xs text-neutral-400 mt-1">Không có slot nào còn chỗ trong ngày này.</p>
+                      <p className="text-xs text-neutral-400 mt-1">Không có khung giờ nào còn chỗ trong ngày này.</p>
                     </div>
                   </td>
                 </tr>

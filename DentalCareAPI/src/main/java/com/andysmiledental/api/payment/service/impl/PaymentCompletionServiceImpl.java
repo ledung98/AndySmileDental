@@ -2,6 +2,7 @@ package com.andysmiledental.api.payment.service.impl;
 
 import com.andysmiledental.api.constant.PaymentMethod;
 import com.andysmiledental.api.constant.InvoiceCollectionFlow;
+import com.andysmiledental.api.constant.BookingStatus;
 import com.andysmiledental.api.entity.Account;
 import com.andysmiledental.api.entity.Booking;
 import com.andysmiledental.api.entity.BookingStatusHistory;
@@ -21,6 +22,8 @@ import com.andysmiledental.api.repository.PaymentScheduleRepository;
 import com.andysmiledental.api.repository.TreatmentPlanRepository;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.impl.shared.QueueCommandService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
+import com.andysmiledental.api.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -40,6 +43,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
     private final INotificationService notificationService;
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final QueueCommandService queueCommandService;
+    private final BookingSsePublisher bookingSsePublisher;
 
     // Hoàn tất thanh toán OFFLINE và ghi nhận tài khoản nhân viên đã thu tiền.
     @Override
@@ -97,6 +101,15 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
         updateTreatmentProgress(invoice, paidAt);
         if (invoice.getCollectionFlow() != InvoiceCollectionFlow.SCHEDULE_ONLY) {
             updateBookingAndNotify(invoice, paidAt, cashier);
+            // Invoice vừa PENDING sang PAID; bác sĩ và tab lịch đến khám nhận sau commit.
+            Booking changedBooking = invoice.getBooking();
+            String doctorStaffId = changedBooking.getDoctorSchedule().getDoctor().getStaffId();
+            String doctorAccountId = accountRepository.findByStaff_StaffId(doctorStaffId)
+                    .map(Account::getAccountId).orElse(null);
+            bookingSsePublisher.publish(SseEventType.PAYMENT_COMPLETED,
+                    changedBooking.getBookingId(),
+                    BookingStatus.values()[changedBooking.getBookingStatus()].name(),
+                    doctorAccountId, false, false);
         }
         return invoice;
     }

@@ -4,13 +4,15 @@ import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
 import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
+import com.andysmiledental.api.dto.response.invoice.InvoiceResponse;
+import com.andysmiledental.api.dto.request.invoice.ConfirmInvoiceRequest;
 import com.andysmiledental.api.dto.request.doctor.CompleteWithoutChargeRequest;
 import com.andysmiledental.api.exception.AccessDeniedException;
 import com.andysmiledental.api.security.CustomUserDetails;
 import com.andysmiledental.api.service.interfaces.doctor.IDoctorBookingService;
+import com.andysmiledental.api.service.interfaces.shared.IInvoiceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,6 +28,7 @@ import java.util.Map;
 public class DoctorBookingController {
 
     private final IDoctorBookingService doctorBookingService;
+    private final IInvoiceService invoiceService;
 
     /**
      * Lấy danh sách booking task list của bác sĩ đang đăng nhập.
@@ -74,64 +77,77 @@ public class DoctorBookingController {
     }
 
     /**
-     * Tiếp nhận bệnh nhân: chuyển booking từ CONFIRMED hoặc CHECKED_IN sang IN_PROGRESS.
+     * Tiếp nhận bệnh nhân: chỉ chuyển booking từ CHECKED_IN sang IN_PROGRESS.
      *
-     * PATCH /api/doctor/bookings/{bookingId}/accept
+     * POST /api/doctor/bookings/{bookingId}/accept
      */
-    @PatchMapping("/{bookingId}/accept")
+    @PostMapping("/{bookingId}/accept")
     @PreAuthorize("hasRole('DOCTOR')")
     public ResponseEntity<ApiResponse<BookingDetailResponse>> acceptBooking(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable String bookingId
+            @PathVariable String bookingId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey
     ) {
         String staffId = resolveStaffId(userDetails);
-        BookingDetailResponse result = doctorBookingService.acceptBooking(bookingId, staffId);
+        BookingDetailResponse result = doctorBookingService.acceptBooking(
+                bookingId, staffId, idempotencyKey);
         return ResponseEntity.ok(
                 ApiResponse.success("Tiếp nhận bệnh nhân thành công", result)
         );
     }
 
-    /**
-     * Hoàn thành khám: chuyển booking IN_PROGRESS sang DONE.
-     * Nếu chưa có MedicalRecord và force=false → trả HTTP 409 kèm requiresConfirmation=true.
-     * FE nhận 409 thì hiển thị dialog "Chưa có phiếu khám, vẫn tiếp tục?".
-     * Nếu bác sĩ xác nhận → FE gọi lại với force=true để DONE luôn.
-     * Sau khi DONE, bệnh nhân nhận notification in-app.
-     *
-     * PATCH /api/doctor/bookings/{bookingId}/complete?force=false
-     */
-    @PatchMapping("/{bookingId}/complete")
+    /** Chốt Invoice DRAFT theo lựa chọn thu trước hoặc thu sau của bác sĩ. */
+    @PostMapping("/{bookingId}/confirm-invoice")
     @PreAuthorize("hasRole('DOCTOR')")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> completeBooking(
+    public ResponseEntity<ApiResponse<InvoiceResponse>> confirmInvoice(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable String bookingId,
-            @RequestParam(defaultValue = "false") boolean force
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody ConfirmInvoiceRequest request
     ) {
         String staffId = resolveStaffId(userDetails);
-        Map<String, Object> result = doctorBookingService.completeBooking(bookingId, staffId, force);
+        InvoiceResponse result = invoiceService.confirmInvoice(
+                bookingId, staffId, request.getCollectionFlow(), idempotencyKey);
+        return ResponseEntity.ok(ApiResponse.success("Đã gửi khoản thu sang quầy", result));
+    }
 
-        // Nếu service trả về requiresConfirmation=true → trả HTTP 409 cho FE biết cần dialog
-        if (Boolean.TRUE.equals(result.get("requiresConfirmation"))) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                    .body(ApiResponse.fail("Chưa có phiếu khám. Xác nhận để tiếp tục hoàn thành?"));
-        }
+    /** Bác sĩ hoàn thành chuyên môn sau khi hồ sơ đạt điều kiện và Invoice hợp lệ. */
+    @PostMapping("/{bookingId}/complete-visit")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<BookingDetailResponse>> completeVisit(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey) {
+        BookingDetailResponse result = doctorBookingService.completeVisit(
+                bookingId, resolveStaffId(userDetails), idempotencyKey);
+        return ResponseEntity.ok(ApiResponse.success("Đã hoàn thành chuyên môn ca khám", result));
+    }
 
-        return ResponseEntity.ok(
-                ApiResponse.success("Hoàn thành khám thành công", result)
-        );
+    /** Bác sĩ xác nhận thủ công luồng cho Invoice cũ còn PENDING. */
+    @PostMapping("/{bookingId}/classify-pending-invoice")
+    @PreAuthorize("hasRole('DOCTOR')")
+    public ResponseEntity<ApiResponse<InvoiceResponse>> classifyPendingInvoice(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @Valid @RequestBody ConfirmInvoiceRequest request) {
+        InvoiceResponse result = invoiceService.classifyLegacyPendingInvoice(
+                bookingId, resolveStaffId(userDetails), request.getCollectionFlow(), idempotencyKey);
+        return ResponseEntity.ok(ApiResponse.success("Đã xác nhận luồng khoản thu cũ", result));
     }
 
     /** Hoàn tất ca không thu khi hồ sơ đã đủ dữ liệu chuyên môn tối thiểu. */
-    @PatchMapping("/{bookingId}/complete-without-charge")
+    @PostMapping("/{bookingId}/complete-without-charge")
     @PreAuthorize("hasRole('DOCTOR')")
     public ResponseEntity<ApiResponse<Map<String, Object>>> completeWithoutCharge(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable String bookingId,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @Valid @RequestBody CompleteWithoutChargeRequest request
     ) {
         String staffId = resolveStaffId(userDetails);
         Map<String, Object> result = doctorBookingService
-                .completeWithoutCharge(bookingId, staffId, request);
+                .completeWithoutCharge(bookingId, staffId, request, idempotencyKey);
         return ResponseEntity.ok(ApiResponse.success("Hoàn tất ca không thu thành công", result));
     }
 

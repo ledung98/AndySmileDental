@@ -34,13 +34,13 @@ export default function XRayUploader({ medicalRecordId, onUploaded }: Props) {
     try {
       const result = await uploadXRay(medicalRecordId, selectedFile, caption || undefined);
       onUploaded(result);
-      toast.success('Đã upload ảnh X-quang');
+      toast.success('Đã tải ảnh X-quang lên');
       setSelectedFile(null);
       setPreview(null);
       setCaption('');
       if (inputRef.current) inputRef.current.value = '';
     } catch {
-      toast.error('Upload thất bại, vui lòng thử lại');
+      toast.error('Không thể tải ảnh lên, vui lòng thử lại');
     } finally {
       setUploading(false);
     }
@@ -108,7 +108,7 @@ export default function XRayUploader({ medicalRecordId, onUploaded }: Props) {
         disabled={!selectedFile || uploading}
         className="btn-primary w-full text-sm disabled:opacity-50"
       >
-        {uploading ? 'Đang upload...' : 'Upload ảnh'}
+        {uploading ? 'Đang tải ảnh lên...' : 'Tải ảnh lên'}
       </button>
     </div>
   );

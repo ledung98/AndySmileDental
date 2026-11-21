@@ -104,7 +104,7 @@ export default function PatientManagementPage() {
   return (
     <div className="space-y-5 animate-fadeIn">
       <PageHeader
-        breadcrumb={[{ label: "Admin" }, { label: "Bệnh nhân" }]}
+        breadcrumb={[{ label: "Quản trị" }, { label: "Bệnh nhân" }]}
         title="Quản lý bệnh nhân"
         subtitle={`Tổng cộng ${totalElements} bệnh nhân`}
         action={

@@ -16,7 +16,7 @@ export default function BookingExamTimeline({ booking }: Props) {
   const steps = [
     { label: "Đặt lịch", time: booking.bookedAt },
     { label: "Xác nhận", time: null },
-    { label: "Check-in", time: booking.checkedInAt },
+    { label: "Đã đến phòng khám", time: booking.checkedInAt },
     { label: "Bắt đầu khám", time: booking.inProgressAt },
     { label: "Hoàn thành", time: booking.completedAt },
   ];
@@ -52,7 +52,7 @@ export default function BookingExamTimeline({ booking }: Props) {
           <div className="flex items-start gap-3">
             <div className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-amber-400" />
             <div className="text-sm">
-              <p className="font-medium text-amber-600">Không đến (No-show)</p>
+              <p className="font-medium text-amber-600">Không đến</p>
             </div>
           </div>
         )}

@@ -1,6 +1,6 @@
 // Hiển thị thẻ thông tin chi tiết một lịch hẹn cho bệnh nhân bao gồm trạng thái, tiến trình và các nút thao tác
 import { Calendar, Clock, User, MapPin, CalendarDays } from "lucide-react";
-import { toast } from "sonner";
+import { Link } from "react-router-dom";
 import type { BookingResult } from "../../../api/bookingPublicApi";
 import BookingStepper from "./BookingStepper";
 
@@ -19,16 +19,24 @@ const fmtDateShort = (iso: string): string => {
 const fmtTime = (t: string): string => t?.slice(0, 5) ?? "";
 
 function isPastWorkDate(workDate: string): boolean {
-  return workDate < new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return new Date(`${workDate}T00:00:00`).getTime() < today.getTime();
 }
 
 function getStatusBadge(status: number, isPast: boolean): { label: string; cls: string } {
-  if (isPast) return { label: "Trễ lịch hẹn", cls: "badge badge-danger" };
+  if (isPast && (status === 0 || status === 1)) {
+    return { label: "Trễ lịch hẹn", cls: "badge badge-danger" };
+  }
   switch (status) {
     case 0: return { label: "Chờ xác nhận",    cls: "badge badge-warning" };
     case 1: return { label: "Đã xác nhận",      cls: "badge badge-success" };
-    case 3: return { label: "Đang khám",        cls: "badge badge-info" };
+    case 2: return { label: "Đã đến phòng khám", cls: "badge badge-info" };
+    case 3: return { label: "Đang được xử lý",  cls: "badge badge-info" };
     case 7: return { label: "Chờ thanh toán",   cls: "badge badge-warning" };
+    case 4: return { label: "Hoàn thành",        cls: "badge badge-success" };
+    case 5: return { label: "Đã hủy",            cls: "badge badge-danger" };
+    case 6: return { label: "Không đến",         cls: "badge badge-danger" };
     default: return { label: "Không rõ",        cls: "badge" };
   }
 }
@@ -42,6 +50,7 @@ interface BookingCardProps {
 // Card hiển thị một lịch hẹn sắp tới: thông tin ngày giờ, badge trạng thái, stepper, nút hủy/dời
 export default function BookingCard({ booking: b, onCancel, onReschedule }: BookingCardProps) {
   const past  = isPastWorkDate(b.workDate);
+  const overdue = past && (b.bookingStatus === 0 || b.bookingStatus === 1);
   const badge = getStatusBadge(b.bookingStatus, past);
 
   const canCancel = !past && (b.bookingStatus === 0 || b.bookingStatus === 1);
@@ -59,21 +68,11 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
     return diffDays >= -7 && diffDays <= 7;
   })();
 
-  // Thêm friction trước khi hủy: dùng Sonner confirm thay vì gọi modal ngay,
-  // tránh tap nhầm trên mobile.
-  const handleCancelAttempt = () => {
-    toast("Xác nhận hủy lịch hẹn?", {
-      description: "Lịch hẹn sẽ bị hủy và không thể khôi phục. Bạn có chắc không?",
-      action:  { label: "Xác nhận hủy", onClick: () => onCancel(b) },
-      cancel:  { label: "Bỏ qua",       onClick: () => {} },
-    });
-  };
-
   return (
     <div
       className={[
         "card p-4 space-y-3 transition-all",
-        past ? "border-neutral-200 bg-neutral-50/60 opacity-80" : "",
+        overdue ? "border-neutral-200 bg-neutral-50/60 opacity-80" : "",
       ].join(" ")}
     >
       {/* Mã lịch hẹn + badge trạng thái */}
@@ -135,11 +134,11 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
       )}
 
       {/* Stepper trạng thái: chỉ hiện khi booking chưa hủy và chưa no-show */}
-      {!past && b.bookingStatus !== 5 && b.bookingStatus !== 6 && (
+      {b.bookingStatus !== 5 && b.bookingStatus !== 6 && (
         <BookingStepper status={b.bookingStatus} />
       )}
 
-      {past && (
+      {overdue && (
         <p className="text-xs text-neutral-400">
           Lịch hẹn này đã qua ngày hẹn nhưng chưa được check-in. Vui lòng liên hệ phòng khám nếu cần hỗ trợ.
         </p>
@@ -159,11 +158,18 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
           {canCancel && (
             <button
               className="btn btn-danger text-xs py-1.5 px-3"
-              onClick={handleCancelAttempt}
+              onClick={() => onCancel(b)}
             >
               Hủy lịch hẹn
             </button>
           )}
+        </div>
+      )}
+      {b.bookingStatus === 4 && (
+        <div className="flex justify-end pt-1">
+          <Link className="btn btn-secondary text-xs py-1.5 px-3" to={`/patient/medical-history/${b.bookingId}`}>
+            Xem phiếu khám
+          </Link>
         </div>
       )}
     </div>

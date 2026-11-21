@@ -9,7 +9,7 @@ const navGroups: NavGroup[] = [
     items: [
       {
         path: "/admin/dashboard",
-        label: "Dashboard",
+        label: "Tổng quan",
         icon: "ph-circles-four",
       },
     ],

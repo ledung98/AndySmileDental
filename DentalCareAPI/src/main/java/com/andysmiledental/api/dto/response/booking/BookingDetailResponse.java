@@ -29,6 +29,7 @@ public class BookingDetailResponse {
     private LocalDateTime checkedInAt;
     private LocalDateTime inProgressAt;
     private LocalDateTime completedAt;
+    private LocalDateTime clinicalCompletedAt;
     private LocalDateTime cancelledAt;
 
     // ── Lịch khám (DoctorSchedule)

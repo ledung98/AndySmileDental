@@ -596,13 +596,13 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
                                                                  @Param("endDate") LocalDate endDate);
 
     /**
-     * Đếm booking chưa kết thúc của một hồ sơ bệnh nhân.
+     * Đếm booking chưa kết thúc của bệnh nhân trên mọi hồ sơ liên kết.
      * Các trạng thái chưa kết thúc: BOOKED(1), CHECKED_IN(2), IN_PROGRESS(3), WAITING_PAYMENT(7).
      */
     @Query("SELECT COUNT(b) FROM Booking b " +
-            "WHERE b.patientProfile.patientProfileId = :profileId " +
+            "WHERE b.patientProfile.patient.patientId = :patientId " +
             "AND b.bookingStatus IN (1, 2, 3, 7)")
-    long countActiveBookingByProfileStrict(@Param("profileId") String profileId);
+    long countActiveBookingByPatientStrict(@Param("patientId") String patientId);
 
     /**
      * Tìm booking đang CONFIRMED (1) mà ngày khám đã qua — dùng cho scheduler đánh NO_SHOW.

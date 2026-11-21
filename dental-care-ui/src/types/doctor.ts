@@ -7,6 +7,7 @@ export interface BookingTaskResponse {
   bookingType: number     // 0=CONSULTATION 1=FIRST_TREATMENT 2=FOLLOW_UP
   bookedAt: string        // LocalDateTime → ISO string
   checkedInAt: string | null
+  queueNumber: number | null
 
   // Payment
   paymentStatus: number   // 0=UNPAID 1=PAID

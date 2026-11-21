@@ -93,13 +93,13 @@ export function BatchSlotModal({
                       <span className="font-medium">{weekStats.totalHours}h</span> đã đăng ký
                     </span>
                     {weekStats.approved > 0 && (
-                      <span className="text-dental-600">{weekStats.approved} slot đã duyệt</span>
+                      <span className="text-dental-600">{weekStats.approved} khung giờ đã duyệt</span>
                     )}
                     {weekStats.pending > 0 && (
-                      <span className="text-amber-600">{weekStats.pending} slot chờ duyệt</span>
+                      <span className="text-amber-600">{weekStats.pending} khung giờ chờ duyệt</span>
                     )}
                     {weekStats.rejected > 0 && (
-                      <span className="text-red-500">{weekStats.rejected} slot bị từ chối</span>
+                      <span className="text-red-500">{weekStats.rejected} khung giờ bị từ chối</span>
                     )}
                   </div>
                 </div>
@@ -220,13 +220,13 @@ export function BatchSlotModal({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-neutral-600">Phòng (tuỳ chọn)</label>
+                  <label className="text-xs font-medium text-neutral-600">Phòng khám *</label>
                   <select
                     className="form-input w-full"
                     value={roomId}
                     onChange={(e) => setRoomId(e.target.value)}
                   >
-                    <option value="">-- Không chọn phòng --</option>
+                    <option value="">-- Chọn phòng khám --</option>
                     {rooms.map((r) => (
                       <option key={r.roomId} value={r.roomId}>{r.roomName} — {r.departmentName}</option>
                     ))}
@@ -300,7 +300,7 @@ export function BatchSlotModal({
                         {/* Input so BN cho ca buoi — chi hien khi da chon it nhat 1 slot trong ca */}
                         {selectedInSession > 0 && (
                           <div className="flex items-center gap-2 pt-1 border-t border-neutral-100">
-                            <span className="text-xs text-neutral-500 shrink-0">Số BN/slot cho ca này:</span>
+                            <span className="text-xs text-neutral-500 shrink-0">Số bệnh nhân mỗi khung giờ:</span>
                             <input
                               type="number"
                               min={1}
@@ -322,7 +322,7 @@ export function BatchSlotModal({
               {selectedDates.size > 0 && selectedSlots.size > 0 && (
                 <div className="rounded-xl bg-dental-50 border border-dental-200 px-4 py-3 text-sm text-dental-700">
                   Sẽ tạo tối đa{" "}
-                  <span className="font-medium">{totalSlots} slot</span>
+                  <span className="font-medium">{totalSlots} khung giờ</span>
                   {" "}({selectedDates.size} ngày × {selectedSlots.size} khung giờ).
                   Slot trùng sẽ tự bỏ qua, lịch mới cần Admin phê duyệt.
                 </div>

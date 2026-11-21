@@ -100,7 +100,7 @@ export default function DentalServicePage() {
   return (
     <div className="space-y-5 animate-fadeIn">
       <PageHeader
-        breadcrumb={[{ label: "Admin" }, { label: "Cài đặt" }, { label: "Dịch vụ" }]}
+        breadcrumb={[{ label: "Quản trị" }, { label: "Cài đặt" }, { label: "Dịch vụ" }]}
         title="Quản lý Dịch vụ"
         subtitle="Tạo và quản lý các dịch vụ nha khoa"
         action={

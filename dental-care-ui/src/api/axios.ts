@@ -16,7 +16,8 @@ let sessionExpiredHandled = false
 let serviceUnavailableHandled = false
 
 // Interceptor response:
-// - 401/403: phiên đăng nhập hết hạn → xoá auth, redirect về /login
+// - 401: phiên đăng nhập hết hạn, xoá auth và redirect về /login
+// - 403: giữ nguyên phiên để màn hình hiện tại báo thiếu quyền và refetch dữ liệu
 // - 502/503: server không phản hồi hoặc đang bảo trì → redirect về /service-unavailable
 // - Network Error (error.response === undefined): mất kết nối hoàn toàn → redirect về /service-unavailable
 // Các lỗi còn lại (400, 404, 409, 500...) để từng trang tự xử lý bằng toast.error()
@@ -25,8 +26,8 @@ axiosInstance.interceptors.response.use(
   (error) => {
     const status = error.response?.status
 
-    // Phiên đăng nhập hết hạn hoặc không đủ quyền
-    if (status === 401 || status === 403) {
+    // Chỉ 401 mới chứng minh phiên đăng nhập không còn hợp lệ.
+    if (status === 401) {
       useAuthStore.getState().clearAuth()
       if (!sessionExpiredHandled) {
         sessionExpiredHandled = true

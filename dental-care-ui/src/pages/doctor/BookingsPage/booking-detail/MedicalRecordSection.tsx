@@ -13,17 +13,22 @@ export function MedicalRecordSection({
   bookingId,
   medicalRecord,
   isDone,
+  readOnly,
+  canAmend,
   onChanged,
   bookingServiceType,
 }: {
   bookingId: string;
   medicalRecord: MedicalRecordResponse | null;
   isDone: boolean;
+  readOnly: boolean;
+  canAmend: boolean;
   onChanged: () => Promise<void>;
   bookingServiceType?: number | null;
 }) {
-  const [creating, setCreating] = useState(false);
+  const [creating, setCreating] = useState(!readOnly);
   const [showEntryForm, setShowEntryForm] = useState(false);
+  const [showDentalChart, setShowDentalChart] = useState(false);
   const [expandedEntry, setExpandedEntry] = useState<string | null>(null);
 
   // Chỉ cho sửa/thêm trong cùng ngày tạo phiếu — qua ngày khác chỉ xem
@@ -39,17 +44,17 @@ export function MedicalRecordSection({
           <span className="text-base font-medium text-neutral-800">Phiếu khám lâm sàng</span>
         </div>
 
-        {isDone && !creating && (
+        {readOnly && !creating && (
           <p className="text-sm text-neutral-400">
             Lịch khám đã hoàn thành mà không lập phiếu khám. Bạn có thể tạo phiếu bổ sung nếu cần.
           </p>
         )}
 
-        {!creating ? (
+        {!creating && !readOnly ? (
           <button className="btn btn-secondary" onClick={() => setCreating(true)}>
-            {isDone ? "+ Tạo phiếu khám bổ sung" : "+ Mở hồ sơ khám"}
+            {isDone ? "+ Tạo phiếu khám bổ sung" : "Ghi phiếu khám"}
           </button>
-        ) : (
+        ) : creating ? (
           <MedicalRecordCreateForm
             bookingId={bookingId}
             isDone={isDone}
@@ -60,6 +65,8 @@ export function MedicalRecordSection({
             }}
             onCancel={() => setCreating(false)}
           />
+        ) : (
+          <p className="text-sm text-neutral-500">Phiếu khám đang ở chế độ chỉ đọc.</p>
         )}
       </section>
     );
@@ -75,11 +82,12 @@ export function MedicalRecordSection({
 
       <MedicalRecordInfo
         medicalRecord={medicalRecord}
-        editable={isEditableToday}
+        editable={isEditableToday && !readOnly}
+        amendable={canAmend}
         onChanged={onChanged}
       />
 
-      <div className="space-y-2 pt-1">
+      {(medicalRecord.serviceType === 1 || medicalRecord.serviceType === 2) && <div className="space-y-2 pt-1">
         <div className="flex items-center justify-between">
           <h4 className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
             Chi tiết khám ({medicalRecord.entries.length} lần)
@@ -91,7 +99,7 @@ export function MedicalRecordSection({
             key={entry.recordEntryId}
             entry={entry}
             serviceType={medicalRecord.serviceType}
-            editable={isEditableToday}
+            editable={isEditableToday && !readOnly}
             expanded={expandedEntry === entry.recordEntryId}
             onToggle={() =>
               setExpandedEntry(expandedEntry === entry.recordEntryId ? null : entry.recordEntryId)
@@ -100,9 +108,9 @@ export function MedicalRecordSection({
           />
         ))}
 
-        {!isEditableToday ? (
+        {!isEditableToday || readOnly ? (
           <p className="text-xs text-neutral-400 italic">
-            Phiếu khám được tạo ngày khác — chỉ xem, không thể thêm/sửa chi tiết.
+            Chi tiết khám đang ở chế độ chỉ đọc. Phần bổ sung sau hoàn tất phải dùng chức năng có lưu lý do phía trên.
           </p>
         ) : !showEntryForm ? (
           <button className="btn btn-secondary" onClick={() => setShowEntryForm(true)}>
@@ -119,14 +127,33 @@ export function MedicalRecordSection({
             }}
           />
         )}
-      </div>
+      </div>}
 
-      {/* Sơ đồ răng — bác sĩ ghi nhận tình trạng từng răng */}
-      <div className="space-y-2 pt-1">
-        <h4 className="text-xs font-medium text-neutral-400 uppercase tracking-wider">
-          Sơ đồ răng
-        </h4>
-        <DentalChartEditor medicalRecordId={medicalRecord.medicalRecordId} />
+      {(medicalRecord.serviceType === 0 || medicalRecord.serviceType === 3) && medicalRecord.entries.some((entry) =>
+        entry.examinationNote || entry.usedMaterials || entry.procedureCode || entry.procedureDetail || entry.reExaminationDate
+      ) && (
+        <details className="border-t border-neutral-100 pt-3 text-sm text-neutral-600">
+          <summary className="cursor-pointer">Xem chi tiết khám đã lưu trước đây</summary>
+          <div className="mt-3 space-y-2">
+            {medicalRecord.entries.map((entry) => (
+              <EntryDetailFields key={entry.recordEntryId} entry={entry} serviceType={medicalRecord.serviceType} />
+            ))}
+          </div>
+        </details>
+      )}
+
+      {/* Sơ đồ răng chỉ tải khi bác sĩ cần dùng để trang khám gọn và nhẹ hơn. */}
+      <div className="space-y-3 border-t border-neutral-100 pt-4">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h4 className="text-sm font-medium text-neutral-700">Sơ đồ răng</h4>
+            <p className="mt-0.5 text-xs text-neutral-400">Ghi nhận tình trạng theo số răng FDI khi cần.</p>
+          </div>
+          <button type="button" className="btn btn-secondary" onClick={() => setShowDentalChart((value) => !value)}>
+            {showDentalChart ? "Ẩn sơ đồ" : "Mở sơ đồ răng"}
+          </button>
+        </div>
+        {showDentalChart && <DentalChartEditor medicalRecordId={medicalRecord.medicalRecordId} />}
       </div>
     </section>
   );

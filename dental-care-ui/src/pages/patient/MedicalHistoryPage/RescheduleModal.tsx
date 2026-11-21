@@ -110,7 +110,7 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
 
         {selectedDate && (
           <div className="space-y-2">
-            <p className="text-sm font-medium text-neutral-700">Chọn slot giờ khám</p>
+            <p className="text-sm font-medium text-neutral-700">Chọn khung giờ khám</p>
             {loadingSlots && (
               <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (

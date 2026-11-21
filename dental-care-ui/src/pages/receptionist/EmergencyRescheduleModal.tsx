@@ -107,7 +107,7 @@ export default function EmergencyRescheduleModal({
 
         {/* Danh sách slot */}
         <div className="space-y-2">
-          <p className="text-xs font-medium text-neutral-600">Chọn slot mới</p>
+          <p className="text-xs font-medium text-neutral-600">Chọn khung giờ mới</p>
 
           {loadingSlots && (
             <div className="space-y-2">
@@ -166,7 +166,7 @@ export default function EmergencyRescheduleModal({
           <textarea
             className="form-input w-full resize-none"
             rows={2}
-            placeholder="Ví dụ: Bệnh nhân đến trễ, không kịp slot ban đầu..."
+            placeholder="Ví dụ: Bệnh nhân đến trễ, không kịp khung giờ ban đầu..."
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />

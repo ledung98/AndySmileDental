@@ -181,6 +181,7 @@ export function useBatchSlotForm({
 
   const handleSubmit = async () => {
     if (!serviceId) { toast.error("Vui lòng chọn dịch vụ"); return; }
+    if (!roomId) { toast.error("Vui lòng chọn phòng khám"); return; }
     if (selectedDates.size === 0) { toast.error("Vui lòng chọn ít nhất 1 ngày"); return; }
     if (selectedSlots.size === 0) { toast.error("Vui lòng chọn ít nhất 1 khung giờ"); return; }
 
@@ -206,7 +207,7 @@ export function useBatchSlotForm({
     try {
       const result = await createBatchSchedule({
         serviceId: serviceId as number,
-        roomId: roomId ? Number(roomId) : null,
+        roomId: Number(roomId),
         workDates: [...selectedDates].sort(),
         slots,
       });

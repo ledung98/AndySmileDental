@@ -33,8 +33,8 @@ public class PatientMedicalRecordServiceImpl implements IPatientMedicalRecordSer
 
         // Kiểm tra booking thuộc về account đang đăng nhập
         // Trả NotFoundException thay vì AccessDeniedException để tránh lộ thông tin tồn tại của record
-        String ownerAccountId = booking.getPatientProfile().getAccount().getAccountId();
-        if (!ownerAccountId.equals(accountId)) {
+        Account owner = booking.getPatientProfile().getAccount();
+        if (owner == null || !accountId.equals(owner.getAccountId())) {
             throw new NotFoundException("Không tìm thấy booking");
         }
 
@@ -76,6 +76,23 @@ public class PatientMedicalRecordServiceImpl implements IPatientMedicalRecordSer
                 .createdAt(record.getCreatedAt())
                 .updatedAt(record.getUpdatedAt())
                 .build();
+    }
+
+    // Kiểm tra ownership trước khi trả dữ liệu phụ của phiếu khám cho bệnh nhân.
+    @Override
+    public void validateMedicalRecordAccess(String medicalRecordId, String accountId) {
+        MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám"));
+        Booking booking = record.getBooking();
+        String ownerAccountId = booking.getPatientProfile().getAccount() != null
+                ? booking.getPatientProfile().getAccount().getAccountId()
+                : null;
+        if (!accountId.equals(ownerAccountId)) {
+            throw new NotFoundException("Không tìm thấy phiếu khám");
+        }
+        if (booking.getBookingStatus() != 4) {
+            throw new BadRequestException("Phiếu khám chỉ khả dụng sau khi hoàn thành khám");
+        }
     }
 
     // Map RecordEntry sang RecordEntryResponse, load bảng con theo serviceType

@@ -3,6 +3,7 @@ package com.andysmiledental.api.service.interfaces.shared;
 import com.andysmiledental.api.dto.request.doctor.AddServiceOrderItemRequest;
 import com.andysmiledental.api.dto.request.doctor.CreateServiceOrderRequest;
 import com.andysmiledental.api.dto.response.doctor.ServiceOrderResponse;
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
@@ -20,7 +21,8 @@ public interface IServiceOrderService {
 
     // Bác sĩ gửi phiếu chỉ định sang quầy: DRAFT → SENT
     // Booking_status KHÔNG đổi, vẫn giữ IN_PROGRESS — thu ngân mới là người đổi
-    ServiceOrderResponse sendToCounter(String serviceOrderId, String doctorStaffId);
+    ServiceOrderResponse sendToCounter(String serviceOrderId, String doctorStaffId,
+                                       InvoiceCollectionFlow collectionFlow);
 
     // Bác sĩ hủy phiếu chỉ định (DRAFT → CANCELLED hoặc SENT → CANCELLED nếu thu ngân chưa tạo Invoice)
     ServiceOrderResponse cancelOrder(String serviceOrderId, String doctorStaffId);

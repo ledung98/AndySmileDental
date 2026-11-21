@@ -103,7 +103,7 @@ export default function ScheduleApprovalTable({
               <th>Ngày</th>
               <th>Giờ</th>
               <th className="hidden sm:table-cell">Dịch vụ</th>
-              <th className="text-center">Slot</th>
+              <th className="text-center">Chỗ khám</th>
               <th>Hành động</th>
             </tr>
           </thead>
@@ -119,9 +119,7 @@ export default function ScheduleApprovalTable({
               return (
                 <tr
                   key={s.doctorScheduleId}
-                  className={`transition-opacity duration-200 ${
-                    loading ? "opacity-40" : "opacity-100"
-                  } hover:bg-neutral-50 ${isChecked ? "bg-dental-50/30" : ""}`}
+                  className={`transition-colors duration-150 hover:bg-surface-subtle ${isChecked ? "bg-dental-50/30" : ""}`}
                 >
                   <td>
                     <input

@@ -37,7 +37,7 @@ export interface ReceptionistWeeklyTrendDay { date: string; done: number; noShow
 export interface ReceptionistWeeklyTrend { data: ReceptionistWeeklyTrendDay[] }
 export interface ReceptionistPeakHoursDay { date: string; morning: number; afternoon: number; evening: number }
 export interface ReceptionistPeakHours { data: ReceptionistPeakHoursDay[] }
-export interface ReceptionistPendingInvoice { invoiceId: string; bookingId: string; bookingCode: string; patientName: string; doctorName: string; serviceSummary: string; finalAmount: number; pendingSince: string }
+export interface ReceptionistPendingInvoice { invoiceId: string; bookingId: string; bookingCode: string; patientName: string; doctorName: string; serviceSummary: string; finalAmount: number; pendingSince: string; collectionFlow: "POST_EXAM" | "PRE_PROCEDURE" | "SCHEDULE_ONLY" | null; bookingStatus: number; clinicalCompletedAt: string | null }
 export interface ReceptionistPendingInvoices { invoices: ReceptionistPendingInvoice[] }
 
 export interface PatientNextBooking {

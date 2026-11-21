@@ -170,7 +170,7 @@ export default function SchedulePage() {
 
       {rejectedCount > 0 && (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:border-red-900 dark:text-red-400">
-          Tháng này có <span className="font-medium">{rejectedCount} slot bị từ chối</span> bởi Admin. Mở từng ngày có dấu đỏ để xem lý do và đăng ký lại nếu cần.
+          Tháng này có <span className="font-medium">{rejectedCount} khung giờ bị từ chối</span> bởi người quản trị. Mở từng ngày có dấu đỏ để xem lý do và đăng ký lại nếu cần.
         </div>
       )}
 

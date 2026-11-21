@@ -256,9 +256,9 @@ function ToothAnatomySVG({ condition, jaw, fdi, uid }: ToothSvgProps) {
   const pathData = t ? TOOTH_PATHS[t.template] : null;
   if (!t || !pathData) return null;
 
-  // Template gốc có chân răng hướng xuống. Hàm trên xoay 180 độ để chân hướng lên, hàm dưới giữ nguyên; răng bên trái mirror ngang.
+  // Dùng đúng mapping FDI: hàm trên giữ hướng gốc, hàm dưới xoay 180 độ; răng bên trái mirror ngang.
   const transforms: string[] = [];
-  if (jaw === 'upper') transforms.push('rotate(180deg)');
+  if (t.rotate === 180) transforms.push('rotate(180deg)');
   if (t.mirrorY) transforms.push('scaleX(-1)');
   const cssTransform = transforms.join(' ') || undefined;
   const svgStyle = { display: 'block', transformOrigin: 'center', transform: cssTransform } as const;

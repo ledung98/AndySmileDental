@@ -136,7 +136,7 @@ export function StaffManagementBase({ initialTab }: { initialTab: ActiveTab }) {
       {/* Header */}
       <PageHeader
         breadcrumb={[
-          { label: "Admin" },
+          { label: "Quản trị" },
           { label: isDoctor ? "Bác sĩ" : "Nhân viên" },
         ]}
         title={isDoctor ? "Quản lý Bác sĩ" : "Quản lý Nhân viên"}

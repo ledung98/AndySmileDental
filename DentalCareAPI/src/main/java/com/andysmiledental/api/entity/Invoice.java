@@ -1,5 +1,6 @@
 package com.andysmiledental.api.entity;
 
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import jakarta.persistence.*;
 import lombok.*;
 import java.math.BigDecimal;
@@ -42,6 +43,11 @@ public class Invoice {
     // 0=DRAFT 1=PENDING 2=PAID 3=CANCELLED
     @Column(name = "status", nullable = false)
     private int status;
+
+    // Luồng do bác sĩ chọn; SCHEDULE_ONLY dành cho kỳ thu độc lập tại quầy.
+    @Enumerated(EnumType.ORDINAL)
+    @Column(name = "collection_flow", columnDefinition = "SMALLINT")
+    private InvoiceCollectionFlow collectionFlow;
 
     // 0=OFFLINE 1=VNPAY — chỉ được set khi Thu ngân xác nhận thu tiền, không liên quan lúc đặt lịch
     @Column(name = "payment_method")

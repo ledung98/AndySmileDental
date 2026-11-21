@@ -39,10 +39,24 @@ public class AdminScheduleServiceImpl implements IAdminScheduleService {
     // Lấy danh sách lịch bác sĩ đang chờ duyệt, hỗ trợ filter tuỳ chọn theo ngày, khoa, và cờ quá hạn (expiredOnly).
     // Mặc định (expiredOnly=false) chỉ hiện lịch còn hạn (work_date >= hôm nay), tránh duyệt nhầm lịch đã qua ngày.
     @Override
+    @Transactional(readOnly = true)
     public Page<DoctorScheduleResponse> getPendingSchedules(LocalDate workDate, Integer departmentId, boolean expiredOnly, Pageable pageable) {
-        return doctorScheduleRepository
-                .findPendingWithFilter(PENDING_CONFIRM, workDate, departmentId, LocalDate.now(), expiredOnly, pageable)
-                .map(this::toResponse);
+        LocalDate today = LocalDate.now();
+        Page<DoctorSchedule> schedules;
+        if (workDate != null && departmentId != null) {
+            schedules = doctorScheduleRepository.findPendingByDateDepartmentAndExpiry(
+                    PENDING_CONFIRM, workDate, departmentId, today, expiredOnly, pageable);
+        } else if (workDate != null) {
+            schedules = doctorScheduleRepository.findPendingByDateAndExpiry(
+                    PENDING_CONFIRM, workDate, today, expiredOnly, pageable);
+        } else if (departmentId != null) {
+            schedules = doctorScheduleRepository.findPendingByDepartmentAndExpiry(
+                    PENDING_CONFIRM, departmentId, today, expiredOnly, pageable);
+        } else {
+            schedules = doctorScheduleRepository.findPendingByExpiry(
+                    PENDING_CONFIRM, today, expiredOnly, pageable);
+        }
+        return schedules.map(this::toResponse);
     }
 
     // Duyệt lịch: kiểm tra trạng thái hiện tại phải là PENDING_CONFIRM và ngày làm việc chưa qua, rồi chuyển sang CONFIRMED.

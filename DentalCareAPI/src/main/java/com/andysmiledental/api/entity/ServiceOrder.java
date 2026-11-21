@@ -1,5 +1,6 @@
 package com.andysmiledental.api.entity;
 
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDateTime;
@@ -30,6 +31,11 @@ public class ServiceOrder {
     // 0=DRAFT, 1=SENT (đã gửi sang quầy), 2=COMPLETED (đã có Invoice), 3=CANCELLED
     @Column(name = "status", nullable = false)
     private int status;
+
+    // Bác sĩ chọn luồng trước khi gửi phiếu cho thu ngân lập Invoice.
+    @Enumerated(EnumType.ORDINAL)
+    @Column(name = "collection_flow", columnDefinition = "SMALLINT")
+    private InvoiceCollectionFlow collectionFlow;
 
     // Ghi chú thêm của bác sĩ gửi kèm phiếu cho thu ngân
     @Column(name = "note", columnDefinition = "TEXT")

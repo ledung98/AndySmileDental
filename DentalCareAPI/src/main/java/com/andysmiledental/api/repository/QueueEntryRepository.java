@@ -34,6 +34,11 @@ public interface QueueEntryRepository extends JpaRepository<QueueEntry, String> 
             @Param("statuses") List<QueueEntryStatus> statuses
     );
 
+    /** Khóa lượt ở quầy hoặc lượt cũ của Booking để đưa ca trả trước về bác sĩ. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<QueueEntry> findFirstByBooking_BookingIdAndStatusInOrderByEnteredAtDesc(
+            String bookingId, List<QueueEntryStatus> statuses);
+
     /** Lấy QueueEntry đang chờ của một bác sĩ trong ngày để Service tính thứ tự phục vụ. */
     @Query("""
             SELECT qe FROM QueueEntry qe

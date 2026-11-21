@@ -110,7 +110,7 @@ export default function DepartmentPage() {
   return (
     <div className="space-y-5 animate-fadeIn">
       <PageHeader
-        breadcrumb={[{ label: "Admin" }, { label: "Cài đặt" }, { label: "Khoa" }]}
+        breadcrumb={[{ label: "Quản trị" }, { label: "Cài đặt" }, { label: "Khoa" }]}
         title="Quản lý Khoa"
         subtitle="Tạo, chỉnh sửa và quản lý các khoa trong phòng khám"
         action={

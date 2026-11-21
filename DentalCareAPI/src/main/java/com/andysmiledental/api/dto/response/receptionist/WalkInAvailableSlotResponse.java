@@ -23,6 +23,7 @@ public class WalkInAvailableSlotResponse {
     private String departmentName;
     private LocalDate workDate;
     private LocalTime startTime;
+    private LocalTime endTime;
     private Integer remainingSlots;
     private String roomName;
     private String serviceName;

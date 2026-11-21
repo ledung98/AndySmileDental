@@ -1,5 +1,6 @@
 package com.andysmiledental.api.dto.response.invoice;
 
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,6 +20,9 @@ public class InvoiceResponse {
     private boolean deposit;
     // 0=DRAFT 1=PENDING 2=PAID 3=CANCELLED
     private int status;
+    private InvoiceCollectionFlow collectionFlow;
+    private Integer bookingStatus;
+    private LocalDateTime clinicalCompletedAt;
     // 0=OFFLINE 1=VNPAY
     private Integer paymentMethod;
     private BigDecimal totalAmount;

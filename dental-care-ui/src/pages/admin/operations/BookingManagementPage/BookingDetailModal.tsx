@@ -1,4 +1,5 @@
-// Modal xem chi tiết một booking, cho phép đánh dấu thanh toán hoặc mở modal huỷ
+// Modal xem chi tiết booking và điều hướng nghiệp vụ thu tiền qua trang Thu ngân.
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import type { BookingItem } from "../../../../types/booking";
 import StatusBadge from "../../../../components/ui/StatusBadge";
@@ -13,31 +14,27 @@ import {
 
 interface BookingDetailModalProps {
   booking: BookingItem;
-  markingPaid: boolean;
   onClose: () => void;
-  onMarkPaid: (bookingId: string) => void;
   onOpenCancel: (booking: BookingItem) => void;
 }
 
 export default function BookingDetailModal({
   booking,
-  markingPaid,
   onClose,
-  onMarkPaid,
   onOpenCancel,
 }: BookingDetailModalProps) {
   const navigate = useNavigate();
 
   const timestamps = [
     { label: "Đặt lịch lúc", value: booking.bookedAt },
-    { label: "Check-in lúc", value: booking.checkedInAt },
+    { label: "Xác nhận đến lúc", value: booking.checkedInAt },
     { label: "Bắt đầu khám lúc", value: booking.inProgressAt },
     { label: "Hoàn thành lúc", value: booking.completedAt },
     { label: "Huỷ lúc", value: booking.cancelledAt },
   ].filter((t) => t.value);
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-neutral-900/40 p-4 backdrop-blur-sm">
       <div className="card p-0 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <div>
@@ -59,14 +56,14 @@ export default function BookingDetailModal({
         <div className="p-5 space-y-5">
           <div className="flex flex-wrap gap-2">
             <StatusBadge
-              label={booking.bookingStatusLabel}
+              label={booking.bookingStatusLabel || "—"}
               variant={getStatusVariant(booking.bookingStatus)}
             />
             <StatusBadge
-              label={booking.paymentStatusLabel}
+              label={booking.paymentStatusLabel || "—"}
               variant={getPaymentVariant(booking.paymentStatus)}
             />
-            <StatusBadge label={booking.bookingTypeLabel} variant="neutral" />
+            <StatusBadge label={booking.bookingTypeLabel || "—"} variant="neutral" />
           </div>
 
           <section>
@@ -86,7 +83,7 @@ export default function BookingDetailModal({
               <div>
                 <span className="text-neutral-500">Họ tên</span>
                 <p className="font-medium text-neutral-800 mt-0.5">
-                  {booking.patientName}
+                  {booking.patientName || "—"}
                 </p>
               </div>
               <div>
@@ -171,13 +168,15 @@ export default function BookingDetailModal({
         </div>
 
         <div className="flex justify-end gap-2 p-5 border-t border-neutral-200">
-          {booking.paymentStatus === 0 && booking.bookingStatus === 4 && (
+          {booking.paymentStatus === 0 && booking.bookingStatus === 7 && (
             <button
-              onClick={() => onMarkPaid(booking.bookingId)}
-              disabled={markingPaid}
-              className="btn btn-primary btn-sm disabled:opacity-60"
+              onClick={() => {
+                onClose();
+                navigate("/admin/cashier");
+              }}
+              className="btn btn-primary btn-sm"
             >
-              {markingPaid ? "Đang xử lý…" : "Đánh dấu đã thanh toán"}
+              Mở quầy thu ngân
             </button>
           )}
           {canCancel(booking.bookingStatus) && (
@@ -193,6 +192,7 @@ export default function BookingDetailModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

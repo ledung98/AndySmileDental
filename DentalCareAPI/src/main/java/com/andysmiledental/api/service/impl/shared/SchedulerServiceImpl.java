@@ -8,6 +8,7 @@ import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.MedicalRecordRepository;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.interfaces.shared.ISchedulerService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,7 @@ public class SchedulerServiceImpl implements ISchedulerService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final PaymentScheduleRepository paymentScheduleRepository;
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
+    private final BookingSsePublisher bookingSsePublisher;
 
 
     // Job nhắc lịch hẹn: lấy tất cả booking CONFIRMED ngày mai, gửi notification cho từng bệnh nhân
@@ -170,6 +172,12 @@ public class SchedulerServiceImpl implements ISchedulerService {
                         .note("Scheduler ghi nhận bệnh nhân không đến khám")
                         .build();
                 bookingStatusHistoryRepository.save(history);
+                // Job chỉ báo sau commit khi booking đã chuyển sang NO_SHOW.
+                if (lockedBooking.getDoctorSchedule() != null) {
+                    bookingSsePublisher.publishArrivalsChanged(
+                            lockedBooking.getBookingId(), lockedBooking.getBookingStatus(),
+                            lockedBooking.getDoctorSchedule().getDoctor().getStaffId());
+                }
 
                 // Bệnh nhân walk-in không có account — bỏ qua việc tăng counter
                 Account account = lockedBooking.getPatientProfile().getAccount();

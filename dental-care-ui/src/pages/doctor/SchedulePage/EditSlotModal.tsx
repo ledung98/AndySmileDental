@@ -60,6 +60,7 @@ export function EditSlotModal({
 
   const handleSubmit = async () => {
     if (!serviceId) { toast.error("Vui lòng chọn dịch vụ"); return; }
+    if (!roomId) { toast.error("Vui lòng chọn phòng khám"); return; }
     if (!startTime || !endTime) { toast.error("Vui lòng nhập giờ"); return; }
     if (maxSlots < 1) {
       setMaxSlotsError("Số bệnh nhân tối thiểu là 1");
@@ -74,7 +75,7 @@ export function EditSlotModal({
     try {
       const payload: UpdateDoctorScheduleRequest = {
         serviceId: serviceId as number,
-        roomId: roomId ? Number(roomId) : null,
+        roomId: Number(roomId),
         startTime,
         endTime,
         maxSlots,
@@ -94,7 +95,7 @@ export function EditSlotModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <div className="card w-full max-w-lg mx-4 p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-medium text-neutral-800">Sửa slot lịch</h2>
+          <h2 className="text-base font-medium text-neutral-800">Sửa khung giờ làm việc</h2>
           <button
             onClick={onClose}
             className="text-neutral-400 hover:text-neutral-600 text-xl leading-none"
@@ -163,13 +164,13 @@ export function EditSlotModal({
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-neutral-600">Phòng (tuỳ chọn)</label>
+            <label className="text-sm text-neutral-600">Phòng khám *</label>
             <select
               className="form-input"
               value={roomId}
               onChange={(e) => setRoomId(e.target.value)}
             >
-              <option value="">-- Không chọn phòng --</option>
+              <option value="">-- Chọn phòng khám --</option>
               {rooms.map((r) => (
                 <option key={r.roomId} value={r.roomId}>
                   Phòng {r.roomName} — {r.departmentName}

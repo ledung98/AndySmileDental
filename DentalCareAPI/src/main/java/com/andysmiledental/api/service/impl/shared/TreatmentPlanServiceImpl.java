@@ -15,6 +15,8 @@ import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.constant.BookingType;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.shared.ITreatmentPlanService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
+import com.andysmiledental.api.sse.NotificationSsePublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -44,6 +46,8 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
     private final PatientProfileRepository patientProfileRepository;
     private final PatientBookingPreferenceRepository patientBookingPreferenceRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
+    private final BookingSsePublisher bookingSsePublisher;
+    private final NotificationSsePublisher notificationSsePublisher;
 
     // Tạo kế hoạch điều trị mới: kiểm tra điều kiện booking + MedicalRecord,
     // BRACES thì auto generate PaymentSchedule, IMPLANT thì tạo plan rỗng chờ thêm session
@@ -263,12 +267,7 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
         }
         treatmentSessionRepository.save(session);
 
-        // Nếu session chuyển DONE(1): tính lại amount_paid = tổng fee các session DONE
-        if (request.getStatus() == 1) {
-            BigDecimal totalPaid = treatmentSessionRepository.sumDoneSessionFeeByPlanId(planId);
-            plan.setAmountPaid(totalPaid);
-            treatmentPlanRepository.save(plan);
-        }
+        // Trạng thái buổi điều trị chỉ phản ánh chuyên môn; tiền đã thu lấy từ Invoice PAID.
 
         return buildSessionResponse(session);
     }
@@ -304,6 +303,7 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
                     .read(false)
                     .build();
             notificationRepository.save(notification);
+            notificationSsePublisher.publish(profile.getAccount().getAccountId());
         }
 
         List<TreatmentSession> sessions = treatmentSessionRepository
@@ -467,6 +467,7 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
                         .read(false)
                         .build();
                 notificationRepository.save(notif);
+                notificationSsePublisher.publish(patientProfile.getAccount().getAccountId());
             }
             return pending;
         }
@@ -493,6 +494,9 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
         }
         doctorScheduleRepository.save(targetSlot);
 
+        // Chỉ booking tái khám đã gắn slot mới xuất hiện trong danh sách lịch đến khám.
+        bookingSsePublisher.publishArrivalsChanged(reBooking.getBookingId(), reBooking.getBookingStatus(),
+                targetSlot.getDoctor().getStaffId());
         return reBooking;
     }
 
@@ -571,6 +575,7 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
                     .read(false)
                     .build();
             notificationRepository.save(notif);
+            notificationSsePublisher.publish(profile.getAccount().getAccountId());
         }
 
         return followUp.getBookingId();

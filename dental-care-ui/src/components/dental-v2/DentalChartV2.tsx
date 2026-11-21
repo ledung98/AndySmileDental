@@ -17,23 +17,24 @@ import { TOOTH_PATHS, TOOTH_TRANSFORM } from '../../data/toothPaths';
 /* ------------------------------------------------------------------ *
  * Hằng số hình học của cung hàm
  * ------------------------------------------------------------------ */
-const VB_W = 900;
-const VB_H = 360;
+const VB_W = 1020;
+const VB_H = 460;
 
-const ARCH_CX = 450;      // tâm cung theo trục X
-const ARCH_RX = 340;      // bán trục ngang của cung
-const ARCH_RY = 70;       // bán trục dọc của cung
+const ARCH_CX = 510;      // tâm cung theo trục X
+const ARCH_RX = 410;      // bán trục ngang của cung
+const ARCH_RY = 64;       // bán trục dọc của cung
 const THETA_MAX = 1.30;   // góc cực đại của cung (rad)
 
-const Y_UPPER = 96;       // đường nướu hàm trên tại tâm cung
-const Y_LOWER = 302;      // đường nướu hàm dưới tại tâm cung
+const Y_UPPER = 112;      // đường nướu hàm trên tại tâm cung
+const Y_LOWER = 348;      // đường nướu hàm dưới tại tâm cung
+const ARCH_MID_Y = (Y_UPPER + Y_LOWER) / 2;
 
 /**
  * Hệ số phóng răng: chọn để TỔNG bề rộng mào (sau phóng) khớp chiều dài cung,
  * nhờ vậy 16 răng kín khít trên cung mà không chồng lấn.
  *   tổng bề rộng template = 423.4 → ×1.58 = 669 ≈ chiều dài cung
  */
-const TOOTH_SCALE = 1.58;
+const TOOTH_SCALE = 1.28;
 
 /**
  * Template răng vẽ theo trục Y xuống (extract từ React-Advanced-Odontogram):
@@ -72,19 +73,11 @@ const LOWER_ROW = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 3
 const CONDITION_META: Record<ToothCondition, { label: string; color: string; icon: string }> = {
   NORMAL:  { label: 'Bình thường', color: '#10B981', icon: '✓' },
   CARIES:  { label: 'Sâu răng',    color: '#EF4444', icon: '!' },
-  FILLED:  { label: 'Đã tram', color: '#34D399', icon: '◆' },
+  FILLED:  { label: 'Đã trám', color: '#34D399', icon: '◆' },
   CROWN:   { label: 'Bọc sứ',      color: '#F59E0B', icon: '★' },
   IMPLANT: { label: 'Implant',     color: '#3B82F6', icon: '⚙' },
   MISSING: { label: 'Mất răng',    color: '#94A3B8', icon: '✕' },
 };
-
-const ANATOMY_LAYERS = [
-  { label: 'Men răng (Enamel)', color: '#FFFDF7', detail: 'Mô cứng nhất cơ thể, không tái tạo được' },
-  { label: 'Ngà răng (Dentin)', color: '#F0DFBE', detail: 'Mô nền, có ống ngà chứa tủy răng' },
-  { label: 'Tủy răng (Pulp)', color: '#EF4444', detail: 'Mạch máu và thần kinh chi phối' },
-  { label: 'Lợi (Gingiva)', color: '#F472B6', detail: 'Mô mềm bảo vệ cổ và cổ chân răng' },
-  { label: 'Xương ổ răng (Alveolar)', color: '#FCEFCB', detail: 'Xương hàm neo giữ chân răng' },
-];
 
 /* ------------------------------------------------------------------ *
  * Hình học cung
@@ -300,7 +293,7 @@ function ArchTooth({
 
   const m = slot.mirror ? -1 : 1;
   const neckCx = NECK_CX[t.template] ?? 19.8;
-  const clipId = `${uid}-k${slot.fdi}`;
+  const crownClipId = `${uid}-crown-${slot.fdi}`;
   const isImplant = condition === 'IMPLANT';
   const isCrown = condition === 'CROWN';
 
@@ -325,31 +318,45 @@ function ArchTooth({
       data-slot-x={slot.x.toFixed(1)}
       data-slot-y={slot.y.toFixed(1)}
       onClick={(e) => { e.stopPropagation(); onClick(); }}
-      style={{ cursor: 'pointer' }}
-      role="img"
+      style={{ cursor: 'pointer', outline: 'none' }}
+      role="button"
+      tabIndex={0}
       aria-label={`Răng ${slot.fdi}, ${CONDITION_META[condition].label}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      }}
     >
-      <clipPath id={clipId}>
-        {/* chỉ giữ phần mào răng (local y > cổ) — chân răng bị nướu che khuất */}
-        <rect x="-8" y={NECK_Y - 2} width="70" height="48" />
+      <clipPath id={crownClipId}>
+        <rect x="-8" y={NECK_Y - 1} width="70" height="48" />
       </clipPath>
 
-      {active && (
-        <rect x="-8" y={NECK_Y - 2} width="70" height="48" rx="6" fill="#22D3EE" opacity="0.18" />
-      )}
-
-      {condition === 'MISSING' ? (
-        <g clipPath={`url(#${clipId})`}>
-          <path d={pathData.base} fill="#E2E8F0" fillOpacity="0.25"
-            stroke="#CBD5E1" strokeWidth="0.7" strokeOpacity="0.7" strokeDasharray="2.5 2" />
-        </g>
-      ) : isImplant ? (
-        <g clipPath={`url(#${clipId})`}>
-          <path d={pathData.implant.connector} fill={`url(#${uid}-collar)`} stroke="#475569" strokeWidth="0.3" />
-          <path d={pathData.base} fill={`url(#${uid}-enamel)`} stroke="#94A3B8" strokeWidth="0.5" strokeLinejoin="round" />
+      {active && (isImplant ? (
+        <g fill="none" stroke="#0891B2" strokeWidth="2.2" vectorEffect="non-scaling-stroke">
+          <path d={pathData.implant.base} />
+          <path d={pathData.implant.connector} />
+          <path d={pathData.base} clipPath={`url(#${crownClipId})`} strokeLinejoin="round" />
         </g>
       ) : (
-        <g clipPath={`url(#${clipId})`} filter={`url(#${uid}-toothshadow)`}>
+        <path d={pathData.base} fill="none" stroke="#0891B2" strokeWidth="2.2"
+          strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      ))}
+
+      {condition === 'MISSING' ? (
+        <path d={pathData.base} fill="#E2E8F0" fillOpacity="0.2"
+          stroke="#94A3B8" strokeWidth="0.7" strokeOpacity="0.8" strokeDasharray="2.5 2" />
+      ) : isImplant ? (
+        <g>
+          <path d={pathData.implant.base} fill={`url(#${uid}-collar)`} stroke="#475569" strokeWidth="0.35" />
+          <path d={pathData.implant.connector} fill={`url(#${uid}-collar)`} stroke="#475569" strokeWidth="0.3" />
+          {/* Implant thay hoàn toàn chân tự nhiên, chỉ giữ phần mão phía ngoài lợi. */}
+          <path d={pathData.base} clipPath={`url(#${crownClipId})`}
+            fill={`url(#${uid}-enamel)`} stroke="#94A3B8" strokeWidth="0.5" strokeLinejoin="round" />
+        </g>
+      ) : (
+        <g filter={`url(#${uid}-toothshadow)`}>
           <path d={pathData.base} fill={`url(#${uid}-enamel)`}
             stroke="#D6C09A" strokeWidth="0.45" strokeOpacity="0.85" strokeLinejoin="round" />
           {isCrown && (
@@ -374,73 +381,92 @@ function ArchTooth({
           <ellipse cx="14.5" cy="50" rx="2.2" ry="7.5" fill={`url(#${uid}-gloss)`} transform="rotate(-5 14.5 50)" opacity="0.8" />
         </g>
       )}
+
+      {/* Vùng bấm bám đúng hình đang hiển thị, implant không giữ hit area của chân tự nhiên. */}
+      {isImplant ? (
+        <g fill="transparent" stroke="transparent" strokeWidth="1" pointerEvents="all">
+          <path d={pathData.implant.base} />
+          <path d={pathData.implant.connector} />
+          <path d={pathData.base} clipPath={`url(#${crownClipId})`} />
+        </g>
+      ) : (
+        <path d={pathData.base} fill="transparent" stroke="transparent" strokeWidth="1" pointerEvents="all" />
+      )}
     </g>
   );
 }
 
 /* ------------------------------------------------------------------ *
- * Panel giải phẫu mặt cắt (bên cạnh, không phải modal)
+ * Panel thông tin lâm sàng, không mô phỏng giải phẫu khi chưa có asset chính xác
  * ------------------------------------------------------------------ */
-function AnatomyPanel({ fdi, condition }: { fdi: number; condition: ToothCondition }) {
+function ToothInfoPanel({
+  fdi,
+  condition,
+  notes,
+}: {
+  fdi: number | null;
+  condition: ToothCondition;
+  notes?: string | null;
+}) {
+  if (fdi === null) {
+    return (
+      <aside className="flex min-h-80 w-full shrink-0 items-center justify-center rounded-2xl border border-neutral-200 bg-surface-raised p-6 lg:w-72">
+        <div className="max-w-52 text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-neutral-200 bg-surface-subtle text-xl text-neutral-500">
+            32
+          </div>
+          <p className="text-sm font-semibold text-neutral-700">Chưa chọn răng</p>
+          <p className="mt-1 text-xs leading-5 text-neutral-500">
+            Chọn một răng trên sơ đồ để xem tình trạng và thông tin chi tiết.
+          </p>
+        </div>
+      </aside>
+    );
+  }
+
   const meta = CONDITION_META[condition];
   return (
-    <aside className="w-full shrink-0 rounded-2xl border border-neutral-200 bg-white p-4 lg:w-72">
+    <aside className="min-h-80 w-full shrink-0 rounded-2xl border border-neutral-200 bg-surface-raised p-4 lg:w-72">
       <div className="mb-3 flex items-center gap-2">
-        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-cyan-600 text-sm font-bold text-white">
+        <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-dental-600 text-sm font-semibold text-surface-raised">
           {fdi}
         </span>
         <div>
           <p className="text-sm font-semibold text-neutral-800">Răng {fdi}</p>
-          <p className="text-xs text-neutral-500">Mặt cắt giải phẫu</p>
+          <p className="text-xs text-neutral-500">Thông tin lâm sàng</p>
         </div>
-        <span className="ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
+        <span className="ml-auto flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold text-surface-raised"
           style={{ backgroundColor: meta.color }}>
           {meta.icon} {meta.label}
         </span>
       </div>
 
-      <svg viewBox="0 0 200 220" className="mb-3 w-full rounded-xl bg-gradient-to-b from-cyan-50/60 to-neutral-50">
-        {/* xương ổ răng */}
-        <path d="M10 150 Q60 138 100 142 Q140 138 190 150 L190 215 L10 215 Z" fill="#FCEFCB" />
-        <path d="M10 150 Q60 138 100 142 Q140 138 190 150 L190 162 Q140 150 100 154 Q60 150 10 162 Z" fill="#F3DDA8" />
-        {/* nướu */}
-        <path d="M18 148 Q50 134 74 140 Q100 146 126 140 Q150 134 182 148 L182 156 Q150 142 126 148 Q100 154 74 148 Q50 142 18 156 Z" fill="#F472B6" />
-        {/* chân răng / ngà */}
-        <path d="M84 142 L79 74 Q79 66 87 66 L113 66 Q121 66 121 74 L116 142 Z" fill="#EAD7B4" stroke="#CDB68C" strokeWidth="1" />
-        {/* tủy răng */}
-        <path d="M93 72 Q93 60 100 60 Q107 60 107 72 L107 96 Q107 106 100 106 Q93 106 93 96 Z" fill="#EF4444" opacity="0.92" />
-        {/* ngà trong */}
-        <ellipse cx="100" cy="78" rx="30" ry="36" fill="#F0DFBE" />
-        {/* men răng */}
-        <ellipse cx="100" cy="76" rx="26" ry="32" fill="#FFFDF7" stroke="#CDB68C" strokeWidth="1.2" />
-        {/* tổn thương nếu có */}
-        {condition === 'CARIES' && <circle cx="100" cy="52" r="7" fill="#B91C1C" opacity="0.65" />}
-        {condition === 'FILLED' && <circle cx="100" cy="52" r="7" fill="#94A3B8" />}
-        {condition === 'CROWN' && <path d="M74 62 Q100 40 126 62 L126 44 Q100 26 74 44 Z" fill="#F1F5F9" stroke="#CBD5E1" strokeWidth="1.2" />}
-        {condition === 'IMPLANT' && (
-          <>
-            <rect x="95" y="60" width="10" height="84" rx="3" fill="#94A3B8" />
-            <path d="M95 66 h10 M95 76 h10 M95 86 h10 M95 96 h10 M95 106 h10 M95 116 h10 M95 126 h10" stroke="#475569" strokeWidth="1.6" />
-          </>
-        )}
-        {condition === 'MISSING' && (
-          <>
-            <path d="M74 60 Q100 40 126 60" fill="none" stroke="#94A3B8" strokeWidth="2" strokeDasharray="5 4" />
-            <path d="M86 76 L114 112 M114 76 L86 112" stroke="#EF4444" strokeWidth="3" strokeLinecap="round" />
-          </>
-        )}
-      </svg>
-
-      <div className="space-y-1.5">
-        {ANATOMY_LAYERS.map((l) => (
-          <div key={l.label} className="flex items-start gap-2">
-            <span className="mt-0.5 h-3 w-3 shrink-0 rounded-full border border-neutral-300" style={{ backgroundColor: l.color }} />
-            <div>
-              <p className="text-xs font-semibold text-neutral-700">{l.label}</p>
-              <p className="text-[11px] leading-tight text-neutral-500">{l.detail}</p>
-            </div>
+      <div className="space-y-4 border-t border-neutral-100 pt-4">
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Tình trạng</p>
+          <div className="mt-2 flex items-center gap-2 rounded-xl border border-neutral-200 bg-surface-subtle px-3 py-2.5">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold text-surface-raised"
+              style={{ backgroundColor: meta.color }}>
+              {meta.icon}
+            </span>
+            <span className="text-sm font-semibold text-neutral-800">{meta.label}</span>
           </div>
-        ))}
+        </div>
+
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-neutral-500">Ghi chú</p>
+          <div className="mt-2 min-h-24 rounded-xl border border-neutral-200 bg-surface-subtle p-3">
+            <p className={notes ? 'text-sm leading-6 text-neutral-700' : 'text-sm leading-6 text-neutral-400'}>
+              {notes || 'Chưa có ghi chú cho răng này.'}
+            </p>
+          </div>
+        </div>
+
+        <p className="text-xs leading-5 text-neutral-500">
+          {condition === 'NORMAL'
+            ? 'Răng chưa có tình trạng bất thường được ghi nhận.'
+            : 'Tình trạng được lưu theo phiếu khám hiện tại.'}
+        </p>
       </div>
     </aside>
   );
@@ -478,6 +504,7 @@ export default function DentalChartV2({
   const abnormalCount = teeth.filter((t) => t.condition !== 'NORMAL').length;
 
   const shown = inspect ?? activeTooth;
+  const shownRecord = shown === null ? null : teeth.find((tooth) => tooth.toothNumber === shown);
 
   const handleClick = (fdi: number) => {
     if (readonly) setInspect(fdi);
@@ -488,18 +515,7 @@ export default function DentalChartV2({
     <g>
       {/* xương ổ răng — dải bao phía trong nướu */}
       <path d={archBand(jaw, BONE_INNER, GUM_INNER)} fill={`url(#${uid}-bone)`} />
-      {/* răng */}
-      {slots.map((s) => (
-        <ArchTooth
-          key={s.fdi}
-          slot={s}
-          condition={getCondition(s.fdi)}
-          uid={uid}
-          active={shown === s.fdi}
-          onClick={() => handleClick(s.fdi)}
-        />
-      ))}
-      {/* dải nướu liền mạch — vẽ sau răng để ôm cổ */}
+      {/* Dải nướu nằm sau răng để không che chân và vùng chọn của từng răng. */}
       <path d={archBand(jaw, GUM_INNER, GUM_OUTER)} fill={`url(#${uid}-gum)`} />
       {/* nhú nướu interdental */}
       {slots.slice(0, -1).map((s, i) => {
@@ -517,10 +533,21 @@ export default function DentalChartV2({
           />
         );
       })}
+      {/* Răng vẽ sau cùng để thân, chân và implant luôn nhìn thấy đầy đủ. */}
+      {slots.map((s) => (
+        <ArchTooth
+          key={s.fdi}
+          slot={s}
+          condition={getCondition(s.fdi)}
+          uid={uid}
+          active={shown === s.fdi}
+          onClick={() => handleClick(s.fdi)}
+        />
+      ))}
     </g>
   );
 
-  /** Badge marker: đặt trên mào răng, luôn thẳng đứng */
+  /** Marker nhỏ đặt lệch khỏi mặt răng để không che hình giải phẫu. */
   const renderBadges = (slots: Slot[]) => slots.map((s) => {
     const condition = getCondition(s.fdi);
     if (condition === 'NORMAL') return null;
@@ -528,33 +555,48 @@ export default function DentalChartV2({
     const tip = TIP_Y[t?.template ?? 11] ?? 65.5;
     // slot.x/y là vị trí CỔ răng → mào nằm xa hơn theo hướng (nx, ny)
     const dist = (tip - NECK_Y) * TOOTH_SCALE;
-    const bx = s.x + s.nx * dist;
-    const by = s.y + s.ny * dist;
+    const bx = s.x + s.nx * (dist + 5);
+    const by = s.y + s.ny * (dist + 5);
     const meta = CONDITION_META[condition];
     return (
       <g key={`b${s.fdi}`} onClick={(e) => { e.stopPropagation(); handleClick(s.fdi); }} style={{ cursor: 'pointer' }}>
-        <circle cx={bx} cy={by} r="10" fill={meta.color} stroke="#FFFFFF" strokeWidth="2.5" />
-        <text x={bx} y={by + 4.2} textAnchor="middle" fontSize="12" fontWeight="700" fill="#FFFFFF">{meta.icon}</text>
+        <circle cx={bx} cy={by} r="6.5" fill={meta.color} stroke="#FFFFFF" strokeWidth="1.5" />
+        <text x={bx} y={by + 2.8} textAnchor="middle" fontSize="7.5" fontWeight="600" fill="#FFFFFF">{meta.icon}</text>
+      </g>
+    );
+  });
+
+  /** Số FDI luôn hiển thị để bác sĩ xác định đúng răng trước khi chọn. */
+  const renderFdiLabels = (slots: Slot[]) => slots.map((s) => {
+    const selected = shown === s.fdi;
+    const labelDistance = 62;
+    const x = s.x + s.nx * labelDistance;
+    const y = s.y + s.ny * labelDistance;
+    return (
+      <g key={`f${s.fdi}`} onClick={(e) => { e.stopPropagation(); handleClick(s.fdi); }} style={{ cursor: 'pointer' }}>
+        <circle cx={x} cy={y} r="11" fill={selected ? '#0891B2' : '#F8FAFC'}
+          stroke={selected ? '#0891B2' : '#CBD5E1'} strokeWidth="1" />
+        <text x={x} y={y + 3.5} textAnchor="middle" fontSize="10" fontWeight="600"
+          fill={selected ? '#FFFFFF' : '#475569'}>{s.fdi}</text>
       </g>
     );
   });
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row">
-      <div className="min-w-0 flex-1 rounded-2xl border border-neutral-200 bg-white p-3 sm:p-5">
+      <div className="min-w-0 flex-1 rounded-2xl border border-neutral-200 bg-surface-raised p-3 sm:p-5">
         {/* Header */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 pb-3">
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-neutral-800 sm:text-lg">Sơ đồ Răng</h2>
-              <span className="rounded-md bg-cyan-100 px-2 py-0.5 text-[10px] font-bold text-cyan-700">V2 ARCH</span>
             </div>
             <p className="mt-0.5 text-xs text-neutral-500">
               {readonly ? 'Nhấp vào răng để xem giải phẫu chi tiết.' : 'Nhấp vào răng để ghi nhận tình trạng.'}
             </p>
           </div>
           {abnormalCount > 0 && (
-            <span className="rounded-full border border-cyan-200 bg-cyan-50 px-3 py-1 text-xs font-semibold text-cyan-700">
+            <span className="rounded-full border border-dental-200 bg-dental-50 px-3 py-1 text-xs font-semibold text-dental-700">
               {abnormalCount} răng có ghi nhận
             </span>
           )}
@@ -566,17 +608,25 @@ export default function DentalChartV2({
           <rect x="0" y="0" width={VB_W} height={VB_H} fill="#FAFAF9" rx="12" />
 
           {/* khoang miệng */}
-          <ellipse cx={ARCH_CX} cy={(Y_UPPER + Y_LOWER) / 2}
+          <ellipse cx={ARCH_CX} cy={ARCH_MID_Y}
             rx={ARCH_RX * 0.92} ry={(Y_LOWER - Y_UPPER) / 2 - 10}
             fill="#7C2D3E" opacity="0.06" />
+
+          {/* Trục tham chiếu chia bốn vùng hàm, đặt dưới răng để không cản thao tác. */}
+          <g stroke="#94A3B8" strokeWidth="1.2" strokeDasharray="7 7" opacity="0.55" pointerEvents="none">
+            <line x1={ARCH_CX} y1="24" x2={ARCH_CX} y2={VB_H - 24} />
+            <line x1="42" y1={ARCH_MID_Y} x2={VB_W - 42} y2={ARCH_MID_Y} />
+          </g>
 
           {/* hàm trên */}
           {renderArch(upperSlots, 'upper')}
           {renderBadges(upperSlots)}
+          {renderFdiLabels(upperSlots)}
 
           {/* hàm dưới */}
           {renderArch(lowerSlots, 'lower')}
           {renderBadges(lowerSlots)}
+          {renderFdiLabels(lowerSlots)}
         </svg>
 
         {/* Chú giải */}
@@ -585,8 +635,8 @@ export default function DentalChartV2({
           <div className="flex flex-wrap gap-2">
             {(Object.entries(CONDITION_META) as [ToothCondition, typeof CONDITION_META[ToothCondition]][]).map(
               ([key, meta]) => (
-                <span key={key} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-semibold text-neutral-600">
-                  <span className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                <span key={key} className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-surface-raised px-2.5 py-1 text-xs font-semibold text-neutral-600">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold text-surface-raised"
                     style={{ backgroundColor: meta.color }}>
                     {meta.icon}
                   </span>
@@ -598,9 +648,11 @@ export default function DentalChartV2({
         </div>
       </div>
 
-      {shown !== null && (
-        <AnatomyPanel fdi={shown} condition={getCondition(shown)} />
-      )}
+      <ToothInfoPanel
+        fdi={shown}
+        condition={shown === null ? 'NORMAL' : getCondition(shown)}
+        notes={shownRecord?.notes}
+      />
     </div>
   );
 }

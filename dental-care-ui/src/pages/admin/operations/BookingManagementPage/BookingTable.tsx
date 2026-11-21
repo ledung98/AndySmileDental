@@ -1,6 +1,7 @@
 // Bảng danh sách booking: skeleton, empty state, rows và phân trang
 import type { BookingItem } from "../../../../types/booking";
 import { CalendarDays } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import TableSkeletonBody from "../../../../components/ui/TableSkeletonBody";
 import Pagination from "../../../../components/ui/Pagination";
 import StatusBadge from "../../../../components/ui/StatusBadge";
@@ -10,6 +11,7 @@ import {
   canCancel,
   formatDate,
   formatTime,
+  formatCompactBookingCode,
 } from "./bookingManagementUtils";
 
 interface BookingTableProps {
@@ -20,10 +22,8 @@ interface BookingTableProps {
   currentPage: number;
   totalPages: number;
   totalElements: number;
-  markingPaid: boolean;
   onRowClick: (booking: BookingItem) => void;
   onOpenCancel: (booking: BookingItem) => void;
-  onMarkPaid: (bookingId: string) => void;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
   onReset: () => void;
@@ -37,13 +37,18 @@ export default function BookingTable({
   currentPage,
   totalPages,
   totalElements,
-  markingPaid,
   onRowClick,
   onOpenCancel,
-  onMarkPaid,
   onPageChange,
   onReset,
 }: BookingTableProps) {
+  const navigate = useNavigate();
+
+  // Kiểm tra booking hoàn thành khám nhưng chưa thanh toán — cần điều hướng thu ngân
+  function needsPayment(booking: BookingItem): boolean {
+    return booking.bookingStatus === 7 && booking.paymentStatus === 0;
+  }
+
   return (
     <div className="card p-0 overflow-hidden">
       <div className="overflow-x-auto">
@@ -52,19 +57,26 @@ export default function BookingTable({
             <tr>
               <th>Mã lịch hẹn</th>
               <th>Bệnh nhân</th>
-              <th>Ngày & Giờ khám</th>
+              <th>Ngày &amp; Giờ khám</th>
               <th>Trạng thái</th>
               <th>Thanh toán</th>
               <th>Thao tác</th>
             </tr>
           </thead>
-          <tbody>
+          {/* tbody riêng để transition opacity không làm layout jump */}
+          <tbody
+            className={
+              !isInitialLoad && loading
+                ? "opacity-50 pointer-events-none transition-opacity duration-200"
+                : "transition-opacity duration-200"
+            }
+          >
             {/* Lần đầu load: hiện skeleton */}
             {isInitialLoad && loading && (
               <TableSkeletonBody rows={Math.min(pageSize, 10)} cols={6} />
             )}
 
-            {/* Đã có data: giữ rows cũ, mờ khi đang reload — tránh giật DOM */}
+            {/* Không có data sau khi đã load xong */}
             {!isInitialLoad && bookings.length === 0 && !loading && (
               <tr>
                 <td colSpan={6}>
@@ -78,7 +90,7 @@ export default function BookingTable({
                     <p className="text-xs text-neutral-400 mt-1">
                       Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm
                     </p>
-                    <button onClick={onReset} className="btn btn-secondary text-xs mt-4">
+                    <button onClick={onReset} className="btn btn-secondary btn-sm mt-4">
                       Khôi phục bộ lọc
                     </button>
                   </div>
@@ -86,23 +98,25 @@ export default function BookingTable({
               </tr>
             )}
 
+            {/* Rows data — hiện kể cả khi đang reload (mờ bởi tbody opacity) */}
             {!isInitialLoad &&
               bookings.map((booking) => (
                 <tr
                   key={booking.bookingId}
-                  className={`cursor-pointer transition-opacity duration-200 ${
-                    loading ? "opacity-40" : "opacity-100"
-                  }`}
+                  className="cursor-pointer transition-colors duration-150 hover:bg-surface-subtle"
                   onClick={() => onRowClick(booking)}
                 >
                   <td>
-                    <span className="font-medium text-dental-700 text-xs">
-                      {booking.bookingCode}
+                    <span
+                      className="whitespace-nowrap font-medium text-dental-700 text-xs"
+                      title={booking.bookingCode}
+                    >
+                      {formatCompactBookingCode(booking.bookingCode)}
                     </span>
                   </td>
                   <td>
                     <p className="font-medium text-neutral-800 text-sm">
-                      {booking.patientName}
+                      {booking.patientName || "—"}
                     </p>
                     <p className="text-xs text-neutral-400">
                       {booking.patientPhone || "—"}
@@ -121,18 +135,18 @@ export default function BookingTable({
                   </td>
                   <td>
                     <StatusBadge
-                      label={booking.bookingStatusLabel}
+                      label={booking.bookingStatusLabel || "—"}
                       variant={getStatusVariant(booking.bookingStatus)}
                     />
                   </td>
                   <td>
                     <StatusBadge
-                      label={booking.paymentStatusLabel}
+                      label={booking.paymentStatusLabel || "—"}
                       variant={getPaymentVariant(booking.paymentStatus)}
                     />
                   </td>
                   <td onClick={(e) => e.stopPropagation()}>
-                    <div className="flex gap-1.5">
+                    <div className="flex gap-1.5 flex-wrap">
                       <button
                         onClick={() => onRowClick(booking)}
                         className="btn btn-secondary btn-sm"
@@ -147,16 +161,14 @@ export default function BookingTable({
                           Huỷ
                         </button>
                       )}
-                      {booking.paymentStatus === 0 &&
-                        booking.bookingStatus === 4 && (
-                          <button
-                            onClick={() => onMarkPaid(booking.bookingId)}
-                            disabled={markingPaid}
-                            className="btn btn-primary btn-sm disabled:opacity-60"
-                          >
-                            Đã thanh toán
-                          </button>
-                        )}
+                      {needsPayment(booking) && (
+                        <button
+                          onClick={() => navigate("/admin/cashier")}
+                          className="btn btn-primary btn-sm"
+                        >
+                          Thu ngân
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -165,7 +177,7 @@ export default function BookingTable({
         </table>
       </div>
 
-      {/* Phân trang — không truyền onPageSizeChange vì PageSizeSelect đã đứng độc lập bên ngoài */}
+      {/* Phân trang — không truyền onPageSizeChange vì PageSizeSelect đứng độc lập bên ngoài */}
       {!isInitialLoad && (
         <div className="px-4 py-3 border-t border-neutral-200">
           <Pagination

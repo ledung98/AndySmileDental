@@ -90,7 +90,7 @@ export default function RoomPage() {
   return (
     <div className="space-y-5 animate-fadeIn">
       <PageHeader
-        breadcrumb={[{ label: "Admin" }, { label: "Cài đặt" }, { label: "Phòng" }]}
+        breadcrumb={[{ label: "Quản trị" }, { label: "Cài đặt" }, { label: "Phòng" }]}
         title="Quản lý Phòng"
         subtitle="Quản lý phòng khám theo từng khoa"
         action={

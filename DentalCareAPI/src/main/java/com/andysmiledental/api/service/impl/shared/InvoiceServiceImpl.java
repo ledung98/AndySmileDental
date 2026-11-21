@@ -16,6 +16,7 @@ import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.shared.IInvoiceService;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.payment.service.PaymentCompletionService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -60,6 +61,7 @@ public class InvoiceServiceImpl implements IInvoiceService {
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final QueueCommandService queueCommandService;
     private final IdempotencyService idempotencyService;
+    private final BookingSsePublisher bookingSsePublisher;
 
     // ── Lấy invoice duy nhất của booking, kiểm tra quyền truy cập theo role
     @Override
@@ -409,6 +411,11 @@ public class InvoiceServiceImpl implements IInvoiceService {
                     .build());
         }
         idempotencyService.succeed(idempotency, "INVOICE", invoiceId);
+        // Chỉ phát khi hủy Invoice thật sự đưa Booking về IN_PROGRESS.
+        if (previousBookingStatus != booking.getBookingStatus()) {
+            bookingSsePublisher.publishArrivalsChanged(booking.getBookingId(), booking.getBookingStatus(),
+                    booking.getDoctorSchedule().getDoctor().getStaffId());
+        }
         return toResponse(invoice);
     }
 
@@ -611,6 +618,9 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 .changedBy(actor)
                 .note(note)
                 .build());
+        // Chuyển sang WAITING_PAYMENT chỉ báo sau commit của transaction gọi helper này.
+        bookingSsePublisher.publishArrivalsChanged(booking.getBookingId(), booking.getBookingStatus(),
+                booking.getDoctorSchedule().getDoctor().getStaffId());
     }
 
     // Tính lại total_amount từ tất cả item hiện có trong invoice, final theo total vì không còn discount

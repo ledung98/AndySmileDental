@@ -8,7 +8,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "record_entry")
+@Table(name = "record_entry", uniqueConstraints = @UniqueConstraint(
+        name = "uk_record_entry_medical_record_order",
+        columnNames = {"medical_record_id", "entry_order"}))
 @Getter @Setter
 @NoArgsConstructor @AllArgsConstructor
 @Builder

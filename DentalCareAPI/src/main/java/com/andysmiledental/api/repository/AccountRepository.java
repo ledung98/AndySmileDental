@@ -3,6 +3,8 @@ package com.andysmiledental.api.repository;
 import com.andysmiledental.api.entity.Account;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Lock;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
@@ -12,6 +14,11 @@ import org.springframework.data.domain.Pageable;
 
 @Repository
 public interface AccountRepository extends JpaRepository<Account, String> {
+
+    // Khóa account actor để tuần tự hóa command không có sẵn aggregate như tạo walk-in.
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Account a WHERE a.accountId = :accountId")
+    Optional<Account> findByIdWithLock(@Param("accountId") String accountId);
 
     // Lấy tài khoản đang bị khóa gần đây để ghép vào feed hoạt động dashboard.
     Page<Account> findByLockedTrueAndDeletedFalseOrderByUpdatedAtDesc(Pageable pageable);

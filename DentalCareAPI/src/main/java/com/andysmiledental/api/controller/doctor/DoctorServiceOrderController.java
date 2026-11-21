@@ -2,6 +2,7 @@ package com.andysmiledental.api.controller.doctor;
 
 import com.andysmiledental.api.dto.request.doctor.AddServiceOrderItemRequest;
 import com.andysmiledental.api.dto.request.doctor.CreateServiceOrderRequest;
+import com.andysmiledental.api.dto.request.invoice.ConfirmInvoiceRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.doctor.ServiceOrderResponse;
 import com.andysmiledental.api.exception.AccessDeniedException;
@@ -65,13 +66,15 @@ public class DoctorServiceOrderController {
     }
 
     // Bác sĩ gửi phiếu sang quầy thu ngân: DRAFT → SENT
-    // Booking vẫn giữ IN_PROGRESS, thu ngân mới là người đổi trạng thái khi tạo Invoice
+    // Lựa chọn luồng lưu trên phiếu; trạng thái ca chỉ đổi khi Invoice được lập.
     @PostMapping("/{serviceOrderId}/send")
     @PreAuthorize("hasRole('DOCTOR')")
     public ResponseEntity<ApiResponse<ServiceOrderResponse>> sendToCounter(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            @PathVariable String serviceOrderId) {
-        ServiceOrderResponse result = serviceOrderService.sendToCounter(serviceOrderId, resolveStaffId(userDetails));
+            @PathVariable String serviceOrderId,
+            @Valid @RequestBody ConfirmInvoiceRequest request) {
+        ServiceOrderResponse result = serviceOrderService.sendToCounter(
+                serviceOrderId, resolveStaffId(userDetails), request.getCollectionFlow());
         return ResponseEntity.ok(ApiResponse.success("Đã gửi phiếu chỉ định sang quầy thu ngân", result));
     }
 

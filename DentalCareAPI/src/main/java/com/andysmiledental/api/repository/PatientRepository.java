@@ -1,9 +1,11 @@
 package com.andysmiledental.api.repository;
 
 import com.andysmiledental.api.entity.Patient;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -12,6 +14,11 @@ import java.util.Optional;
 
 @Repository
 public interface PatientRepository extends JpaRepository<Patient, String> {
+
+    /** Khóa bệnh nhân để hai yêu cầu walk-in từ các hồ sơ khác nhau không cùng vượt qua kiểm tra lịch đang xử lý. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Patient p WHERE p.patientId = :patientId")
+    Optional<Patient> findByIdWithLock(@Param("patientId") String patientId);
 
     // Tìm patient theo SĐT để auto-claim khi đăng ký tài khoản mới
     Optional<Patient> findByPhoneNumberAndDeletedFalse(String phoneNumber);

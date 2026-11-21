@@ -42,7 +42,7 @@ export default function ReportPage() {
       {/* Header + bộ lọc tháng/năm */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader
-          breadcrumb={[{ label: "Admin" }, { label: "Báo cáo" }]}
+          breadcrumb={[{ label: "Quản trị" }, { label: "Báo cáo" }]}
           title="Báo cáo theo tháng"
           subtitle="Thống kê hoạt động phòng khám trong tháng đã chọn"
         />

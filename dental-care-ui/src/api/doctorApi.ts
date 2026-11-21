@@ -33,23 +33,13 @@ export const getDoctorTaskList = (params?: {
 export const getDoctorBookingDetail = (bookingId: string) =>
   api.get<ApiResponse<BookingDetailResponse>>(`/doctor/bookings/${bookingId}`)
 
-// PATCH /api/doctor/bookings/{bookingId}/accept
+// POST /api/doctor/bookings/{bookingId}/accept
 // Tiếp nhận bệnh nhân: CONFIRMED | CHECKED_IN → IN_PROGRESS
 
-export const acceptBooking = (bookingId: string) =>
-  api.patch<ApiResponse<BookingDetailResponse>>(`/doctor/bookings/${bookingId}/accept`)
-
-// PATCH /api/doctor/bookings/{bookingId}/complete?force=false
-// Hoàn thành khám: IN_PROGRESS → DONE
-// BE trả HTTP 409 nếu chưa có MedicalRecord và force=false
-// FE nhận 409 → hiện dialog xác nhận → gọi lại với force=true
-
-export const completeBooking = (bookingId: string, force = false) =>
-  api.patch<ApiResponse<Record<string, unknown>>>(
-    `/doctor/bookings/${bookingId}/complete`,
-    null,
-    { params: { force } }
-  )
+export const acceptBooking = (bookingId: string, idempotencyKey: string) =>
+  api.post<ApiResponse<BookingDetailResponse>>(`/doctor/bookings/${bookingId}/accept`, undefined, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  })
 
 // GET /api/doctor/schedules/my?year=2026&month=6
 // Bác sĩ xem lịch của mình theo tháng — trả List, không phải Page

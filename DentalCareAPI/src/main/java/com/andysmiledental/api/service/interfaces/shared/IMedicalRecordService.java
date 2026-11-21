@@ -16,7 +16,7 @@ public interface IMedicalRecordService {
                                               CreateMedicalRecordRequest request,
                                               String staffId);
 
-    // Cập nhật thông tin MedicalRecord (được phép sửa cả sau DONE)
+    // Cập nhật trực tiếp MedicalRecord khi booking đang IN_PROGRESS.
     MedicalRecordResponse updateMedicalRecord(String medicalRecordId,
                                               UpdateMedicalRecordRequest request,
                                               String staffId);

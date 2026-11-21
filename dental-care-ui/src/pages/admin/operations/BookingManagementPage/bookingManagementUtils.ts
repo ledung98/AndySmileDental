@@ -73,3 +73,16 @@ export function formatTime(timeStr: string): string {
   if (!timeStr) return "—";
   return timeStr.slice(0, 5);
 }
+
+// Rút gọn mã lịch hẹn thành dạng DDMMYYYY-SEQUENCE, dễ đọc hơn mã gốc AND-YYYYMMDD-SEQUENCE.
+export function formatCompactBookingCode(code: string): string {
+  const parts = code.split("-");
+  if (parts.length < 3) return code;
+  const datePart = parts[1];
+  const sequence = parts.slice(2).join("-");
+  if (datePart.length !== 8) return code;
+  const dd = datePart.slice(6, 8);
+  const mm = datePart.slice(4, 6);
+  const yyyy = datePart.slice(0, 4);
+  return `${dd}${mm}${yyyy}-${sequence}`;
+}

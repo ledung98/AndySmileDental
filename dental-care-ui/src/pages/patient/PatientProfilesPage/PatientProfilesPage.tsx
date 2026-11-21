@@ -19,11 +19,13 @@ import {
 // Map trạng thái booking sang class màu chấm — dùng token thay hex
 function getStatusDotClass(status: number): string {
   switch (status) {
-    case 4: return "bg-green-500";
-    case 3: return "bg-amber-500";
+    case 4: return "bg-accent-500";
+    case 3: return "bg-dental-500";
     case 1:
     case 2: return "bg-dental-500";
-    default: return "bg-red-400";
+    case 0:
+    case 7: return "bg-yellow-500";
+    default: return "bg-red-500";
   }
 }
 

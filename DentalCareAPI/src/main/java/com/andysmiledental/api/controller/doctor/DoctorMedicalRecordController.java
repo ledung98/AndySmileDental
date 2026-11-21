@@ -47,7 +47,7 @@ public class DoctorMedicalRecordController {
         return ApiResponse.success("Tạo phiếu khám thành công", response);
     }
 
-    // Cập nhật thông tin MedicalRecord (cho phép sửa cả sau DONE)
+    // Cập nhật trực tiếp MedicalRecord khi booking đang IN_PROGRESS.
     @PutMapping("/medical-records/{medicalRecordId}")
     public ApiResponse<MedicalRecordResponse> updateMedicalRecord(
             @PathVariable String medicalRecordId,
@@ -66,7 +66,7 @@ public class DoctorMedicalRecordController {
     }
 
     // Bổ sung phiếu khám sau DONE trong cùng ngày và lưu lý do chỉnh sửa.
-    @PutMapping("/medical-records/{medicalRecordId}/amend")
+    @PostMapping("/medical-records/{medicalRecordId}/amend")
     public ApiResponse<MedicalRecordResponse> amendMedicalRecord(
             @PathVariable String medicalRecordId,
             @Valid @RequestBody AmendMedicalRecordRequest request,

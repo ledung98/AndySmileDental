@@ -57,7 +57,7 @@ export default function ProfileInfoPanel({ profile, weekSlots }: ProfileInfoPane
           ))}
         </div>
         {weekSlots.length === 0 ? (
-          <div className="text-xs text-neutral-400 text-center py-3">Chưa có slot tuần này</div>
+          <div className="text-xs text-neutral-400 text-center py-3">Chưa có khung giờ tuần này</div>
         ) : (
           Array.from({ length: gridRows }, (_, row) => (
             <div key={row} className="grid grid-cols-5 gap-1 mb-1">

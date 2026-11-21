@@ -48,7 +48,8 @@ public class ReceptionistDashboardServiceImpl implements IReceptionistDashboardS
     @Override
     @Transactional(readOnly = true)
     public ReceptionistCashierSummaryResponse getCashierSummary() {
-        Object[] summary = invoiceRepository.summarizePendingInvoices();
+        List<Object[]> rows = invoiceRepository.summarizePendingInvoices();
+        Object[] summary = rows.isEmpty() ? new Object[]{0L, BigDecimal.ZERO} : rows.get(0);
         return ReceptionistCashierSummaryResponse.builder()
                 .pendingInvoices(((Number) summary[0]).longValue())
                 .pendingAmount(summary[1] == null ? BigDecimal.ZERO : (BigDecimal) summary[1]).build();
@@ -177,6 +178,10 @@ public class ReceptionistDashboardServiceImpl implements IReceptionistDashboardS
                 .bookingId(invoice.getBooking().getBookingId()).bookingCode(invoice.getBooking().getBookingCode())
                 .patientName(invoice.getBooking().getPatientProfile().getPatient().getFullName())
                 .doctorName(invoice.getBooking().getDoctorSchedule().getDoctor().getFullName())
-                .serviceSummary(services).finalAmount(invoice.getFinalAmount()).pendingSince(invoice.getUpdatedAt()).build();
+                .serviceSummary(services).finalAmount(invoice.getFinalAmount())
+                .pendingSince(invoice.getUpdatedAt())
+                .collectionFlow(invoice.getCollectionFlow())
+                .bookingStatus(invoice.getBooking().getBookingStatus())
+                .clinicalCompletedAt(invoice.getBooking().getClinicalCompletedAt()).build();
     }
 }

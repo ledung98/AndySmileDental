@@ -171,7 +171,7 @@ export default function DoctorScheduleTab({ staffId }: Props) {
             { label: "Tổng giờ", value: `${stats.totalWorkHours}h` },
             { label: "Số ngày", value: stats.workDays },
             { label: "Số ca", value: stats.totalSchedules },
-            { label: "Booking", value: stats.totalBookings },
+            { label: "Lịch hẹn", value: stats.totalBookings },
             { label: "Hoàn thành", value: stats.bookingDone },
           ].map((item) => (
             <div key={item.label} className="card p-3 text-center">

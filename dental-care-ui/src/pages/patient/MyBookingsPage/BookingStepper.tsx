@@ -1,7 +1,7 @@
 import { CheckCircle2, CircleDot, Loader2 } from "lucide-react";
 
 // Stepper tracking 5 bước trạng thái booking hiển thị cho bệnh nhân.
-// Mapping này đã được chốt trong instructions_updated.md v4.2, không sửa nếu không có yêu cầu rõ ràng.
+// Mapping này tuân theo quy tắc Patient Workflow trong extended-rules.md.
 // WAITING_PAYMENT có ordinal=7 > DONE=4 nên không dùng >= được, phải dùng danh sách cụ thể.
 // Bước 2 "Đến phòng khám" chỉ sáng từ CHECKED_IN(2) trở lên, không sáng khi BOOKED(1).
 const STEPS: { label: string; statuses: number[] }[] = [
@@ -29,7 +29,7 @@ export default function BookingStepper({ status }: BookingStepperProps) {
   }
 
   const currentStep  = activeStep + 1;
-  const currentLabel = activeStep >= 0 ? STEPS[activeStep].label : "";
+  const currentLabel = activeStep >= 0 ? STEPS[activeStep].label : "Chờ xác nhận";
 
   return (
     <div className="pt-1">
@@ -38,7 +38,7 @@ export default function BookingStepper({ status }: BookingStepperProps) {
         <div className="flex justify-between mb-1.5">
           <span className="text-xs text-neutral-500">Tiến trình</span>
           <span className="text-xs text-dental-600 font-medium">
-            Bước {currentStep}/5: {currentLabel}
+            {currentStep > 0 ? `Bước ${currentStep}/5: ${currentLabel}` : currentLabel}
           </span>
         </div>
         <div className="w-full bg-neutral-100 h-1.5 rounded-full">

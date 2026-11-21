@@ -2,10 +2,13 @@ package com.andysmiledental.api.controller.doctor;
 
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.doctor.XRayImageResponse;
+import com.andysmiledental.api.security.CustomUserDetails;
 import com.andysmiledental.api.service.interfaces.doctor.IXRayService;
+import com.andysmiledental.api.service.interfaces.patient.IPatientMedicalRecordService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -16,6 +19,7 @@ import java.util.List;
 public class DoctorXRayController {
 
     private final IXRayService xRayService;
+    private final IPatientMedicalRecordService patientMedicalRecordService;
 
     /* Bác sĩ upload ảnh X-quang cho 1 phiếu khám */
     @PostMapping("/api/doctor/medical-records/{medicalRecordId}/xray")
@@ -49,7 +53,9 @@ public class DoctorXRayController {
     @GetMapping("/api/patient/medical-records/{medicalRecordId}/xray")
     @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<List<XRayImageResponse>>> getListForPatient(
-            @PathVariable String medicalRecordId) {
+            @PathVariable String medicalRecordId,
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        patientMedicalRecordService.validateMedicalRecordAccess(medicalRecordId, userDetails.getAccountId());
         List<XRayImageResponse> list = xRayService.getByMedicalRecord(medicalRecordId);
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách ảnh X-quang thành công", list));
     }

@@ -2,6 +2,12 @@
 import FilterBar, { FilterDate, FilterSelect, FilterAction } from "../../../../components/ui/FilterBar";
 import type { DepartmentResponse } from "../../../../types/department";
 
+const currentDate = new Date();
+const previousDate = new Date(currentDate);
+previousDate.setDate(previousDate.getDate() - 1);
+const TODAY = currentDate.toLocaleDateString("sv-SE");
+const YESTERDAY = previousDate.toLocaleDateString("sv-SE");
+
 interface ScheduleApprovalFilterBarProps {
   filterDate: string;
   filterDeptId: string;
@@ -33,7 +39,13 @@ export default function ScheduleApprovalFilterBar({
 
   return (
     <FilterBar>
-      <FilterDate value={filterDate} onChange={onDateChange} label="Ngày làm việc" />
+      <FilterDate
+        value={filterDate}
+        onChange={onDateChange}
+        label="Ngày làm việc"
+        min={expiredOnly ? undefined : TODAY}
+        max={expiredOnly ? YESTERDAY : undefined}
+      />
 
       <FilterSelect
         value={filterDeptId}

@@ -5,7 +5,8 @@ import { CalendarX2, Search } from "lucide-react";
 import { getMyBookings } from "../../../api/bookingPublicApi";
 import type { BookingResult } from "../../../api/bookingPublicApi";
 import { patientCancelBooking, rescheduleBooking } from "../../../api/bookingApi";
-import { getErrorMessage } from "../../../utils/errorUtils";
+import { getCommandErrorMessage, getErrorMessage } from "../../../utils/errorUtils";
+import SectionLoadError from "../../../components/ui/SectionLoadError";
 import Pagination from "../../../components/ui/Pagination";
 import BookingCard from "./BookingCard";
 import CancelModal from "./CancelModal";
@@ -13,12 +14,11 @@ import RescheduleModal from "./RescheduleModal";
 
 const POLL_INTERVAL_MS = 30_000;
 
-// Fetch đủ lượng lớn để không bỏ sót booking active — bệnh nhân thường không có quá 50 booking đang diễn ra cùng lúc.
-// BE nhận status là 1 giá trị, không hỗ trợ multi-status filter, nên lấy all rồi lọc FE với size đủ lớn.
+// BE nhận status là 1 giá trị, không hỗ trợ multi-status filter; lấy theo từng trang rồi lọc FE.
 const FETCH_SIZE = 50;
 
-// Các trạng thái booking còn hiệu lực: PENDING(0), CONFIRMED(1), IN_PROGRESS(3), WAITING_PAYMENT(7)
-const UPCOMING_STATUSES = [0, 1, 3, 7];
+// Giữ DONE trên trang để bệnh nhân thấy bước hoàn thành sau khi thu tiền hoặc kết thúc ca không thu.
+const VISIBLE_STATUSES = [0, 1, 2, 3, 4, 7];
 
 const PAGE_SIZE_DISPLAY = 10;
 
@@ -27,8 +27,10 @@ const STATUS_TABS: { label: string; statuses: number[] | "all" }[] = [
   { label: "Tất cả",            statuses: "all" },
   { label: "Chờ xác nhận",      statuses: [0] },
   { label: "Đã xác nhận",       statuses: [1] },
-  { label: "Đang khám",         statuses: [3] },
+  { label: "Đã đến phòng khám", statuses: [2] },
+  { label: "Đang được xử lý",   statuses: [3] },
   { label: "Chờ thanh toán",    statuses: [7] },
+  { label: "Hoàn thành",        statuses: [4] },
 ];
 
 function CardSkeleton() {
@@ -54,13 +56,14 @@ function CardSkeleton() {
 export default function MyBookingsPage() {
   const navigate = useNavigate();
 
-  // allUpcoming chứa toàn bộ booking active sau khi lọc — dùng để filter và phân trang FE
-  const [allUpcoming, setAllUpcoming]           = useState<BookingResult[]>([]);
+  // allBookings chứa lịch còn theo dõi và lịch DONE gần đây để lọc, phân trang FE.
+  const [allBookings, setAllBookings]           = useState<BookingResult[]>([]);
   const [page, setPage]                         = useState(0);
   const [loading, setLoading]                   = useState(true);
+  const [loadError, setLoadError]               = useState<string | null>(null);
   const [lastUpdated, setLastUpdated]           = useState<Date | null>(null);
 
-  // Filter state — client-side trên allUpcoming đã fetch
+  // Filter state trên danh sách booking đã tải
   const [search, setSearch]                     = useState("");
   const [activeTab, setActiveTab]               = useState<number>(0); // index vào STATUS_TABS
 
@@ -71,7 +74,7 @@ export default function MyBookingsPage() {
   // Lọc client-side: theo tab trạng thái và từ khoá tìm kiếm
   const filtered = useMemo(() => {
     const tab = STATUS_TABS[activeTab];
-    let result = allUpcoming;
+    let result = allBookings;
 
     if (tab.statuses !== "all") {
       result = result.filter(b => (tab.statuses as number[]).includes(b.bookingStatus));
@@ -88,7 +91,7 @@ export default function MyBookingsPage() {
     }
 
     return result;
-  }, [allUpcoming, activeTab, search]);
+  }, [allBookings, activeTab, search]);
 
   // Tính toán phân trang FE từ danh sách đã lọc
   const totalElements = filtered.length;
@@ -99,14 +102,19 @@ export default function MyBookingsPage() {
   const fetchBookings = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const res = await getMyBookings({ page: 0, size: FETCH_SIZE });
-      const d = res.data.data;
-      const upcoming = d.content.filter(b => UPCOMING_STATUSES.includes(b.bookingStatus));
-      setAllUpcoming(upcoming);
+      const first = (await getMyBookings({ page: 0, size: FETCH_SIZE })).data.data;
+      const all = [...first.content];
+      for (let nextPage = 1; nextPage < first.totalPages; nextPage += 1) {
+        const next = (await getMyBookings({ page: nextPage, size: FETCH_SIZE })).data.data;
+        all.push(...next.content);
+      }
+      const visible = all.filter(b => VISIBLE_STATUSES.includes(b.bookingStatus));
+      setAllBookings(visible);
+      setLoadError(null);
       // Ghi nhận thời điểm cập nhật gần nhất để hiện live dot
       setLastUpdated(new Date());
     } catch (err) {
-      if (!silent) toast.error(getErrorMessage(err, "Không thể tải danh sách lịch hẹn"));
+      setLoadError(getErrorMessage(err, "Không thể tải danh sách lịch hẹn"));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -126,6 +134,12 @@ export default function MyBookingsPage() {
 
   async function handleConfirmCancel(reason: string) {
     if (!cancelTarget) return;
+    const current = allBookings.find(b => b.bookingId === cancelTarget.bookingId);
+    if (!current || (current.bookingStatus !== 0 && current.bookingStatus !== 1)) {
+      setCancelTarget(null);
+      toast.warning("Trạng thái lịch hẹn đã thay đổi. Vui lòng xem thông tin mới nhất.");
+      return;
+    }
     setSubmitting(true);
     try {
       await patientCancelBooking(cancelTarget.bookingId, { cancelReason: reason });
@@ -133,7 +147,8 @@ export default function MyBookingsPage() {
       setCancelTarget(null);
       fetchBookings();
     } catch (err) {
-      toast.error(getErrorMessage(err, "Hủy lịch không thành công, vui lòng thử lại"));
+      toast.error(getCommandErrorMessage(err, "Hủy lịch không thành công, vui lòng thử lại"));
+      await fetchBookings(true);
     } finally {
       setSubmitting(false);
     }
@@ -141,6 +156,12 @@ export default function MyBookingsPage() {
 
   async function handleConfirmReschedule(newScheduleId: string) {
     if (!rescheduleTarget) return;
+    const current = allBookings.find(b => b.bookingId === rescheduleTarget.bookingId);
+    if (!current || (current.bookingStatus !== 0 && current.bookingStatus !== 1)) {
+      setRescheduleTarget(null);
+      toast.warning("Trạng thái lịch hẹn đã thay đổi. Vui lòng xem thông tin mới nhất.");
+      return;
+    }
     setSubmitting(true);
     try {
       await rescheduleBooking(rescheduleTarget.bookingId, { newDoctorScheduleId: newScheduleId });
@@ -148,7 +169,8 @@ export default function MyBookingsPage() {
       setRescheduleTarget(null);
       fetchBookings();
     } catch (err) {
-      toast.error(getErrorMessage(err, "Dời lịch không thành công, vui lòng thử lại"));
+      toast.error(getCommandErrorMessage(err, "Dời lịch không thành công, vui lòng thử lại"));
+      await fetchBookings(true);
     } finally {
       setSubmitting(false);
     }
@@ -179,13 +201,15 @@ export default function MyBookingsPage() {
         {/* Header: tiêu đề + live polling badge */}
         <div className="flex items-start justify-between gap-2">
           <div>
-            <h1 className="page-title">Lịch hẹn sắp tới</h1>
+            <h1 className="page-title">Lịch hẹn của tôi</h1>
             <p className="page-subtitle">
               {loading
                 ? "Đang tải..."
-                : allUpcoming.length > 0
-                  ? `${allUpcoming.length} lịch hẹn đang diễn ra hoặc sắp tới`
-                  : "Không có lịch hẹn nào đang chờ"}
+                : loadError && allBookings.length === 0
+                  ? "Chưa tải được lịch hẹn"
+                : allBookings.length > 0
+                  ? `${allBookings.length} lịch hẹn gần đây và đang theo dõi`
+                  : "Chưa có lịch hẹn nào"}
             </p>
           </div>
 
@@ -204,8 +228,10 @@ export default function MyBookingsPage() {
           )}
         </div>
 
+        {loadError && <SectionLoadError message={loadError} loading={loading} onRetry={() => fetchBookings()} hasStaleData={allBookings.length > 0} />}
+
         {/* Filter bar: search + segmented status tabs */}
-        {!loading && allUpcoming.length > 0 && (
+        {!loading && allBookings.length > 0 && (
           <div className="space-y-3">
             {/* Search input */}
             <div className="relative">
@@ -252,25 +278,25 @@ export default function MyBookingsPage() {
         )}
 
         {/* Skeleton — dùng shape đồng bộ với card thật để tránh CLS */}
-        {loading && allUpcoming.length === 0 && (
+        {loading && allBookings.length === 0 && (
           <div className="space-y-3">
             {Array.from({ length: 3 }).map((_, i) => <CardSkeleton key={i} />)}
           </div>
         )}
 
         {/* Empty state */}
-        {!loading && totalElements === 0 && (
+        {!loading && !loadError && totalElements === 0 && (
           <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-12 text-center">
             <div className="p-4 rounded-2xl bg-dental-50 inline-flex mb-4">
               <CalendarX2 className="h-10 w-10 text-dental-500" />
             </div>
             <h3 className="text-sm font-medium text-neutral-900 mb-2">
-              {hasFilter ? "Không có kết quả khớp bộ lọc" : "Không có lịch hẹn nào sắp tới"}
+              {hasFilter ? "Không có kết quả khớp bộ lọc" : "Chưa có lịch hẹn nào"}
             </h3>
             <p className="text-xs text-neutral-500 mb-6 max-w-xs mx-auto">
               {hasFilter
                 ? "Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm."
-                : "Bạn chưa có lịch hẹn đang chờ hoặc đã xác nhận."}
+                : "Bạn có thể đặt lịch khám để bắt đầu theo dõi tiến trình tại đây."}
             </p>
             {!hasFilter && (
               <button

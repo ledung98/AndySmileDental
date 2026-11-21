@@ -7,6 +7,7 @@ import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.repository.AccountRepository;
 import com.andysmiledental.api.repository.NotificationRepository;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
+import com.andysmiledental.api.sse.NotificationSsePublisher;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ public class NotificationServiceImpl implements INotificationService {
 
     private final NotificationRepository notificationRepository;
     private final AccountRepository accountRepository;
+    private final NotificationSsePublisher notificationSsePublisher;
 
     // Tạo một notification in-app gửi đến account cụ thể
     // notificationType: 0=BOOKING 1=SCHEDULE 2=PAYMENT 3=RATING 4=SYSTEM
@@ -49,6 +51,7 @@ public class NotificationServiceImpl implements INotificationService {
                 .build();
 
         notificationRepository.save(notification);
+        notificationSsePublisher.publish(accountId);
         log.info("Đã tạo notification [type={}] cho account: {}", notificationType, accountId);
     }
 
@@ -82,6 +85,7 @@ public class NotificationServiceImpl implements INotificationService {
                 .toList();
 
         notificationRepository.saveAll(notifications);
+        admins.forEach(admin -> notificationSsePublisher.publish(admin.getAccountId()));
         log.info("Đã gửi notification [type={}] đến {} admin", notificationType, admins.size());
     }
 
@@ -119,6 +123,7 @@ public class NotificationServiceImpl implements INotificationService {
             notification.setRead(true);
             notification.setReadAt(LocalDateTime.now());
             notificationRepository.save(notification);
+            notificationSsePublisher.publish(accountId);
         }
 
         return NotificationResponse.from(notification);
@@ -140,7 +145,10 @@ public class NotificationServiceImpl implements INotificationService {
             n.setReadAt(now);
         });
 
-        notificationRepository.saveAll(unread);
+        if (!unread.isEmpty()) {
+            notificationRepository.saveAll(unread);
+            notificationSsePublisher.publish(accountId);
+        }
     }
 }
 

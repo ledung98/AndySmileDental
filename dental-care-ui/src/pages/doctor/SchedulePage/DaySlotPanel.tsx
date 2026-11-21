@@ -213,9 +213,9 @@ export function DaySlotPanel({
 
       <ConfirmModal
         open={confirmDelete !== null}
-        title="Xoá slot lịch"
-        message="Slot này sẽ bị xoá vĩnh viễn và không thể hoàn tác."
-        confirmLabel="Xoá slot"
+        title="Xoá khung giờ"
+        message="Khung giờ này sẽ bị xoá vĩnh viễn và không thể hoàn tác."
+        confirmLabel="Xoá khung giờ"
         confirmVariant="danger"
         onConfirm={handleDeleteConfirmed}
         onCancel={() => setConfirmDelete(null)}
@@ -223,9 +223,9 @@ export function DaySlotPanel({
 
       <ConfirmModal
         open={confirmLock !== null}
-        title="Khoá slot lịch"
+        title="Khoá khung giờ"
         message="Sau khi khoá, bệnh nhân sẽ không thể đặt lịch vào khung giờ này nữa."
-        confirmLabel="Khoá slot"
+        confirmLabel="Khoá khung giờ"
         confirmVariant="primary"
         onConfirm={handleLockConfirmed}
         onCancel={() => setConfirmLock(null)}

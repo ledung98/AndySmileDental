@@ -11,8 +11,6 @@ import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.time.LocalDate;
 import java.time.LocalTime;
-
-import java.time.LocalDate;
 import java.util.List;
 
 public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, String> {
@@ -20,29 +18,107 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
     // Lấy danh sách lịch theo confirm_status, hỗ trợ phân trang
     Page<DoctorSchedule> findByConfirmStatus(Integer confirmStatus, Pageable pageable);
 
-    // Lấy danh sách lịch chờ duyệt, hỗ trợ filter tuỳ chọn theo ngày làm việc và khoa của bác sĩ.
-    // workDate=null bỏ qua filter ngày, departmentId=null bỏ qua filter khoa (kết hợp AND khi cả 2 có giá trị).
-    // expiredOnly=false (mặc định): chỉ lấy lịch còn hạn (work_date >= today).
-    // expiredOnly=true: chỉ lấy lịch đã quá hạn (work_date < today) để Admin rà soát/từ chối dọn dẹp.
-    // JOIN FETCH doctor + department để tránh N+1 khi map sang response.
-    @Query("""
-        SELECT ds FROM DoctorSchedule ds
-        JOIN FETCH ds.doctor d
-        LEFT JOIN FETCH d.department dept
-        WHERE ds.confirmStatus = :confirmStatus
-          AND (:workDate IS NULL OR ds.workDate = :workDate)
-          AND (:departmentId IS NULL OR dept.departmentId = :departmentId)
-          AND ((:expiredOnly = true AND ds.workDate < :today) OR (:expiredOnly = false AND ds.workDate >= :today))
-        ORDER BY ds.workDate ASC, ds.startTime ASC
+    // Lấy lịch chờ duyệt không có filter tùy chọn.
+    // Dùng native SQL để tránh lỗi bind tham số boolean trong JPQL trên PostgreSQL (rule 6B).
+    @Query(value = """
+        SELECT ds.* FROM doctor_schedule ds
+        INNER JOIN staff d ON ds.doctor_staff_id = d.staff_id
+        LEFT JOIN department dept ON d.department_id = dept.department_id
+        INNER JOIN dental_service svc ON ds.service_id = svc.service_id
+        LEFT JOIN room r ON ds.room_id = r.room_id
+        WHERE ds.confirm_status = :confirmStatus
+          AND ((:expiredOnly = true AND ds.work_date < :today) OR (:expiredOnly = false AND ds.work_date >= :today))
+        ORDER BY ds.work_date ASC, ds.start_time ASC
+        """, nativeQuery = true,
+        countQuery = """
+        SELECT COUNT(*) FROM doctor_schedule ds
+        WHERE ds.confirm_status = :confirmStatus
+          AND ((:expiredOnly = true AND ds.work_date < :today) OR (:expiredOnly = false AND ds.work_date >= :today))
         """)
-    Page<DoctorSchedule> findPendingWithFilter(
+    Page<DoctorSchedule> findPendingByExpiry(
+            @Param("confirmStatus") Integer confirmStatus,
+            @Param("today") LocalDate today,
+            @Param("expiredOnly") boolean expiredOnly,
+            Pageable pageable);
+
+    // Lấy lịch chờ duyệt theo ngày cụ thể.
+    // Dùng native SQL để tránh lỗi bind tham số boolean trong JPQL trên PostgreSQL (rule 6B).
+    @Query(value = """
+        SELECT ds.* FROM doctor_schedule ds
+        INNER JOIN staff d ON ds.doctor_staff_id = d.staff_id
+        LEFT JOIN department dept ON d.department_id = dept.department_id
+        INNER JOIN dental_service svc ON ds.service_id = svc.service_id
+        LEFT JOIN room r ON ds.room_id = r.room_id
+        WHERE ds.confirm_status = :confirmStatus AND ds.work_date = :workDate
+          AND ((:expiredOnly = true AND ds.work_date < :today) OR (:expiredOnly = false AND ds.work_date >= :today))
+        ORDER BY ds.work_date ASC, ds.start_time ASC
+        """, nativeQuery = true,
+        countQuery = """
+        SELECT COUNT(*) FROM doctor_schedule ds
+        WHERE ds.confirm_status = :confirmStatus AND ds.work_date = :workDate
+          AND ((:expiredOnly = true AND ds.work_date < :today) OR (:expiredOnly = false AND ds.work_date >= :today))
+        """)
+    Page<DoctorSchedule> findPendingByDateAndExpiry(
+            @Param("confirmStatus") Integer confirmStatus,
+            @Param("workDate") LocalDate workDate,
+            @Param("today") LocalDate today,
+            @Param("expiredOnly") boolean expiredOnly,
+            Pageable pageable);
+
+    // Lấy lịch chờ duyệt theo khoa cụ thể.
+    // Dùng native SQL để tránh lỗi bind tham số boolean trong JPQL trên PostgreSQL (rule 6B).
+    @Query(value = """
+        SELECT ds.* FROM doctor_schedule ds
+        INNER JOIN staff d ON ds.doctor_staff_id = d.staff_id
+        LEFT JOIN department dept ON d.department_id = dept.department_id
+        INNER JOIN dental_service svc ON ds.service_id = svc.service_id
+        LEFT JOIN room r ON ds.room_id = r.room_id
+        WHERE ds.confirm_status = :confirmStatus AND dept.department_id = :departmentId
+          AND ((:expiredOnly = true AND ds.work_date < :today) OR (:expiredOnly = false AND ds.work_date >= :today))
+        ORDER BY ds.work_date ASC, ds.start_time ASC
+        """, nativeQuery = true,
+        countQuery = """
+        SELECT COUNT(*) FROM doctor_schedule ds
+        INNER JOIN staff d ON ds.doctor_staff_id = d.staff_id
+        LEFT JOIN department dept ON d.department_id = dept.department_id
+        WHERE ds.confirm_status = :confirmStatus AND dept.department_id = :departmentId
+          AND ((:expiredOnly = true AND ds.work_date < :today) OR (:expiredOnly = false AND ds.work_date >= :today))
+        """)
+    Page<DoctorSchedule> findPendingByDepartmentAndExpiry(
+            @Param("confirmStatus") Integer confirmStatus,
+            @Param("departmentId") Integer departmentId,
+            @Param("today") LocalDate today,
+            @Param("expiredOnly") boolean expiredOnly,
+            Pageable pageable);
+
+    // Lấy lịch chờ duyệt khi có đủ filter ngày và khoa.
+    // Dùng native SQL để tránh lỗi bind tham số boolean trong JPQL trên PostgreSQL (rule 6B).
+    @Query(value = """
+        SELECT ds.* FROM doctor_schedule ds
+        INNER JOIN staff d ON ds.doctor_staff_id = d.staff_id
+        LEFT JOIN department dept ON d.department_id = dept.department_id
+        INNER JOIN dental_service svc ON ds.service_id = svc.service_id
+        LEFT JOIN room r ON ds.room_id = r.room_id
+        WHERE ds.confirm_status = :confirmStatus AND ds.work_date = :workDate
+          AND dept.department_id = :departmentId
+          AND ((:expiredOnly = true AND ds.work_date < :today) OR (:expiredOnly = false AND ds.work_date >= :today))
+        ORDER BY ds.work_date ASC, ds.start_time ASC
+        """, nativeQuery = true,
+        countQuery = """
+        SELECT COUNT(*) FROM doctor_schedule ds
+        INNER JOIN staff d ON ds.doctor_staff_id = d.staff_id
+        LEFT JOIN department dept ON d.department_id = dept.department_id
+        WHERE ds.confirm_status = :confirmStatus AND ds.work_date = :workDate
+          AND dept.department_id = :departmentId
+          AND ((:expiredOnly = true AND ds.work_date < :today) OR (:expiredOnly = false AND ds.work_date >= :today))
+        """)
+    Page<DoctorSchedule> findPendingByDateDepartmentAndExpiry(
             @Param("confirmStatus") Integer confirmStatus,
             @Param("workDate") LocalDate workDate,
             @Param("departmentId") Integer departmentId,
             @Param("today") LocalDate today,
             @Param("expiredOnly") boolean expiredOnly,
-            Pageable pageable
-    );
+            Pageable pageable);
 
     // Kiểm tra overlap thời gian: cùng bác sĩ, cùng ngày, khung giờ giao nhau
     @Query("""
@@ -85,7 +161,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
         """)
     long countActiveBookings(@Param("scheduleId") String scheduleId);
 
-    /**
+    /*
      * Bước 2 — Lấy danh sách bác sĩ DISTINCT có slot khả dụng cho service + ngày bệnh nhân chọn.
      * Điều kiện: confirm_status=CONFIRMED(2), status=AVAILABLE(0), current_slots < max_slots,
      * service khớp serviceId, work_date khớp, is_active=true.
@@ -105,7 +181,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             @Param("serviceId") Integer serviceId,
             @Param("workDate") LocalDate workDate);
 
-    /**
+    /*
      * Bước 3 — Lấy danh sách slot theo service + ngày + bác sĩ (tùy chọn).
      * doctorStaffId = null nghĩa là "bất kỳ bác sĩ nào".
      * Trả về slot còn chỗ, sắp xếp theo start_time.
@@ -127,7 +203,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             @Param("workDate") LocalDate workDate,
             @Param("doctorStaffId") String doctorStaffId);
 
-    /**
+    /*
      * CONSULTATION auto-assign — tìm slot khả dụng cho dịch vụ tư vấn (service_type=3).
      * Sắp xếp theo current_slots ASC để gán cho bác sĩ ít bệnh nhân nhất (load balancing).
      * Lấy phần tử đầu tiên làm slot được gán.
@@ -145,7 +221,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             "ORDER BY ds.currentSlots ASC")
     List<DoctorSchedule> findConsultationSlotsForAutoAssign(@Param("workDate") LocalDate workDate);
 
-    /**
+    /*
      * Kiểm tra overlap thời gian khi bác sĩ tạo lịch mới.
      * Điều kiện overlap: start_time < endTime mới VÀ end_time > startTime mới.
      * Dùng ở DoctorScheduleService (B16) để tránh trùng khung giờ.
@@ -198,7 +274,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             @Param("toDate") LocalDate toDate
     );
 
-    /**
+    /*
      * Lấy slot theo id, fetch sẵn doctor và service để tránh N+1 query.
      * Dùng trong createBooking để validate và lấy thông tin đầy đủ.
      */
@@ -209,7 +285,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             "WHERE ds.doctorScheduleId = :id AND ds.active = true")
     Optional<DoctorSchedule> findByIdWithDetails(@Param("id") String id);
 
-    /**
+    /*
      * Lấy danh sách slot còn chỗ cùng ngày cùng bác sĩ, khác slot hiện tại — dùng cho dời lịch khẩn cấp.
      * Chấp nhận cả confirmStatus=SELF(0) và CONFIRMED(2) vì lễ tân biết bác sĩ đang có mặt.
      * Loại trừ slot đang giữ của booking hiện tại (excludeScheduleId) để tránh hiển thị slot không đổi được gì.
@@ -231,7 +307,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             @Param("workDate") LocalDate workDate,
             @Param("excludeScheduleId") String excludeScheduleId);
 
-    /**
+    /*
      * Lấy slot theo id kèm Pessimistic Write Lock — dùng trong createBooking để ngăn race condition.
      * Khi thread A đang giữ lock, thread B phải đợi đến khi transaction A commit/rollback mới được đọc.
      * Không dùng JOIN FETCH ở đây vì PESSIMISTIC_WRITE không tương thích với fetch join nhiều bảng trong một số DB.
@@ -257,7 +333,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             @Param("doctorStaffId") String doctorStaffId,
             @Param("workDate") LocalDate workDate);
 
-    /**
+    /*
      * Lấy danh sách slot khả dụng cho luồng walk-in của lễ tân.
      * Nới lỏng hơn patient: chấp nhận confirmStatus=SELF(0) lẫn CONFIRMED(2),
      * vì lễ tân biết bác sĩ đang có mặt ngay cả khi slot chưa qua duyệt admin.

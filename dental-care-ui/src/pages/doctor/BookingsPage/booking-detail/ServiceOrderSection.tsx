@@ -1,18 +1,25 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
-  createServiceOrder,
   addServiceOrderItem,
   removeServiceOrderItem,
   sendServiceOrder,
   type ServiceOrderResponse,
 } from "../../../../api/serviceOrderApi";
-import { type InvoiceResponse } from "../../../../api/invoiceApi";
+import {
+  addInvoiceItem,
+  confirmInvoice,
+  createDraftInvoice,
+  removeInvoiceItem,
+  type InvoiceResponse,
+} from "../../../../api/invoiceApi";
 import { type BookingDetailResponse } from "../../../../api/doctorBookingApi";
 import { type MedicalRecordResponse } from "../../../../api/medicalRecordApi";
 import type { DentalServiceResponse } from "../../../../types/dentalService";
 import { buildClinicPdf, openPdfInNewTab, downloadPdfBlob } from "../../../../utils/buildClinicPdf";
 import { formatCurrency } from "../../../../utils/formatUtils";
 import { toast } from "sonner";
+import { createPortal } from "react-dom";
+import { createIdempotencyKey } from "../../../../utils/idempotency";
 
 // Khối phiếu chỉ định dịch vụ: tạo order, thêm/xóa item, gửi sang quầy, xem tóm tắt sau khi gửi
 export function ServiceOrderSection({
@@ -36,19 +43,19 @@ export function ServiceOrderSection({
   isDone: boolean;
   onChanged: () => Promise<void>;
 }) {
-  const [creating, setCreating] = useState(false);
+  const [creatingInvoice, setCreatingInvoice] = useState(false);
 
-  // Tạo phiếu chỉ định DRAFT mới khi bác sĩ bắt đầu chỉ định dịch vụ
-  const handleCreateOrder = async () => {
-    setCreating(true);
+  // Tạo Invoice DRAFT để bác sĩ chuẩn bị khoản thu cho ca đang khám.
+  const handleCreateInvoice = async () => {
+    setCreatingInvoice(true);
     try {
-      await createServiceOrder(bookingId);
-      toast.success("Đã tạo phiếu chỉ định dịch vụ.");
+      await createDraftInvoice(bookingId);
+      toast.success("Đã tạo khoản thu nháp.");
       await onChanged();
     } catch {
-      toast.error("Tạo phiếu chỉ định thất bại. Vui lòng thử lại.");
+      toast.error("Không thể tạo khoản thu nháp.");
     } finally {
-      setCreating(false);
+      setCreatingInvoice(false);
     }
   };
 
@@ -63,6 +70,24 @@ export function ServiceOrderSection({
         )}
       </div>
 
+      {(booking.bookingStatus === 3
+        || (booking.bookingStatus === 7 && booking.clinicalCompletedAt != null))
+        && !invoice && hasMedicalRecord && !serviceOrder && (
+        <div className="rounded-2xl border border-dental-200 bg-dental-50 p-4">
+          <p className="text-sm font-medium text-dental-800">Chỉ định dịch vụ cho buổi khám</p>
+          <p className="mt-1 text-xs text-dental-700">Chọn dịch vụ và lập khoản thu nháp. Khi gửi sang quầy, lễ tân sẽ xác nhận thanh toán.</p>
+          <button type="button" className="btn btn-primary mt-3" disabled={creatingInvoice} onClick={handleCreateInvoice}>
+            {creatingInvoice ? "Đang tạo..." : "Chọn dịch vụ"}
+          </button>
+        </div>
+      )}
+
+      {invoice?.status === 0 && (
+        <InvoiceDraftEditor bookingId={bookingId} invoice={invoice} booking={booking} services={services} onChanged={onChanged} />
+      )}
+
+      {invoice && invoice.status > 0 && !isDone && <InvoiceSummary invoice={invoice} />}
+
       {/* Đã hoàn thành — thu ngân đã lập hóa đơn chính thức */}
       {isDone && invoice && (
         <div className="space-y-3">
@@ -76,20 +101,8 @@ export function ServiceOrderSection({
         </div>
       )}
 
-      {/* Chưa có phiếu chỉ định và chưa có hóa đơn */}
-      {!serviceOrder && !invoice && !isDone && (
-        <>
-          {!hasMedicalRecord && (
-            <p className="text-sm text-neutral-400">
-              Vui lòng tạo phiếu khám trước khi lập phiếu chỉ định dịch vụ.
-            </p>
-          )}
-          {hasMedicalRecord && (
-            <button className="btn btn-primary" disabled={creating} onClick={handleCreateOrder}>
-              {creating ? "Đang tạo..." : "+ Tạo phiếu chỉ định dịch vụ"}
-            </button>
-          )}
-        </>
+      {!serviceOrder && !invoice && !hasMedicalRecord && !isDone && (
+        <p className="text-sm text-neutral-500">Lưu phiếu khám trước khi chọn dịch vụ.</p>
       )}
 
       {/* Đang soạn phiếu DRAFT */}
@@ -114,11 +127,155 @@ export function ServiceOrderSection({
             Giá trên phiếu mang tính tham khảo, giá chính thức xác nhận tại quầy.
           </p>
           {medicalRecord && (
-            <MedicalRecordExportAction booking={booking} medicalRecord={medicalRecord} />
+            <MedicalRecordExportAction booking={booking} medicalRecord={medicalRecord} serviceOrder={serviceOrder} />
           )}
         </div>
       )}
     </section>
+  );
+}
+
+// Bác sĩ chủ động chọn thời điểm thu tiền cho khoản thu của ca khám.
+function CollectionFlowPicker({ value, onChange, allowPreProcedure = true }: {
+  value: "POST_EXAM" | "PRE_PROCEDURE" | "";
+  onChange: (value: "POST_EXAM" | "PRE_PROCEDURE" | "") => void;
+  allowPreProcedure?: boolean;
+}) {
+  return <div>
+    <label className="form-label" htmlFor="collection-flow">Thời điểm thu tiền</label>
+    <select id="collection-flow" className="input" value={value}
+      onChange={(event) => onChange(event.target.value as typeof value)}>
+      <option value="">Bác sĩ chọn luồng thu</option>
+      <option value="POST_EXAM">Thu sau khám</option>
+      {allowPreProcedure && <option value="PRE_PROCEDURE">Thu trước thủ thuật</option>}
+    </select>
+    <p className="mt-1 text-xs text-neutral-500">Lựa chọn này do bác sĩ quyết định, không dựa vào số tiền.</p>
+  </div>;
+}
+
+// Soạn và chốt Invoice DRAFT theo luồng do bác sĩ chọn.
+function InvoiceDraftEditor({
+  bookingId,
+  invoice,
+  booking,
+  services,
+  onChanged,
+}: {
+  bookingId: string;
+  invoice: InvoiceResponse;
+  booking: BookingDetailResponse;
+  services: DentalServiceResponse[];
+  onChanged: () => Promise<void>;
+}) {
+  const [serviceId, setServiceId] = useState("");
+  const [description, setDescription] = useState("");
+  const [unitPrice, setUnitPrice] = useState(0);
+  const [quantity, setQuantity] = useState(1);
+  const [saving, setSaving] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [collectionFlow, setCollectionFlow] = useState<"POST_EXAM" | "PRE_PROCEDURE" | "">("");
+  const confirmKey = useRef<string | null>(null);
+
+  const handleSelectService = (value: string) => {
+    setServiceId(value);
+    const service = services.find((item) => String(item.serviceId) === value);
+    if (service) {
+      setDescription(service.serviceName);
+      setUnitPrice(service.price);
+    }
+  };
+
+  const handleAdd = async () => {
+    if (!description.trim() || unitPrice <= 0 || quantity < 1) {
+      toast.warning("Vui lòng nhập đủ mô tả, đơn giá và số lượng.");
+      return;
+    }
+    setSaving(true);
+    try {
+      await addInvoiceItem(invoice.invoiceId, {
+        serviceId: serviceId || undefined,
+        description: description.trim(),
+        unitPrice,
+        quantity,
+      });
+      setServiceId("");
+      setDescription("");
+      setUnitPrice(0);
+      setQuantity(1);
+      await onChanged();
+    } catch {
+      toast.error("Không thể thêm khoản thu.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleConfirm = async () => {
+    if (invoice.items.length === 0) {
+      toast.warning("Hóa đơn phải có ít nhất một khoản thu.");
+      return;
+    }
+    if (!collectionFlow) {
+      toast.warning("Vui lòng chọn thời điểm thu tiền.");
+      return;
+    }
+    setConfirming(true);
+    confirmKey.current ??= createIdempotencyKey();
+    try {
+      await confirmInvoice(bookingId, collectionFlow, confirmKey.current);
+      confirmKey.current = null;
+      toast.success(collectionFlow === "POST_EXAM"
+        ? "Đã gửi khoản thu. Tiếp tục hoàn thành hồ sơ chuyên môn."
+        : "Đã gửi bệnh nhân thu tiền trước thủ thuật.");
+      await onChanged();
+    } catch {
+      toast.error("Không thể gửi khoản thu. Vui lòng tải lại trạng thái ca khám.");
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  return (
+    <div className="space-y-4 rounded-2xl border border-neutral-200 p-4">
+      <div className="flex items-center justify-between">
+        <div>
+          <p className="font-medium text-neutral-800">Dịch vụ đã chọn</p>
+          <p className="text-xs text-neutral-500">Kiểm tra kỹ các khoản trước khi gửi sang quầy.</p>
+        </div>
+        <span className="badge badge-warning">Đang soạn</span>
+      </div>
+      <div className="grid gap-3 md:grid-cols-2">
+        <select className="input" value={serviceId} onChange={(event) => handleSelectService(event.target.value)}>
+          <option value="">Chọn dịch vụ hoặc nhập tự do</option>
+          {services.map((service) => <option key={service.serviceId} value={service.serviceId}>{service.serviceName}</option>)}
+        </select>
+        <input className="input" placeholder="Mô tả khoản thu" value={description} onChange={(event) => setDescription(event.target.value)} />
+        <input className="input" type="number" min={1} placeholder="Đơn giá" value={unitPrice || ""} onChange={(event) => setUnitPrice(Number(event.target.value))} />
+        <input className="input" type="number" min={1} value={quantity} onChange={(event) => setQuantity(Number(event.target.value))} />
+      </div>
+      <button type="button" className="btn btn-secondary" disabled={saving} onClick={handleAdd}>{saving ? "Đang thêm..." : "+ Thêm khoản thu"}</button>
+      {invoice.items.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead><tr className="text-left text-neutral-500"><th className="py-2">Nội dung</th><th>SL</th><th>Thành tiền</th><th /></tr></thead>
+            <tbody>{invoice.items.map((item) => (
+              <tr key={item.invoiceItemId} className="border-t border-neutral-100">
+                <td className="py-2">{item.description}</td><td>{item.quantity}</td><td>{formatCurrency(item.subtotal)}</td>
+                <td className="text-right"><button type="button" className="btn btn-danger" onClick={async () => { await removeInvoiceItem(invoice.invoiceId, item.invoiceItemId); await onChanged(); }}>Xóa</button></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      <CollectionFlowPicker value={collectionFlow} allowPreProcedure={!booking.clinicalCompletedAt}
+        onChange={(flow) => { setCollectionFlow(flow); confirmKey.current = null; }} />
+      <div className="flex items-center justify-between border-t border-neutral-100 pt-3">
+        <span className="font-semibold text-neutral-800">Tổng: {formatCurrency(invoice.totalAmount)}</span>
+        <button type="button" className="btn btn-primary" disabled={confirming || invoice.items.length === 0 || !collectionFlow} onClick={handleConfirm}>
+          {confirming ? "Đang gửi..." : "Gửi khoản thu"}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -148,6 +305,7 @@ function ServiceOrderDraftEditor({
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [collectionFlow, setCollectionFlow] = useState<"POST_EXAM" | "PRE_PROCEDURE" | "">("");
 
   const popularServices = getPopularServices(services);
 
@@ -213,6 +371,10 @@ function ServiceOrderDraftEditor({
       toast.warning("Phiếu chỉ định phải có ít nhất một dịch vụ.");
       return;
     }
+    if (!collectionFlow) {
+      toast.warning("Vui lòng chọn thời điểm thu tiền.");
+      return;
+    }
     setShowConfirmModal(true);
   };
 
@@ -220,7 +382,8 @@ function ServiceOrderDraftEditor({
     setShowConfirmModal(false);
     setConfirming(true);
     try {
-      await sendServiceOrder(serviceOrderId);
+      if (!collectionFlow) return;
+      await sendServiceOrder(serviceOrderId, collectionFlow);
       toast.success("Đã gửi phiếu chỉ định sang quầy thu ngân.");
       await onChanged();
     } catch {
@@ -233,24 +396,26 @@ function ServiceOrderDraftEditor({
   return (
     <div className="space-y-4">
       {/* Modal xác nhận gửi phiếu sang quầy */}
-      {showConfirmModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
-          <div className="card w-full max-w-sm mx-4 space-y-4">
-            <div className="text-base font-medium text-neutral-800">Xác nhận gửi phiếu chỉ định</div>
+      {showConfirmModal && createPortal(
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-900/50 p-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="confirm-service-order-title" className="card max-h-[calc(100vh-2rem)] w-full max-w-md space-y-4 overflow-y-auto p-5">
+            <div id="confirm-service-order-title" className="text-base font-medium text-neutral-800">Xác nhận gửi phiếu chỉ định</div>
             <p className="text-sm text-neutral-600">
-              Sau khi gửi, bạn <span className="font-medium text-red-500">không thể thêm hoặc xoá dịch vụ</span> nữa.
-              Thu ngân sẽ xác nhận giá và lập hóa đơn chính thức. Giá trên phiếu mang tính tham khảo.
+              Sau khi gửi, thu ngân sẽ lập Invoice theo luồng bạn đã chọn.
+              Bạn <span className="font-medium text-red-500">không thể thêm, xoá hoặc hủy phiếu</span> nữa.
             </p>
             <p className="text-sm text-neutral-500">Bạn có chắc chắn muốn tiếp tục?</p>
             <div className="flex gap-2 pt-1">
               <button
+                type="button"
                 className="btn btn-primary"
                 disabled={confirming}
                 onClick={handleSendSubmit}
               >
-                Đồng ý, gửi sang quầy
+                Gửi phiếu sang quầy
               </button>
               <button
+                type="button"
                 className="btn btn-secondary"
                 onClick={() => setShowConfirmModal(false)}
               >
@@ -258,7 +423,8 @@ function ServiceOrderDraftEditor({
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
       {/* Chip gợi ý dịch vụ hay dùng — click để điền nhanh vào form */}
@@ -317,7 +483,7 @@ function ServiceOrderDraftEditor({
               <td>{item.quantity}</td>
               <td>{formatCurrency(item.subtotal)}</td>
               <td>
-                <button className="btn btn-danger" onClick={() => handleRemoveItem(item.serviceOrderItemId)}>
+                <button type="button" className="btn btn-danger" onClick={() => handleRemoveItem(item.serviceOrderItemId)}>
                   Xoá
                 </button>
               </td>
@@ -391,12 +557,13 @@ function ServiceOrderDraftEditor({
         </div>
       </div>
 
-      <button className="btn btn-primary" disabled={saving} onClick={handleAddItem}>
+      <button type="button" className="btn btn-primary" disabled={saving} onClick={handleAddItem}>
         + Thêm dịch vụ
       </button>
 
       <div className="border-t border-neutral-100 pt-3">
-        <button className="btn btn-primary" disabled={confirming} onClick={handleSend}>
+        <CollectionFlowPicker value={collectionFlow} onChange={setCollectionFlow} />
+        <button type="button" className="btn btn-primary mt-3" disabled={confirming || !collectionFlow} onClick={handleSend}>
           Gửi sang quầy thanh toán
         </button>
       </div>
@@ -444,9 +611,11 @@ function ServiceOrderSummary({ serviceOrder }: { serviceOrder: ServiceOrderRespo
 function MedicalRecordExportAction({
   booking,
   medicalRecord,
+  serviceOrder,
 }: {
   booking: BookingDetailResponse;
   medicalRecord: MedicalRecordResponse;
+  serviceOrder: ServiceOrderResponse;
 }) {
   const [viewing, setViewing] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -455,7 +624,7 @@ function MedicalRecordExportAction({
     setViewing(true);
     try {
       // Tạo PDF chỉ gồm phiếu khám — invoice = null vì chưa có hóa đơn chính thức
-      const blob = await buildClinicPdf(booking, medicalRecord, null);
+      const blob = await buildClinicPdf(booking, medicalRecord, null, serviceOrder);
       openPdfInNewTab(blob);
     } catch {
       toast.error("Xem phiếu khám thất bại.");
@@ -467,9 +636,9 @@ function MedicalRecordExportAction({
   const handleExport = async () => {
     setExporting(true);
     try {
-      const blob = await buildClinicPdf(booking, medicalRecord, null);
+      const blob = await buildClinicPdf(booking, medicalRecord, null, serviceOrder);
       downloadPdfBlob(blob, `phieu-kham-${booking.bookingCode}.pdf`);
-      toast.success("Đã xuất phiếu khám PDF.");
+      toast.success("Đã xuất tệp phiếu khám.");
     } catch {
       toast.error("Xuất phiếu khám thất bại.");
     } finally {
@@ -493,6 +662,14 @@ function MedicalRecordExportAction({
 function InvoiceSummary({ invoice }: { invoice: InvoiceResponse }) {
   return (
     <div className="space-y-2">
+      <div className="flex flex-wrap gap-2 text-sm">
+        <span className="badge badge-info">{invoice.collectionFlow === "POST_EXAM" ? "Thu sau khám"
+          : invoice.collectionFlow === "PRE_PROCEDURE" ? "Thu trước thủ thuật"
+            : invoice.collectionFlow === "SCHEDULE_ONLY" ? "Thu kỳ điều trị" : "Chưa chọn luồng"}</span>
+        <span className={`badge ${invoice.status === 2 ? "badge-success" : "badge-warning"}`}>
+          {invoice.status === 2 ? "Đã thu" : "Chờ thu"}
+        </span>
+      </div>
       <table className="data-table">
         <thead>
           <tr>
@@ -555,9 +732,9 @@ function InvoiceExportActions({
     try {
       const blob = await buildClinicPdf(booking, medicalRecord, invoice);
       downloadPdfBlob(blob, `hoa-don-${invoice.bookingCode}.pdf`);
-      toast.success("Đã xuất hóa đơn PDF.");
+      toast.success("Đã xuất tệp hóa đơn.");
     } catch {
-      toast.error("Xuất hóa đơn PDF thất bại. Vui lòng thử lại.");
+      toast.error("Không thể xuất tệp hóa đơn. Vui lòng thử lại.");
     } finally {
       setExporting(false);
     }

@@ -110,7 +110,7 @@ export default function ProfileEditForm({
                   onProfileUpdate(res.data.data);
                   toast.success("Thêm ảnh bằng cấp thành công.");
                 } catch (err) {
-                  toast.error(getErrorMessage(err, "Upload ảnh thất bại."));
+                  toast.error(getErrorMessage(err, "Không thể tải ảnh lên."));
                 } finally {
                   onUploadingCertChange(false);
                   e.target.value = "";
@@ -118,7 +118,7 @@ export default function ProfileEditForm({
               }} />
           </label>
           <p className="text-xs text-neutral-400 mt-1.5">
-            Ảnh bằng cấp được lưu ngay khi upload, không cần nhấn "Lưu thay đổi". Định dạng jpg/png/webp, tối đa 5MB.
+            Ảnh bằng cấp được lưu ngay khi tải lên, không cần nhấn "Lưu thay đổi". Định dạng JPG/PNG/WebP, tối đa 5 MB.
           </p>
         </div>
 

@@ -13,6 +13,7 @@ import TransferDoctorModal from "../TransferDoctorModal";
 import CheckInArrivalsTable from "./CheckInArrivalsTable";
 import SectionLoadError from "../../../components/ui/SectionLoadError";
 import { todayIso } from "./checkInPageUtils";
+import { useSseStream } from "../../../hooks/useSseStream";
 
 const PAGE_SIZE = 20;
 const STATUS_OPTIONS = [
@@ -41,32 +42,46 @@ export default function CheckInArrivalsView() {
   const [transferTarget, setTransferTarget] = useState<BookingTaskResponse | null>(null);
   const [rescheduleTarget, setRescheduleTarget] = useState<BookingTaskResponse | null>(null);
   const checkInKeys = useRef(new Map<string, string>());
+  const bookingsRequestVersion = useRef(0);
 
-  // Tải lịch hẹn theo ngày và bộ lọc hiện tại, giữ kết quả cũ khi tự làm mới.
-  const fetchBookings = useCallback(async () => {
-    setLoading(true);
+  // Tải lịch hẹn theo bộ lọc hiện tại; request cũ không được ghi đè kết quả sau event.
+  const fetchBookings = useCallback(async (silent = false) => {
+    const version = ++bookingsRequestVersion.current;
+    if (!silent) setLoading(true);
     try {
       const response = await getTodayBookings({ date, keyword, status: statusFilter, page, size: PAGE_SIZE });
+      if (version !== bookingsRequestVersion.current) return;
       const result = response.data.data;
       setBookings(result.content);
       setTotalPages(result.totalPages);
       setTotalElements(result.totalElements);
       setError(null);
     } catch (fetchError) {
-      setError(getErrorMessage(fetchError, "Không thể tải danh sách lịch hẹn"));
+      if (version === bookingsRequestVersion.current) setError(getErrorMessage(fetchError, "Không thể tải danh sách lịch hẹn"));
     } finally {
-      setInitialLoad(false);
-      setLoading(false);
+      if (version === bookingsRequestVersion.current) {
+        setInitialLoad(false);
+        setLoading(false);
+      }
     }
   }, [date, keyword, statusFilter, page]);
 
-  useEffect(() => {
-    fetchBookings();
-  }, [fetchBookings]);
+  // Danh sách nhận tín hiệu sau commit và luôn đọc lại API sau mở stream hoặc reconnect.
+  useSseStream({
+    onEvent: (event) => { if (event.type === "ARRIVALS_CHANGED") void fetchBookings(true); },
+    onFirstOpen: () => { void fetchBookings(true); },
+    onReconnect: () => { void fetchBookings(true); },
+  });
 
   useEffect(() => {
+    fetchBookings();
+    return () => { bookingsRequestVersion.current++; };
+  }, [fetchBookings]);
+
+  // Giữ polling dự phòng đến khi kiểm thử đủ các nguồn thay đổi của lịch đến khám.
+  useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState === "visible") fetchBookings();
+      if (document.visibilityState === "visible") void fetchBookings(true);
     };
     const intervalId = window.setInterval(refresh, 30_000);
     document.addEventListener("visibilitychange", refresh);
@@ -123,7 +138,7 @@ export default function CheckInArrivalsView() {
           <h2 className="text-lg font-medium text-neutral-900">Xác nhận bệnh nhân có lịch hẹn đã đến</h2>
           <p className="mt-1 text-sm text-neutral-500">Tìm theo tên hoặc mã ca khám, đối chiếu thông tin rồi xác nhận.</p>
         </div>
-        <button type="button" className="btn btn-secondary" disabled={loading} onClick={fetchBookings}>
+        <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => { void fetchBookings(); }}>
           <RefreshCw size={16} /> Làm mới
         </button>
       </div>

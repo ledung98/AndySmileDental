@@ -34,20 +34,15 @@ public interface IDoctorBookingService {
      * Tiếp nhận bệnh nhân: chuyển booking từ CONFIRMED hoặc CHECKED_IN sang IN_PROGRESS.
      * Bác sĩ chỉ được tiếp nhận booking thuộc lịch của chính mình.
      */
-    BookingDetailResponse acceptBooking(String bookingId, String staffId);
+    BookingDetailResponse acceptBooking(String bookingId, String staffId, String idempotencyKey);
 
-    /**
-     * Hoàn thành khám: chuyển booking từ IN_PROGRESS sang DONE.
-     * Nếu chưa có MedicalRecord và force=false → trả về Map {"requiresConfirmation": true}
-     * để FE hiển thị dialog xác nhận.
-     * Nếu force=true → cho DONE luôn dù không có MedicalRecord.
-     * Gửi notification in-app cho bệnh nhân sau khi DONE.
-     */
-    Map<String, Object> completeBooking(String bookingId, String staffId, boolean force);
+    /** Bác sĩ xác nhận hoàn thành chuyên môn, sau đó chờ thu hoặc kết thúc ca đã thu. */
+    BookingDetailResponse completeVisit(String bookingId, String staffId, String idempotencyKey);
 
     /** Hoàn tất ca không thu sau khi hồ sơ chuyên môn đạt điều kiện tối thiểu. */
     Map<String, Object> completeWithoutCharge(String bookingId,
                                               String staffId,
-                                              CompleteWithoutChargeRequest request);
+                                              CompleteWithoutChargeRequest request,
+                                              String idempotencyKey);
 
 }

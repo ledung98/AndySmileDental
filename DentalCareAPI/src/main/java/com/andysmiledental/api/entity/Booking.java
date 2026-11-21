@@ -91,6 +91,10 @@ public class Booking {
     @Column(name = "completed_at")
     private LocalDateTime completedAt;
 
+    // Mốc bác sĩ xác nhận xong chuyên môn, độc lập với thời điểm thu tiền.
+    @Column(name = "clinical_completed_at")
+    private LocalDateTime clinicalCompletedAt;
+
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
 

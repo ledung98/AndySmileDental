@@ -1,5 +1,6 @@
 package com.andysmiledental.api.dto.response.doctor;
 
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import lombok.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -24,6 +25,7 @@ public class BookingTaskResponse {
 
     private LocalDateTime bookedAt;
     private LocalDateTime checkedInAt;
+    private Integer queueNumber;
 
     // ── Payment
     // 0=UNPAID 1=PAID
@@ -31,12 +33,16 @@ public class BookingTaskResponse {
 
     // 0=OFFLINE 1=VNPAY
     private Integer paymentMethod;
+    private InvoiceCollectionFlow collectionFlow;
+    private LocalDateTime clinicalCompletedAt;
 
     // ── Schedule info
     private LocalDate scheduledDate;
     private LocalTime startTime;
+    private LocalTime endTime;
     private String serviceName;
     private String roomName;
+    private String doctorName;
 
     // ── Patient info
     private String patientId;

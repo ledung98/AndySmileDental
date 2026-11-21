@@ -37,8 +37,8 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
   const canSubmit = !submitting && reason.trim().length > 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 px-4">
+      <div className="bg-surface-raised rounded-2xl border border-neutral-200 w-full max-w-md p-6 space-y-4">
         <h2 className="text-base font-medium text-neutral-800">Xác nhận hủy lịch</h2>
         <p className="text-sm text-neutral-500">
           Bạn sắp hủy lịch hẹn{" "}
@@ -57,13 +57,13 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
                   type="button"
                   disabled={submitting}
                   onClick={() => handleChipClick(chip)}
-                  className="px-3 py-1 rounded-full text-[13px] border transition-colors"
-                  style={{
-                    background: selectedChip === chip ? "#E1F5EE" : "var(--surface-1)",
-                    borderColor: selectedChip === chip ? "#1D9E75" : "var(--color-neutral-200)",
-                    color: selectedChip === chip ? "#0F6E56" : "var(--color-neutral-600)",
-                    cursor: submitting ? "not-allowed" : "pointer",
-                  }}
+                  className={[
+                    "px-3 py-1 rounded-full text-[13px] border transition-colors",
+                    selectedChip === chip
+                      ? "bg-accent-50 border-accent-500 text-accent-700"
+                      : "bg-surface-raised border-neutral-200 text-neutral-600",
+                    submitting ? "cursor-not-allowed" : "cursor-pointer",
+                  ].join(" ")}
                 >
                   {chip}
                 </button>
@@ -92,7 +92,7 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
           />
           {/* Báo lỗi inline khi chọn "Khác" nhưng chưa nhập */}
           {isCustom && reason.trim().length === 0 && (
-            <p className="text-[12px]" style={{ color: "#E24B4A" }}>
+            <p className="text-[12px] text-red-500">
               Vui lòng nhập lý do cụ thể.
             </p>
           )}

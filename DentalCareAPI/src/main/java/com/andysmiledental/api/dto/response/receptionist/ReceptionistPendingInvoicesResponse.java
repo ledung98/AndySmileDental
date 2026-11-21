@@ -1,5 +1,6 @@
 package com.andysmiledental.api.dto.response.receptionist;
 
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,5 +20,8 @@ public class ReceptionistPendingInvoicesResponse {
         private String serviceSummary;
         private BigDecimal finalAmount;
         private LocalDateTime pendingSince;
+        private InvoiceCollectionFlow collectionFlow;
+        private Integer bookingStatus;
+        private LocalDateTime clinicalCompletedAt;
     }
 }

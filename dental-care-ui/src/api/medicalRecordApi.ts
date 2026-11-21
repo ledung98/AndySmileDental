@@ -43,6 +43,9 @@ export interface MedicalRecordResponse {
   // 0=SINGLE 1=BRACES 2=IMPLANT 3=CONSULTATION
   serviceType: number
   initialDiagnosis: string | null
+  finalDiagnosis: string | null
+  professionalConclusion: string | null
+  followUpNote: string | null
   toothPosition: string | null
   reExaminationDate: string | null
   editedAfterDone: boolean
@@ -55,12 +58,22 @@ export interface MedicalRecordResponse {
 export interface CreateMedicalRecordRequest {
   // serviceType không cần gửi từ FE, BE tự lấy từ booking.doctorSchedule.service.serviceType
   toothPosition?: string
+  initialDiagnosis?: string
+  followUpNote?: string
+  reExaminationDate?: string
 }
 
 export interface UpdateMedicalRecordRequest {
   initialDiagnosis?: string
+  finalDiagnosis?: string
+  professionalConclusion?: string
+  followUpNote?: string
   toothPosition?: string
   reExaminationDate?: string
+}
+
+export interface AmendMedicalRecordRequest extends UpdateMedicalRecordRequest {
+  reason: string
 }
 
 // Field áp dụng tuỳ serviceType, các field không liên quan để trống
@@ -105,6 +118,10 @@ export const createMedicalRecord = (bookingId: string, data: CreateMedicalRecord
 // Cập nhật thông tin chính của phiếu khám (cho phép sửa cả sau DONE)
 export const updateMedicalRecord = (medicalRecordId: string, data: UpdateMedicalRecordRequest) =>
   api.put<ApiResponse<MedicalRecordResponse>>(`/doctor/medical-records/${medicalRecordId}`, data)
+
+// Bổ sung phiếu khám sau DONE trong cùng ngày, bắt buộc có lý do để lưu audit.
+export const amendMedicalRecord = (medicalRecordId: string, data: AmendMedicalRecordRequest) =>
+  api.post<ApiResponse<MedicalRecordResponse>>(`/doctor/medical-records/${medicalRecordId}/amend`, data)
 
 // Thêm chi tiết khám (entry) vào phiếu khám đã có
 export const addRecordEntry = (medicalRecordId: string, data: CreateRecordEntryRequest) =>

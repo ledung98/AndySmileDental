@@ -52,7 +52,7 @@ export interface WalkInBookingRequest {
 export const getMyReceptionistProfile = () =>
   api.get<ApiResponse<StaffResponse>>("/receptionist/profile");
 
-// Lấy danh sách booking theo ngày cho lễ tân — lọc keyword (tên bệnh nhân/booking_code) và status
+// Lấy danh sách booking theo ngày cho lễ tân, lọc keyword và status.
 export const getTodayBookings = (params?: {
   date?: string;
   keyword?: string;
@@ -93,10 +93,11 @@ export const getWalkInAvailableSlots = (params: {
   api.get<ApiResponse<WalkInAvailableSlotResponse[]>>("/receptionist/slots", { params });
 
 // Tạo booking walk-in, set thẳng CHECKED_IN(2)
-export const createWalkInBooking = (data: WalkInBookingRequest) =>
+export const createWalkInBooking = (data: WalkInBookingRequest, idempotencyKey: string) =>
   api.post<ApiResponse<{ bookingId: string; bookingCode: string; patientName: string; doctorName: string; workDate: string; startTime: string }>>(
     "/receptionist/bookings",
     data,
+    { headers: { "Idempotency-Key": idempotencyKey } },
   );
 
 // ── Emergency reschedule APIs ──

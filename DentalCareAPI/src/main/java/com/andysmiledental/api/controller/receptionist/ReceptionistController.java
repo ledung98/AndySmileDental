@@ -90,10 +90,12 @@ public class ReceptionistController {
     @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
     public ResponseEntity<ApiResponse<BookingResponse>> createWalkInBooking(
             @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
             @RequestBody @Valid WalkInBookingRequest request
     ) {
         String receptionistAccountId = userDetails.getAccountId();
-        BookingResponse result = receptionistService.createWalkInBooking(request, receptionistAccountId);
+        BookingResponse result = receptionistService.createWalkInBooking(
+                request, receptionistAccountId, idempotencyKey);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Tạo lịch walk-in thành công", result));
     }
@@ -101,7 +103,7 @@ public class ReceptionistController {
     /**
      * Mở khóa tài khoản bị khóa do bỏ lịch liên tiếp.
      * Reset consecutive_noshow_count về 0, ghi log lý do mở khóa.
-     * Lý do mở khóa là bắt buộc — không nhập thì API trả lỗi 400.
+     * Lý do mở khóa là bắt buộc, không nhập thì API trả lỗi 400.
      *
      * POST /api/receptionist/accounts/{accountId}/unlock
      */

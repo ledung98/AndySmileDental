@@ -12,6 +12,7 @@ export default function ScheduleApprovalPage() {
     schedules,
     loading,
     isInitialLoad,
+    loadError,
     totalElements,
     totalPages,
     departments,
@@ -26,6 +27,7 @@ export default function ScheduleApprovalPage() {
     handleDeptChange,
     handleToggleExpired,
     handleClearFilter,
+    retryLoad,
     selectedIds,
     selectAllCrossPage,
     allPageSelected,
@@ -50,17 +52,13 @@ export default function ScheduleApprovalPage() {
   return (
     <div className="space-y-5 animate-fadeIn">
       <PageHeader
-        breadcrumb={[{ label: "Admin" }, { label: "Lịch bác sĩ" }]}
+        breadcrumb={[{ label: "Quản trị" }, { label: "Lịch bác sĩ" }]}
         title="Phê duyệt lịch bác sĩ"
         subtitle="Xem xét và phê duyệt lịch làm việc từ bác sĩ"
         action={
-          !loading ? (
-            <span
-              className={`badge ${expiredOnly ? "badge-danger" : "badge-warning"}`}
-            >
-              {totalElements} lịch {expiredOnly ? "đã quá hạn" : "đang chờ"}
-            </span>
-          ) : undefined
+          <span className={`badge ${expiredOnly ? "badge-danger" : "badge-warning"}`}>
+            {loading && isInitialLoad ? "Đang tải..." : `${totalElements} lịch ${expiredOnly ? "đã quá hạn" : "đang chờ"}`}
+          </span>
         }
       />
 
@@ -108,6 +106,20 @@ export default function ScheduleApprovalPage() {
           onBulkApprove={handleBulkApprove}
           onBulkReject={() => setShowBulkReject(true)}
         />
+      )}
+
+      {loadError && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <span>{loadError} Dữ liệu gần nhất vẫn được giữ lại.</span>
+          <button
+            type="button"
+            onClick={retryLoad}
+            disabled={loading}
+            className="btn btn-danger btn-sm"
+          >
+            {loading ? "Đang thử lại..." : "Thử lại"}
+          </button>
+        </div>
       )}
 
       <ScheduleApprovalTable

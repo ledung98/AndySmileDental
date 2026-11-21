@@ -9,12 +9,14 @@ import com.andysmiledental.api.entity.*;
 import com.andysmiledental.api.exception.*;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.doctor.IDoctorScheduleService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -28,6 +30,8 @@ public class DoctorScheduleServiceImpl implements IDoctorScheduleService {
     private final DentalServiceRepository serviceRepository;
     private final RoomRepository roomRepository;
     private final NotificationRepository notificationRepository;
+    private final BookingRepository bookingRepository;
+    private final BookingSsePublisher bookingSsePublisher;
 
     // Lấy staff từ accountId, ném lỗi nếu không phải doctor
     private Staff getDoctorStaffByAccountId(String accountId) {
@@ -176,6 +180,12 @@ public class DoctorScheduleServiceImpl implements IDoctorScheduleService {
             throw new ConflictException("Không thể sửa lịch đang có booking active");
         }
 
+        LocalDate oldWorkDate = schedule.getWorkDate();
+        java.time.LocalTime oldStart = schedule.getStartTime();
+        java.time.LocalTime oldEnd = schedule.getEndTime();
+        Integer oldServiceId = schedule.getService().getServiceId();
+        Integer oldRoomId = schedule.getRoom() == null ? null : schedule.getRoom().getRoomId();
+
         // Cập nhật từng field nếu có truyền lên
         LocalDate newWorkDate = request.getWorkDate() != null ? request.getWorkDate() : schedule.getWorkDate();
         java.time.LocalTime newStart = request.getStartTime() != null ? request.getStartTime() : schedule.getStartTime();
@@ -218,6 +228,18 @@ public class DoctorScheduleServiceImpl implements IDoctorScheduleService {
         if (request.getMaxSlots() != null) schedule.setMaxSlots(request.getMaxSlots());
 
         scheduleRepository.save(schedule);
+        // Slot có Booking kết thúc vẫn có thể đổi thông tin hiển thị trên lịch đến khám.
+        boolean arrivalsChanged = !Objects.equals(oldWorkDate, schedule.getWorkDate())
+                || !Objects.equals(oldStart, schedule.getStartTime())
+                || !Objects.equals(oldEnd, schedule.getEndTime())
+                || !Objects.equals(oldServiceId, schedule.getService().getServiceId())
+                || !Objects.equals(oldRoomId, schedule.getRoom() == null ? null : schedule.getRoom().getRoomId());
+        if (arrivalsChanged) {
+            bookingRepository.findByScheduleId(scheduleId).forEach(booking ->
+                    bookingSsePublisher.publishArrivalsChanged(
+                            booking.getBookingId(), booking.getBookingStatus(),
+                            schedule.getDoctor().getStaffId()));
+        }
         return toResponse(schedule);
     }
 

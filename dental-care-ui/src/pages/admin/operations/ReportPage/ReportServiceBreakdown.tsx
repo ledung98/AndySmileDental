@@ -75,7 +75,7 @@ export default function ReportServiceBreakdown({ data }: ReportServiceBreakdownP
 
       {/* Top 5 đặt nhiều nhất */}
       <section className="card rounded-2xl border border-neutral-200 p-5">
-        <h2 className="text-base font-medium text-teal-700 mb-4">Top 5 — nhiều đặt nhất</h2>
+        <h2 className="text-base font-medium text-teal-700 mb-4">5 dịch vụ được đặt nhiều nhất</h2>
         {data.top5ServicesByBooking.length === 0 ? (
           <p className="text-sm text-neutral-400">Không có dữ liệu</p>
         ) : (
@@ -98,7 +98,7 @@ export default function ReportServiceBreakdown({ data }: ReportServiceBreakdownP
 
       {/* Top 5 hoàn thành nhiều nhất */}
       <section className="card rounded-2xl border border-neutral-200 p-5">
-        <h2 className="text-base font-medium text-teal-700 mb-4">Top 5 — hoàn thành nhiều nhất</h2>
+        <h2 className="text-base font-medium text-teal-700 mb-4">5 dịch vụ hoàn thành nhiều nhất</h2>
         {data.top5ServicesByDone.length === 0 ? (
           <p className="text-sm text-neutral-400">Không có dữ liệu</p>
         ) : (

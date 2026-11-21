@@ -132,7 +132,7 @@ export default function ProfilePage() {
       setForm((f) => ({ ...f, avatarUrl: res.data.data.avatarUrl ?? "" }));
       toast.success("Cập nhật ảnh đại diện thành công.");
     } catch (err) {
-      toast.error(getErrorMessage(err, "Upload ảnh đại diện thất bại."));
+      toast.error(getErrorMessage(err, "Không thể tải ảnh đại diện lên."));
     } finally {
       setUploadingAvatar(false);
       e.target.value = "";
@@ -155,7 +155,7 @@ export default function ProfilePage() {
       setForm((f) => ({ ...f, coverImageUrl: res.data.data.coverImageUrl ?? "" }));
       toast.success("Cập nhật ảnh bìa thành công.");
     } catch (err) {
-      toast.error(getErrorMessage(err, "Upload ảnh bìa thất bại."));
+      toast.error(getErrorMessage(err, "Không thể tải ảnh bìa lên."));
     } finally {
       setUploadingCover(false);
       e.target.value = "";

@@ -4,9 +4,14 @@ import com.andysmiledental.api.dto.response.queue.DoctorAvailabilitySignalRespon
 import com.andysmiledental.api.entity.Staff;
 import com.andysmiledental.api.exception.ConflictException;
 import com.andysmiledental.api.exception.NotFoundException;
+import com.andysmiledental.api.repository.AccountRepository;
 import com.andysmiledental.api.repository.StaffRepository;
 import com.andysmiledental.api.service.interfaces.shared.IDoctorAvailabilitySignalService;
+import com.andysmiledental.api.sse.SseEmitterRegistry;
+import com.andysmiledental.api.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -19,11 +24,14 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilitySignalService {
 
     private static final ZoneId VIETNAM_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final StaffRepository staffRepository;
+    private final AccountRepository accountRepository;
+    private final SseEmitterRegistry sseEmitterRegistry;
     private final ConcurrentHashMap<String, SignalSnapshot> signals = new ConcurrentHashMap<>();
 
     /** Lấy tín hiệu còn hiệu lực của bác sĩ, trả null khi chưa báo hoặc tín hiệu thuộc ngày cũ. */
@@ -46,13 +54,16 @@ public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilityS
                         doctor.getFullName(),
                         availableSlots,
                         now));
+        publishSignalChanged(doctorStaffId);
         return toResponse(updated);
     }
 
     /** Xóa nguyên tử tín hiệu của chính bác sĩ, thao tác lặp lại vẫn giữ kết quả an toàn. */
     @Override
     public void clearDoctorSignal(String doctorStaffId) {
-        signals.remove(doctorStaffId);
+        if (signals.remove(doctorStaffId) != null) {
+            publishSignalChanged(doctorStaffId);
+        }
     }
 
     /** Lấy danh sách tín hiệu trong ngày Việt Nam và xếp tín hiệu cũ hơn lên trước. */
@@ -85,6 +96,30 @@ public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilityS
             }
             return null;
         });
+        publishSignalChanged(doctorStaffId);
+    }
+
+    /** Xóa tín hiệu ngày cũ lúc sang ngày mới và báo các màn hình đang mở đọc lại API. */
+    @Scheduled(cron = "0 0 0 * * *", zone = "Asia/Ho_Chi_Minh")
+    public void expireYesterdaySignals() {
+        signals.forEach((doctorStaffId, snapshot) -> {
+            if (!isToday(snapshot) && signals.remove(doctorStaffId, snapshot)) {
+                publishSignalChanged(doctorStaffId);
+            }
+        });
+    }
+
+    /** Chỉ gửi khóa bác sĩ sau khi map đã đổi; lỗi SSE không làm hỏng thao tác tín hiệu. */
+    private void publishSignalChanged(String doctorStaffId) {
+        var event = new AvailabilitySignalChangedEvent(
+                SseEventType.AVAILABILITY_SIGNAL_CHANGED.name(), doctorStaffId);
+        try {
+            sseEmitterRegistry.sendDistinct(event, "ROLE_RECEPTIONIST", "ROLE_ADMIN");
+            accountRepository.findByStaff_StaffId(doctorStaffId)
+                    .ifPresent(account -> sseEmitterRegistry.send(account.getAccountId(), event));
+        } catch (RuntimeException error) {
+            log.warn("Không thể gửi SSE tín hiệu tiếp nhận của bác sĩ {}", doctorStaffId, error);
+        }
     }
 
     /** Kiểm tra tín hiệu có thuộc ngày hiện tại theo timezone Việt Nam hay không. */
@@ -112,5 +147,9 @@ public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilityS
             int availableSlots,
             LocalDateTime updatedAt
     ) {
+    }
+
+    /** Payload chỉ chứa loại thay đổi và mã bác sĩ, client đọc lại API để lấy trạng thái thật. */
+    public record AvailabilitySignalChangedEvent(String type, String doctorStaffId) {
     }
 }

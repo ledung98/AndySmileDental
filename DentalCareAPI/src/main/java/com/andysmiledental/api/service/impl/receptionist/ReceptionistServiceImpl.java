@@ -1,5 +1,6 @@
 package com.andysmiledental.api.service.impl.receptionist;
 
+import com.andysmiledental.api.constant.BookingStatus;
 import com.andysmiledental.api.dto.request.receptionist.UnlockAccountRequest;
 import com.andysmiledental.api.dto.request.receptionist.WalkInBookingRequest;
 import com.andysmiledental.api.dto.request.receptionist.WalkInPatientRequest;
@@ -24,6 +25,10 @@ import com.andysmiledental.api.repository.DoctorScheduleRepository;
 import com.andysmiledental.api.repository.PatientProfileRepository;
 import com.andysmiledental.api.repository.PatientRepository;
 import com.andysmiledental.api.service.interfaces.receptionist.IReceptionistService;
+import com.andysmiledental.api.service.impl.shared.IdempotencyService;
+import com.andysmiledental.api.service.impl.shared.QueueCommandService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
+import com.andysmiledental.api.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -49,6 +54,9 @@ public class ReceptionistServiceImpl implements IReceptionistService {
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final AccountRepository accountRepository;
     private final AccountUnlockLogRepository accountUnlockLogRepository;
+    private final QueueCommandService queueCommandService;
+    private final IdempotencyService idempotencyService;
+    private final BookingSsePublisher bookingSsePublisher;
 
     /**
      * Tìm bệnh nhân theo tên, SĐT hoặc mã bệnh nhân, trả về tối đa 10 kết quả.
@@ -98,7 +106,7 @@ public class ReceptionistServiceImpl implements IReceptionistService {
                 .build();
         patientRepository.save(patient);
 
-        // Tạo profile SELF không gắn tài khoản — đặc trưng của walk-in
+        // Tạo profile SELF không gắn tài khoản, đây là đặc trưng của walk-in.
         PatientProfile profile = PatientProfile.builder()
                 .patientProfileId(UUID.randomUUID().toString())
                 .patient(patient)
@@ -139,6 +147,7 @@ public class ReceptionistServiceImpl implements IReceptionistService {
                                 ? ds.getDoctor().getDepartment().getDepartmentName() : null)
                         .workDate(ds.getWorkDate())
                         .startTime(ds.getStartTime())
+                        .endTime(ds.getEndTime())
                         .remainingSlots(ds.getMaxSlots() - ds.getCurrentSlots())
                         .roomName(ds.getRoom() != null ? ds.getRoom().getRoomName() : null)
                         .serviceName(ds.getService().getServiceName())
@@ -155,7 +164,24 @@ public class ReceptionistServiceImpl implements IReceptionistService {
      */
     @Override
     @Transactional
-    public BookingResponse createWalkInBooking(WalkInBookingRequest request, String receptionistAccountId) {
+    public BookingResponse createWalkInBooking(WalkInBookingRequest request,
+                                               String receptionistAccountId,
+                                               String idempotencyKey) {
+        // Khóa actor trước idempotency để hai request tạo mới cùng key không cùng insert record.
+        Account receptionistAccount = accountRepository.findByIdWithLock(receptionistAccountId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản lễ tân"));
+        String normalizedNote = request.getNote() == null ? "" : request.getNote().trim();
+        String canonicalPayload = "patientProfileId=" + request.getPatientProfileId().trim()
+                + "&doctorScheduleId=" + request.getDoctorScheduleId().trim()
+                + "&note=" + normalizedNote;
+        var idempotency = idempotencyService.begin(
+                receptionistAccountId, "CREATE_WALK_IN", idempotencyKey, canonicalPayload);
+        if (idempotency.replay()) {
+            Booking replayBooking = bookingRepository.findById(idempotency.record().getResourceId())
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy booking walk-in đã tạo"));
+            return mapToBookingResponse(replayBooking);
+        }
+
         // Tìm hồ sơ bệnh nhân
         PatientProfile profile = patientProfileRepository.findById(request.getPatientProfileId())
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hồ sơ bệnh nhân"));
@@ -164,10 +190,14 @@ public class ReceptionistServiceImpl implements IReceptionistService {
             throw new BadRequestException("Hồ sơ bệnh nhân đã bị xoá trong hệ thống");
         }
 
+        // Khóa bệnh nhân trước khi kiểm tra mọi hồ sơ để hai yêu cầu walk-in không tạo lịch trùng.
+        String patientId = profile.getPatient().getPatientId();
+        patientRepository.findByIdWithLock(patientId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy bệnh nhân"));
         // Kiểm tra bệnh nhân đang có lịch hẹn chưa hoàn tất không
         // Các trạng thái chưa kết thúc: BOOKED(1), CHECKED_IN(2), IN_PROGRESS(3), WAITING_PAYMENT(7)
         // Một bệnh nhân chỉ được có 1 lịch đang xử lý tại một thời điểm
-        long activeCount = bookingRepository.countActiveBookingByProfileStrict(profile.getPatientProfileId());
+        long activeCount = bookingRepository.countActiveBookingByPatientStrict(patientId);
         if (activeCount > 0) {
             throw new ConflictException(
                 "Bệnh nhân đang có lịch hẹn chưa hoàn tất. " +
@@ -194,10 +224,6 @@ public class ReceptionistServiceImpl implements IReceptionistService {
             throw new BadRequestException("Slot đặt lịch này đã bị vô hiệu hoá");
         }
 
-        // Tìm account của lễ tân để ghi lịch sử trạng thái
-        Account receptionistAccount = accountRepository.findById(receptionistAccountId)
-                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản lễ tân"));
-
         // Sinh booking_code
         String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String prefix = "AND-" + dateStr + "-";
@@ -209,10 +235,10 @@ public class ReceptionistServiceImpl implements IReceptionistService {
                 .doctorSchedule(schedule)
                 .patientProfile(profile)
                 .bookingCode(bookingCode)
-                .bookingType(1)             // FIRST_TREATMENT — walk-in mặc định
+                .bookingType(1)             // FIRST_TREATMENT là loại mặc định của walk-in.
                 .bookingStatus(2)           // CHECKED_IN
                 .paymentStatus(0)           // UNPAID
-                .note(request.getNote())
+                .note(normalizedNote.isEmpty() ? null : normalizedNote)
                 .bookedAt(LocalDateTime.now())
                 .checkedInAt(LocalDateTime.now())
                 .checkedInBy(receptionistAccount)
@@ -226,7 +252,7 @@ public class ReceptionistServiceImpl implements IReceptionistService {
         }
         doctorScheduleRepository.save(schedule);
 
-        // Ghi lịch sử trạng thái — changedBy là lễ tân
+        // Ghi lịch sử trạng thái với changedBy là lễ tân.
         BookingStatusHistory history = BookingStatusHistory.builder()
                 .id(UUID.randomUUID().toString())
                 .booking(booking)
@@ -236,6 +262,16 @@ public class ReceptionistServiceImpl implements IReceptionistService {
                 .note("Lễ tân tạo booking walk-in, bệnh nhân đã có mặt tại phòng khám")
                 .build();
         bookingStatusHistoryRepository.save(history);
+
+        // Walk-in phải được cấp số và xuất hiện trong Queue ngay trong cùng transaction.
+        queueCommandService.createForWalkIn(booking, receptionistAccount, booking.getCheckedInAt());
+        idempotencyService.succeed(idempotency, "BOOKING", booking.getBookingId());
+
+        // Replay đã trả về phía trên; báo bác sĩ và tab lịch đến khám sau commit.
+        String doctorAccountId = accountRepository.findByStaff_StaffId(schedule.getDoctor().getStaffId())
+                .map(Account::getAccountId).orElse(null);
+        bookingSsePublisher.publish(SseEventType.BOOKING_CREATED, booking.getBookingId(),
+                BookingStatus.CHECKED_IN.name(), doctorAccountId, false, false);
 
         return mapToBookingResponse(booking);
     }
@@ -277,7 +313,7 @@ public class ReceptionistServiceImpl implements IReceptionistService {
     // PRIVATE HELPERS
 
     /**
-     * Sinh booking_code an toàn với thử lại khi trùng — cùng logic với PatientBookingServiceImpl.
+     * Sinh booking_code an toàn với thử lại khi trùng, cùng logic với PatientBookingServiceImpl.
      */
     private String generateBookingCode(String prefix) {
         int maxRetry = 3;
@@ -330,7 +366,7 @@ public class ReceptionistServiceImpl implements IReceptionistService {
     }
 
     /**
-     * Map Booking sang BookingResponse — chỉ các trường cần thiết cho lễ tân xác nhận.
+     * Map Booking sang BookingResponse với các trường cần thiết cho lễ tân xác nhận.
      */
     private BookingResponse mapToBookingResponse(Booking booking) {
         DoctorSchedule ds = booking.getDoctorSchedule();

@@ -1,4 +1,5 @@
 // Modal xác nhận huỷ booking, nhập lý do và gửi lên API
+import { createPortal } from "react-dom";
 import type { BookingItem } from "../../../../types/booking";
 
 interface BookingCancelModalProps {
@@ -24,8 +25,8 @@ export default function BookingCancelModal({
   onClose,
   onConfirm,
 }: BookingCancelModalProps) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-neutral-900/40 p-4 backdrop-blur-sm">
       <div className="card p-0 w-full max-w-md">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <h2 className="text-lg font-medium text-neutral-800">Huỷ lịch hẹn</h2>
@@ -92,6 +93,7 @@ export default function BookingCancelModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

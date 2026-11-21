@@ -32,6 +32,15 @@ CHAY TUNG FILE
   ... (tuong tu cho cac file khac)
 
 
+CHUAN BI 2 BOOKING DE TEST QUEUE UI
+-----------------------------------
+  python prepare_queue_bookings.py
+
+  Script tu dong tao slot hom nay maxSlots=2, Admin duyet va dat lich cho
+  0901111001, 0901111002. Script dung truoc buoc check-in de nguoi test tu
+  thao tac tren /receptionist/checkin va quan sat thong bao, Queue UI.
+
+
 DANH SACH FILE TEST
 -------------------
   File                      Nghiep vu kiem tra

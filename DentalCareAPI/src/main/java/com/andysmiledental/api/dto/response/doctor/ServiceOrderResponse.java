@@ -1,5 +1,6 @@
 package com.andysmiledental.api.dto.response.doctor;
 
+import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import lombok.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -19,6 +20,7 @@ public class ServiceOrderResponse {
     private String doctorName;
     // 0=DRAFT 1=SENT 2=COMPLETED 3=CANCELLED
     private int status;
+    private InvoiceCollectionFlow collectionFlow;
     private String note;
     // Tổng tạm tính từ tất cả item (estimated_price * quantity)
     private BigDecimal estimatedTotal;

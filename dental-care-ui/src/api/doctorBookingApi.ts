@@ -1,5 +1,6 @@
 import axiosInstance from "./axios";
 import type { AxiosResponse } from "axios";
+import type { InvoiceCollectionFlow } from "./invoiceApi";
 
 // ypes 
 
@@ -10,6 +11,8 @@ export interface BookingTaskResponse {
   bookingType: number;
   paymentStatus: number;
   paymentMethod: number | null;
+  collectionFlow: InvoiceCollectionFlow | null;
+  clinicalCompletedAt: string | null;
   scheduledDate: string;
   startTime: string;
   endTime: string;
@@ -23,6 +26,7 @@ export interface BookingTaskResponse {
   doctorName?: string | null;
   bookedAt: string;
   checkedInAt: string | null;
+  queueNumber: number | null;
 }
 
 export interface BookingDetailResponse {
@@ -38,6 +42,7 @@ export interface BookingDetailResponse {
   checkedInAt: string | null;
   inProgressAt: string | null;
   completedAt: string | null;
+  clinicalCompletedAt: string | null;
   cancelledAt: string | null;
   doctorScheduleId: string;
   scheduledDate: string;
@@ -99,18 +104,41 @@ export const getDoctorTaskList = (
   return axiosInstance.get("/doctor/bookings/tasks", { params: cleanedParams });
 };
 
-// Tiếp nhận bệnh nhân: CONFIRMED/CHECKED_IN → IN_PROGRESS
+// Bác sĩ tiếp nhận bệnh nhân: CHECKED_IN chuyển sang IN_PROGRESS
 export const acceptBooking = (
-  bookingId: string
-): Promise<AxiosResponse<ApiResponse<BookingDetailResponse>>> =>
-  axiosInstance.patch(`/doctor/bookings/${bookingId}/accept`);
-
-// Hoàn thành khám: IN_PROGRESS → DONE, force=true bỏ qua cảnh báo thiếu phiếu khám
-export const completeBooking = (
   bookingId: string,
-  force = false
+  idempotencyKey: string,
+): Promise<AxiosResponse<ApiResponse<BookingDetailResponse>>> =>
+  axiosInstance.post(`/doctor/bookings/${bookingId}/accept`, undefined, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+
+export type NoChargeReason =
+  | "CONSULTATION_ONLY"
+  | "NO_TREATMENT_NEEDED"
+  | "FOLLOW_UP_ONLY"
+  | "PATIENT_DECLINED"
+  | "INCLUDED_IN_PLAN"
+  | "OTHER";
+
+// Hoàn tất ca không thu sau khi hồ sơ chuyên môn đã đạt điều kiện tối thiểu.
+export const completeWithoutCharge = (
+  bookingId: string,
+  data: { reason: NoChargeReason; note?: string },
+  idempotencyKey: string,
 ): Promise<AxiosResponse<ApiResponse<Record<string, unknown>>>> =>
-  axiosInstance.patch(`/doctor/bookings/${bookingId}/complete?force=${force}`);
+  axiosInstance.post(`/doctor/bookings/${bookingId}/complete-without-charge`, data, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
+
+// Bác sĩ kết thúc phần chuyên môn của ca có Invoice.
+export const completeVisit = (
+  bookingId: string,
+  idempotencyKey: string,
+): Promise<AxiosResponse<ApiResponse<BookingDetailResponse>>> =>
+  axiosInstance.post(`/doctor/bookings/${bookingId}/complete-visit`, undefined, {
+    headers: { "Idempotency-Key": idempotencyKey },
+  });
 
   // Lấy chi tiết lịch khám của bệnh nhân theo bookingId
   export const getBookingDetail = (

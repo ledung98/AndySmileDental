@@ -57,6 +57,11 @@
   box-shadow: var(--shadow-accent);
 }
 
+/* Kích thước nhỏ — dùng trong bảng danh sách, không ghi đè variant màu */
+.btn-sm {
+  @apply px-2.5 py-1 text-[12px] rounded-lg gap-1;
+}
+
 .btn:focus-visible {
   outline: 3px solid var(--color-dental-400);
   outline-offset: 2px;

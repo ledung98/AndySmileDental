@@ -37,7 +37,8 @@ public interface IReceptionistService {
 //     Bỏ qua ràng buộc "bệnh nhân không có 2 booking active cùng lúc" vì lễ tân
 //     biết bệnh nhân đang đứng trước mặt và cần khám ngay.
 
-    BookingResponse createWalkInBooking(WalkInBookingRequest request, String receptionistAccountId);
+    BookingResponse createWalkInBooking(WalkInBookingRequest request, String receptionistAccountId,
+                                        String idempotencyKey);
 
     /**
      * Mở khóa tài khoản bị khóa do bỏ lịch liên tiếp.

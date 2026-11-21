@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import useAuthStore from "../../../store/authStore";
+import { useSseStream } from "../../../hooks/useSseStream";
 import {
   getMyNotifications,
   getUnreadCount,
@@ -73,6 +74,8 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
 
   const dropdownRef = useRef<HTMLDivElement>(null);
   const isAuthenticatedRef = useRef(isAuthenticated);
+  const countRequestId = useRef(0);
+  const listRequestId = useRef(0);
 
   useEffect(() => {
     isAuthenticatedRef.current = isAuthenticated;
@@ -85,28 +88,52 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
       setUnreadCount(0);
       return;
     }
+    const requestId = ++countRequestId.current;
     try {
       const res = await getUnreadCount();
-      setUnreadCount(res.data?.data ?? 0);
+      if (requestId === countRequestId.current && isAuthenticatedRef.current) {
+        setUnreadCount(res.data?.data ?? 0);
+      }
     } catch {
-      setUnreadCount(0);
+      // Giữ số hiện tại khi mạng lỗi; lần mở lại stream sẽ đồng bộ lại.
     }
   }, [isPatient]);
 
-  // Polling 30 giây để cập nhật badge số chưa đọc
+  // Đọc lại danh sách từ API, bỏ qua response cũ khi nhiều tín hiệu đến sát nhau.
+  const fetchNotifications = useCallback(async () => {
+    if (!isAuthenticatedRef.current || !isPatient) return;
+    const requestId = ++listRequestId.current;
+    try {
+      const res = await getMyNotifications();
+      if (requestId === listRequestId.current && isAuthenticatedRef.current) {
+        setNotifications(res.data?.data ?? []);
+      }
+    } catch {
+      // Giữ danh sách hiện tại để lần kết nối lại có thể đồng bộ.
+    }
+  }, [isPatient]);
+
+  // SSE chỉ là tín hiệu; số chưa đọc và nội dung luôn lấy từ API.
+  useSseStream({
+    enabled: isPatient,
+    onEvent: (event) => {
+      if (event.type !== "NOTIFICATIONS_CHANGED") return;
+      void fetchUnreadCount();
+      if (open) void fetchNotifications();
+    },
+    onFirstOpen: () => {
+      void fetchUnreadCount();
+      if (open) void fetchNotifications();
+    },
+    onReconnect: () => {
+      void fetchUnreadCount();
+      if (open) void fetchNotifications();
+    },
+  });
+
+  // Tải lần đầu khi header xuất hiện; stream bù thay đổi xảy ra trước onopen.
   useEffect(() => {
-    const initialTimer = setTimeout(() => {
-      void fetchUnreadCount();
-    }, 0);
-
-    const pollingTimer = setInterval(() => {
-      void fetchUnreadCount();
-    }, 30000);
-
-    return () => {
-      clearTimeout(initialTimer);
-      clearInterval(pollingTimer);
-    };
+    void fetchUnreadCount();
   }, [fetchUnreadCount]);
 
   // Đóng dropdown khi click bên ngoài
@@ -132,12 +159,7 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
       return;
     }
 
-    try {
-      const res = await getMyNotifications();
-      setNotifications(res.data?.data ?? []);
-    } catch {
-      setNotifications([]);
-    }
+    void fetchNotifications();
   };
 
   // Đánh dấu một thông báo là đã đọc
@@ -145,6 +167,7 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
     if (notification.read || !isPatient) return;
     try {
       await markAsRead(notification.notificationId);
+      ++listRequestId.current;
       setNotifications((prev) =>
         prev.map((item) =>
           item.notificationId === notification.notificationId
@@ -152,7 +175,8 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
             : item,
         ),
       );
-      setUnreadCount((count) => Math.max(0, count - 1));
+      void fetchUnreadCount();
+      void fetchNotifications();
     } catch {
       toast.error("Không thể đánh dấu đã đọc");
     }
@@ -163,8 +187,10 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
     if (!isPatient) return;
     try {
       await markAllAsRead();
+      ++listRequestId.current;
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-      setUnreadCount(0);
+      void fetchUnreadCount();
+      void fetchNotifications();
       toast.success("Đã đánh dấu tất cả là đã đọc");
     } catch {
       toast.error("Có lỗi xảy ra");

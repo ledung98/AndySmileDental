@@ -25,6 +25,9 @@ import com.andysmiledental.api.constant.QueueEntryStatus;
 import com.andysmiledental.api.service.interfaces.receptionist.IReceptionistBookingService;
 import com.andysmiledental.api.service.impl.shared.QueueCommandService;
 import com.andysmiledental.api.service.impl.shared.IdempotencyService;
+import com.andysmiledental.api.constant.BookingStatus;
+import com.andysmiledental.api.sse.BookingSsePublisher;
+import com.andysmiledental.api.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -48,6 +51,7 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
     private final QueueCommandService queueCommandService;
     private final QueueEntryRepository queueEntryRepository;
     private final IdempotencyService idempotencyService;
+    private final BookingSsePublisher bookingSsePublisher;
 
     /** Chuyển booking sang bác sĩ khác, cập nhật capacity và Queue trong một transaction. */
     @Override
@@ -157,6 +161,9 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
                         + targetScheduleId + ". Lý do: " + reason)
                 .build());
         idempotencyService.succeed(idempotency, "BOOKING", bookingId);
+        // Chuyển bác sĩ có thể đổi phòng và hàng hiển thị dù trạng thái Booking giữ nguyên.
+        bookingSsePublisher.publishArrivalsChanged(bookingId, booking.getBookingStatus(),
+                oldSchedule.getDoctor().getStaffId(), targetSchedule.getDoctor().getStaffId());
         return mapToDetailResponse(booking);
     }
 
@@ -215,6 +222,12 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
                 .note("Rời hàng đợi sau check-in: " + reason)
                 .build());
         idempotencyService.succeed(idempotency, "BOOKING", bookingId);
+        // Sau commit báo bác sĩ và hai nhóm theo dõi hàng đợi; replay không đi qua đây.
+        String doctorAccountId = schedule == null ? null : accountRepository
+                .findByStaff_StaffId(schedule.getDoctor().getStaffId())
+                .map(Account::getAccountId).orElse(null);
+        bookingSsePublisher.publish(SseEventType.BOOKING_CANCELLED, bookingId,
+                BookingStatus.values()[booking.getBookingStatus()].name(), doctorAccountId, true, true);
         return mapToDetailResponse(booking);
     }
 
@@ -319,6 +332,13 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         bookingStatusHistoryRepository.save(history);
 
         idempotencyService.succeed(idempotency, "BOOKING", bookingId);
+
+        // Báo bác sĩ và tab lịch đến khám sau commit khi Booking vừa CHECKED_IN.
+        String doctorAccountId = accountRepository.findByStaff_StaffId(schedule.getDoctor().getStaffId())
+                .map(Account::getAccountId).orElse(null);
+        bookingSsePublisher.publish(SseEventType.BOOKING_CHECKED_IN, bookingId,
+                BookingStatus.values()[booking.getBookingStatus()].name(),
+                doctorAccountId, false, false);
 
         return mapToDetailResponse(booking);
     }
@@ -457,6 +477,9 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
                 .build();
         bookingStatusHistoryRepository.save(history);
 
+        // Dời slot cùng ngày làm đổi giờ khám hiển thị sau khi transaction commit.
+        bookingSsePublisher.publishArrivalsChanged(bookingId, booking.getBookingStatus(),
+                oldSchedule.getDoctor().getStaffId(), newSchedule.getDoctor().getStaffId());
         return mapToDetailResponse(booking);
     }
 

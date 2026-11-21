@@ -35,7 +35,7 @@ export function WeekSummary({ selectedDate, schedules }: WeekSummaryProps) {
         </div>
         <div className="text-center">
           <p className="text-lg font-medium text-neutral-800 dark:text-neutral-200">{weekSlots.length}</p>
-          <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-0.5">Số slot</p>
+          <p className="text-xs text-neutral-400 dark:text-neutral-500 mt-0.5">Số khung giờ</p>
         </div>
         <div className="text-center">
           <p className="text-lg font-medium text-neutral-800 dark:text-neutral-200">{totalPatients}</p>
@@ -52,7 +52,7 @@ export function WeekSummary({ selectedDate, schedules }: WeekSummaryProps) {
             <p className="text-xs text-red-500 dark:text-red-400">{rejectedSlots} bị từ chối</p>
           )}
           {weekSlots.length === 0 && (
-            <p className="text-xs text-neutral-300 dark:text-neutral-600">Chưa có slot</p>
+            <p className="text-xs text-neutral-300 dark:text-neutral-600">Chưa có khung giờ</p>
           )}
         </div>
       </div>

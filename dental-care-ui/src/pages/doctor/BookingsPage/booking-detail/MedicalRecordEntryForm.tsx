@@ -184,11 +184,6 @@ export function EntryForm({
         <label className="form-label">Vật liệu sử dụng</label>
         <input className="form-input" value={form.usedMaterials} onChange={(e) => set("usedMaterials", e.target.value)} />
       </div>
-      <div>
-        <label className="form-label">Ngày tái khám</label>
-        <input type="date" className="form-input" value={form.reExaminationDate} onChange={(e) => set("reExaminationDate", e.target.value)} />
-      </div>
-
       {/* Khám đơn lẻ */}
       {serviceType === 0 && (
         <>

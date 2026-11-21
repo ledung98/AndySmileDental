@@ -38,7 +38,7 @@ const CONFIG_LABELS: Record<string, { label: string; hint: string }> = {
   },
   max_login_attempts: {
     label: "Số lần đăng nhập sai tối đa",
-    hint: "Quá số lần này thì khoá tài khoản, chỉ Admin mở khoá được",
+    hint: "Quá số lần này thì khoá tài khoản, chỉ người quản trị mở khoá được",
   },
 };
 
@@ -144,9 +144,9 @@ export default function SystemConfigPage() {
   return (
     <div className="p-6 space-y-6">
       <PageHeader
-        breadcrumb={[{ label: "Admin" }, { label: "Cấu hình" }]}
+        breadcrumb={[{ label: "Quản trị" }, { label: "Cấu hình" }]}
         title="Cấu hình hệ thống"
-        subtitle="Tham số vận hành phòng khám — chỉ Admin mới chỉnh sửa"
+        subtitle="Tham số vận hành phòng khám, chỉ người quản trị mới chỉnh sửa"
       />
 
       {/* Search */}

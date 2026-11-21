@@ -26,7 +26,7 @@ const navGroups: NavGroup[] = [
       },
       {
         path: "/doctor/bookings",
-        label: "Bệnh nhân hôm nay",
+        label: "Hàng đợi hôm nay",
         icon: "ph-calendar-blank",
       },
     ],

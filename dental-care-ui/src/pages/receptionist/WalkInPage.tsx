@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { CheckCircle2, ChevronRight } from "lucide-react";
 import PageHeader from "../../components/ui/PageHeader";
@@ -16,6 +16,7 @@ import { todayIso } from "./walk-in/walkInHelpers";
 import Step1FindPatient from "./walk-in/Step1FindPatient";
 import Step2SelectSlot from "./walk-in/Step2SelectSlot";
 import Step3Confirm, { type BookingResult } from "./walk-in/Step3Confirm";
+import { createIdempotencyKey } from "../../utils/idempotency";
 
 export default function WalkInPage() {
   // Bước hiện tại: 1=Tìm bệnh nhân, 2=Chọn slot, 3=Xác nhận
@@ -42,12 +43,13 @@ export default function WalkInPage() {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<WalkInAvailableSlotResponse | null>(null);
   const [bookingNote, setBookingNote] = useState("");
-  // Thời điểm tải slot gần nhất — hiển thị để lễ tân biết slot có thể bị người khác đặt trong lúc đang chọn
+  // Thời điểm tải slot gần nhất giúp lễ tân biết dữ liệu có thể thay đổi trong lúc chọn.
   const [slotsLastUpdated, setSlotsLastUpdated] = useState<Date | null>(null);
 
   // Bước 3
   const [submitting, setSubmitting] = useState(false);
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
+  const bookingRequest = useRef<{ signature: string; key: string } | null>(null);
 
   // Tìm kiếm bệnh nhân
   const handleSearch = async () => {
@@ -141,13 +143,18 @@ export default function WalkInPage() {
   // Xác nhận tạo booking
   const handleConfirmBooking = async () => {
     if (!selectedPatient || !selectedSlot) return;
+    const normalizedNote = bookingNote.trim();
+    const signature = `${selectedPatient.patientProfileId}|${selectedSlot.doctorScheduleId}|${normalizedNote}`;
+    if (bookingRequest.current?.signature !== signature) {
+      bookingRequest.current = { signature, key: createIdempotencyKey() };
+    }
     setSubmitting(true);
     try {
       const res = await createWalkInBooking({
         patientProfileId: selectedPatient.patientProfileId,
         doctorScheduleId: selectedSlot.doctorScheduleId,
-        note: bookingNote || undefined,
-      });
+        note: normalizedNote || undefined,
+      }, bookingRequest.current.key);
       const data = res.data.data;
       setBookingResult({
         bookingCode: data.bookingCode,
@@ -156,6 +163,7 @@ export default function WalkInPage() {
         workDate: data.workDate,
         startTime: data.startTime,
       });
+      bookingRequest.current = null;
       toast.success("Tiếp nhận thành công!");
     } catch (err) {
       toast.error(getErrorMessage(err, "Tạo booking thất bại"));
@@ -176,6 +184,7 @@ export default function WalkInPage() {
     setSelectedSlot(null);
     setBookingNote("");
     setBookingResult(null);
+    bookingRequest.current = null;
   };
 
   const STEPS = [

@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { createMedicalRecord } from "../../../../api/medicalRecordApi";
+import { addRecordEntry, createMedicalRecord } from "../../../../api/medicalRecordApi";
 import { toast } from "sonner";
-import { SERVICE_TYPE_LABEL } from "./bookingDetailConstants";
 
 interface Props {
   bookingId: string;
@@ -12,25 +11,45 @@ interface Props {
   onCancel: () => void;
 }
 
-// Form mở hồ sơ khám — chỉ 1 field tùy chọn là vị trí răng (FDI)
-// serviceType được hiển thị readonly từ booking, BE tự resolve không cần FE truyền lên
+// Cho bác sĩ ghi nội dung khám ngay, sau đó tạo phiếu và chi tiết tối thiểu khi lưu.
 export function MedicalRecordCreateForm({ bookingId, bookingServiceType, onCreated, onCancel }: Props) {
   const [saving, setSaving] = useState(false);
+  const [chiefComplaint, setChiefComplaint] = useState("");
+  const [diagnosis, setDiagnosis] = useState("");
+  const [treatmentNote, setTreatmentNote] = useState("");
   const [toothPosition, setToothPosition] = useState("");
+  const [reExaminationDate, setReExaminationDate] = useState("");
 
   // Niềng răng (serviceType=1) không dùng vị trí răng FDI riêng lẻ
   const isBraces = bookingServiceType === 1;
 
   const handleCreate = async () => {
+    if (!chiefComplaint.trim() || !diagnosis.trim() || !treatmentNote.trim()) {
+      toast.warning("Vui lòng nhập lý do khám, nhận định và hướng xử lý.");
+      return;
+    }
     setSaving(true);
     try {
-      await createMedicalRecord(bookingId, {
-        toothPosition: (!isBraces && toothPosition) ? toothPosition : undefined,
+      const response = await createMedicalRecord(bookingId, {
+        initialDiagnosis: diagnosis.trim(),
+        followUpNote: treatmentNote.trim(),
+        toothPosition: !isBraces && toothPosition.trim() ? toothPosition.trim() : undefined,
+        reExaminationDate: reExaminationDate || undefined,
       });
-      toast.success("Mở hồ sơ khám thành công.");
+      try {
+        await addRecordEntry(response.data.data.medicalRecordId, {
+          chiefComplaint: chiefComplaint.trim(),
+          treatmentNote: treatmentNote.trim(),
+        });
+      } catch {
+        toast.warning("Đã lưu phiếu khám, nhưng chưa lưu được lý do khám. Vui lòng bổ sung trên phiếu.");
+        await onCreated();
+        return;
+      }
+      toast.success("Đã lưu phiếu khám.");
       await onCreated();
     } catch {
-      toast.error("Mở hồ sơ khám thất bại. Vui lòng kiểm tra lại.");
+      toast.error("Lưu phiếu khám thất bại. Vui lòng kiểm tra lại.");
     } finally {
       setSaving(false);
     }
@@ -39,14 +58,18 @@ export function MedicalRecordCreateForm({ bookingId, bookingServiceType, onCreat
   return (
     <div className="space-y-4">
 
-      {/* Loại dịch vụ — chỉ xem, lấy từ booking, không cho chọn lại */}
+      <p className="text-sm text-neutral-500">Ghi nhanh nội dung khám, sau đó lưu một lần.</p>
       <div>
-        <label className="form-label">Loại dịch vụ</label>
-        <div className="form-input bg-neutral-50 text-neutral-600 cursor-default">
-          {bookingServiceType != null
-            ? (SERVICE_TYPE_LABEL[bookingServiceType] ?? "Không xác định")
-            : "Không xác định"}
-        </div>
+        <label className="form-label" htmlFor="new-chief-complaint">Lý do khám</label>
+        <input id="new-chief-complaint" className="form-input" value={chiefComplaint} onChange={(e) => setChiefComplaint(e.target.value)} placeholder="Ví dụ: Đau răng hàm bên phải" />
+      </div>
+      <div>
+        <label className="form-label" htmlFor="new-diagnosis">Nhận định</label>
+        <textarea id="new-diagnosis" className="form-input" rows={2} value={diagnosis} onChange={(e) => setDiagnosis(e.target.value)} placeholder="Ví dụ: Sâu răng 16" />
+      </div>
+      <div>
+        <label className="form-label" htmlFor="new-treatment">Xử lý / hướng theo dõi</label>
+        <textarea id="new-treatment" className="form-input" rows={2} value={treatmentNote} onChange={(e) => setTreatmentNote(e.target.value)} placeholder="Ví dụ: Cần trám răng 16" />
       </div>
 
       {/* Vị trí răng — tùy chọn, không hiện cho Niềng răng */}
@@ -59,21 +82,18 @@ export function MedicalRecordCreateForm({ bookingId, bookingServiceType, onCreat
             value={toothPosition}
             onChange={(e) => setToothPosition(e.target.value)}
           />
-          <p className="text-xs text-neutral-400 mt-1">
-            Ký hiệu FDI: hàm trên phải bắt đầu từ 11, hàm dưới từ 31. Có thể bỏ trống và điền sau.
-          </p>
         </div>
       )}
-
-      <p className="text-xs text-neutral-400">
-        Chẩn đoán, ghi chú khám và ngày tái khám sẽ điền trong phần chi tiết sau khi mở hồ sơ.
-      </p>
+      <div>
+        <label className="form-label" htmlFor="new-re-examination">Ngày tái khám dự kiến (nếu cần)</label>
+        <input id="new-re-examination" type="date" className="form-input" value={reExaminationDate} onChange={(e) => setReExaminationDate(e.target.value)} />
+      </div>
 
       <div className="flex gap-2 pt-1">
         <button className="btn btn-primary" disabled={saving} onClick={handleCreate}>
-          {saving ? "Đang mở..." : "Mở hồ sơ khám"}
+          {saving ? "Đang lưu..." : "Lưu phiếu khám"}
         </button>
-        <button className="btn btn-secondary" onClick={onCancel}>Huỷ</button>
+        <button className="btn btn-secondary" disabled={saving} onClick={onCancel}>Huỷ</button>
       </div>
     </div>
   );

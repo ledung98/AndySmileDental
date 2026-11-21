@@ -153,7 +153,7 @@ export default function DoctorOverviewTab({ staffId, onGoToBookings }: Props) {
         />
         <StatCard
           icon={<Users size={18} />}
-          label="Booking tuần này"
+          label="Lịch hẹn tuần này"
           value={stats?.totalBookings ?? "—"}
         />
         <StatCard
@@ -173,7 +173,7 @@ export default function DoctorOverviewTab({ staffId, onGoToBookings }: Props) {
         />
         <StatCard
           icon={<AlertCircle size={18} />}
-          label="No-show"
+          label="Không đến"
           value={stats?.bookingNoShow ?? "—"}
         />
       </div>
@@ -224,7 +224,7 @@ export default function DoctorOverviewTab({ staffId, onGoToBookings }: Props) {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Users size={16} className="text-teal-600" />
-            <h2 className="text-sm font-medium text-neutral-700">Booking sắp tới (5 gần nhất)</h2>
+            <h2 className="text-sm font-medium text-neutral-700">5 lịch hẹn sắp tới</h2>
           </div>
           {onGoToBookings && (
             <button

@@ -4,7 +4,6 @@ import { toast } from "sonner";
 import {
   getAdminBookings,
   adminCancelBooking,
-  markBookingPaid,
 } from "../../../api/bookingApi";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import type { BookingItem } from "../../../types/booking";
@@ -39,7 +38,6 @@ export default function BookingManagementPage() {
   const [cancelReason, setCancelReason] = useState("");
   const [cancelTouched, setCancelTouched] = useState(false);
   const [cancelSubmitting, setCancelSubmitting] = useState(false);
-  const [markingPaid, setMarkingPaid] = useState(false);
 
   // Gọi API lấy danh sách booking theo filter hiện tại
   const fetchBookings = useCallback(
@@ -77,9 +75,11 @@ export default function BookingManagementPage() {
   );
 
   // Kích hoạt fetch an toàn, cleanup khi unmount
+  // isInitialLoad chỉ set false sau lần đầu có data, các lần sau giữ rows cũ trong tbody
   useEffect(() => {
     let isMounted = true;
     const run = async () => {
+      // Chỉ set loading = true; KHÔNG xóa bookings cũ — tbody giữ rows, opacity mờ khi reload
       setLoading(true);
       try {
         await fetchBookings(isMounted);
@@ -119,33 +119,6 @@ export default function BookingManagementPage() {
     }
   }
 
-  // Đánh dấu PAID, cập nhật local để tránh refetch toàn trang
-  async function handleMarkPaid(bookingId: string) {
-    setMarkingPaid(true);
-    try {
-      await markBookingPaid(bookingId);
-      toast.success("Đã đánh dấu thanh toán thành công");
-      setBookings((prev) =>
-        prev.map((b) =>
-          b.bookingId === bookingId
-            ? { ...b, paymentStatus: 1, paymentStatusLabel: "Đã thanh toán" }
-            : b,
-        ),
-      );
-      if (detailBooking?.bookingId === bookingId) {
-        setDetailBooking((prev) =>
-          prev
-            ? { ...prev, paymentStatus: 1, paymentStatusLabel: "Đã thanh toán" }
-            : prev,
-        );
-      }
-    } catch (err) {
-      toast.error(getErrorMessage(err, "Không thể đánh dấu thanh toán"));
-    } finally {
-      setMarkingPaid(false);
-    }
-  }
-
   // Xoá toàn bộ filter về mặc định
   function handleResetFilters() {
     setKeyword("");
@@ -169,7 +142,7 @@ export default function BookingManagementPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        breadcrumb={[{ label: "Admin" }, { label: "Lịch hẹn" }]}
+        breadcrumb={[{ label: "Quản trị" }, { label: "Lịch hẹn" }]}
         title="Quản lý lịch hẹn"
         subtitle="Xem và quản lý toàn bộ lịch hẹn trong hệ thống"
       />
@@ -205,10 +178,8 @@ export default function BookingManagementPage() {
         currentPage={currentPage}
         totalPages={totalPages}
         totalElements={totalElements}
-        markingPaid={markingPaid}
         onRowClick={setDetailBooking}
         onOpenCancel={openCancelModal}
-        onMarkPaid={handleMarkPaid}
         onPageChange={setCurrentPage}
         onPageSizeChange={(s) => {
           setPageSize(s);
@@ -220,9 +191,7 @@ export default function BookingManagementPage() {
       {detailBooking && (
         <BookingDetailModal
           booking={detailBooking}
-          markingPaid={markingPaid}
           onClose={() => setDetailBooking(null)}
-          onMarkPaid={handleMarkPaid}
           onOpenCancel={openCancelModal}
         />
       )}

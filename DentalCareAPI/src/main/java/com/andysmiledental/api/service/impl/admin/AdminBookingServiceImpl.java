@@ -7,6 +7,7 @@ import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.admin.IAdminBookingService;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -22,6 +23,7 @@ public class AdminBookingServiceImpl implements IAdminBookingService {
     private final AccountRepository accountRepository;
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
+    private final BookingSsePublisher bookingSsePublisher;
     // Lấy danh sách booking toàn hệ thống, hỗ trợ lọc theo status / bookingCode / tên bệnh nhân / ngày khám
     @Override
     public Page<BookingResponse> getAllBookings(Integer status, String bookingCode,
@@ -78,6 +80,11 @@ public class AdminBookingServiceImpl implements IAdminBookingService {
         booking.setCancelledBy(adminAccount);
         booking.setCancelledAt(LocalDateTime.now());
         bookingRepository.save(booking);
+        // Admin hủy lịch đã gắn slot thì báo các tab lễ tân sau commit.
+        if (booking.getDoctorSchedule() != null) {
+            bookingSsePublisher.publishArrivalsChanged(bookingId, booking.getBookingStatus(),
+                    booking.getDoctorSchedule().getDoctor().getStaffId());
+        }
     }
     // Lấy danh sách booking của bác sĩ theo khoảng ngày và filter status — dùng cho tab Lịch hẹn trong trang chi tiết bác sĩ
     @Override

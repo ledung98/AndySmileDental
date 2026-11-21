@@ -1,5 +1,5 @@
 // Hook quản lý toàn bộ state và logic cho trang duyệt lịch bác sĩ
-import { useState, useCallback, useEffect, startTransition } from "react";
+import { useState, useCallback, useEffect, useRef, startTransition } from "react";
 import { toast } from "sonner";
 import {
   getPendingSchedules,
@@ -48,11 +48,16 @@ export function useScheduleApproval() {
 
   // isInitialLoad = true khi chưa có data lần nào (skeleton), false từ lần 2 trở đi (mờ rows cũ)
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const latestRequestRef = useRef(0);
 
   // Tải danh sách lịch chờ duyệt
   const loadData = useCallback(
     (p: number, size: number, date: string, deptId: string, expired: boolean) => {
+      const requestId = latestRequestRef.current + 1;
+      latestRequestRef.current = requestId;
       startTransition(() => setLoading(true));
+      setLoadError(null);
       getPendingSchedules(
         p,
         size,
@@ -61,6 +66,7 @@ export function useScheduleApproval() {
         expired,
       )
         .then((res) => {
+          if (requestId !== latestRequestRef.current) return;
           setSchedules(res.content);
           setTotalElements(res.totalElements);
           setTotalPages(res.totalPages);
@@ -69,8 +75,13 @@ export function useScheduleApproval() {
           setSelectedIds(new Set());
           setSelectAllCrossPage(false);
         })
-        .catch(() => toast.error("Không thể tải danh sách lịch chờ duyệt."))
-        .finally(() => setLoading(false));
+        .catch(() => {
+          if (requestId !== latestRequestRef.current) return;
+          setLoadError("Không thể tải danh sách lịch chờ duyệt.");
+        })
+        .finally(() => {
+          if (requestId === latestRequestRef.current) setLoading(false);
+        });
     },
     [],
   );
@@ -99,6 +110,7 @@ export function useScheduleApproval() {
 
   const handleToggleExpired = () => {
     setExpiredOnly((prev) => !prev);
+    setFilterDate("");
     setPage(0);
   };
 
@@ -106,6 +118,10 @@ export function useScheduleApproval() {
     setFilterDate("");
     setFilterDeptId("all");
     setPage(0);
+  };
+
+  const retryLoad = () => {
+    loadData(page, pageSize, filterDate, filterDeptId, expiredOnly);
   };
 
   // Đổi số dòng/trang — reset về trang 0
@@ -238,6 +254,7 @@ export function useScheduleApproval() {
     schedules,
     loading,
     isInitialLoad,
+    loadError,
     totalElements,
     totalPages,
     departments,
@@ -254,6 +271,7 @@ export function useScheduleApproval() {
     handleDeptChange,
     handleToggleExpired,
     handleClearFilter,
+    retryLoad,
     // Selection
     selectedIds,
     selectAllCrossPage,

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Clock3, RefreshCw } from "lucide-react";
 import {
@@ -11,6 +11,7 @@ import { getCommandErrorMessage, getErrorMessage } from "../../../utils/errorUti
 import ReceptionistAvailabilitySignals from "../ReceptionistAvailabilitySignals";
 import ReceptionistQueueBoard from "../ReceptionistQueueBoard";
 import { todayIso } from "./checkInPageUtils";
+import { useSseStream } from "../../../hooks/useSseStream";
 
 // Dùng chung hàng chờ cho lễ tân và quản trị, chỉ quản trị thấy các ca đang khám.
 export default function CheckInQueueView({ adminMode = false }: { adminMode?: boolean }) {
@@ -24,52 +25,71 @@ export default function CheckInQueueView({ adminMode = false }: { adminMode?: bo
   const [signalsError, setSignalsError] = useState<string | null>(null);
   const [acknowledgingSignalId, setAcknowledgingSignalId] = useState<string | null>(null);
   const viewingToday = date === todayIso();
+  const queueRequestVersion = useRef(0);
+  const signalsRequestVersion = useRef(0);
 
-  // Làm mới hàng chờ theo ngày đang xem, giữ dữ liệu cũ khi polling.
+  // Làm mới hàng chờ theo ngày đang xem, giữ dữ liệu cũ khi SSE báo thay đổi.
   const fetchQueue = useCallback(async (silent = false) => {
+    const version = ++queueRequestVersion.current;
     if (!silent) setQueueLoading(true);
     try {
       const response = await getReceptionistQueue({ date });
+      if (version !== queueRequestVersion.current) return;
       setEntries(response.data.data.entries);
       setCalledPatients(response.data.data.calledPatients ?? []);
       setQueueError(null);
     } catch (error) {
-      setQueueError(getErrorMessage(error, "Không thể tải hàng chờ"));
+      if (version === queueRequestVersion.current) setQueueError(getErrorMessage(error, "Không thể tải hàng chờ"));
     } finally {
-      setQueueLoading(false);
+      if (version === queueRequestVersion.current) setQueueLoading(false);
     }
   }, [date]);
 
   // Tải tín hiệu độc lập với hàng chờ để từng khu vực có trạng thái lỗi riêng.
   const fetchSignals = useCallback(async (silent = false) => {
+    const version = ++signalsRequestVersion.current;
     if (!silent) setSignalsLoading(true);
     try {
       const response = await getReceptionistAvailabilitySignals();
+      if (version !== signalsRequestVersion.current) return;
       setSignals(response.data.data ?? []);
       setSignalsError(null);
     } catch (error) {
-      setSignalsError(getErrorMessage(error, "Không thể tải tín hiệu tiếp nhận"));
+      if (version === signalsRequestVersion.current) setSignalsError(getErrorMessage(error, "Không thể tải tín hiệu tiếp nhận"));
     } finally {
-      setSignalsLoading(false);
+      if (version === signalsRequestVersion.current) setSignalsLoading(false);
     }
   }, []);
 
+  // Event và reconnect đọc lại đúng nguồn hàng đợi hoặc tín hiệu tiếp nhận.
+  useSseStream({
+    onEvent: (event) => {
+      if (event.type === "AVAILABILITY_SIGNAL_CHANGED") {
+        void fetchSignals(true);
+      } else if (event.type === "PATIENT_CALLED" || event.type === "BOOKING_CANCELLED") {
+        void fetchQueue(true);
+      }
+    },
+    onFirstOpen: () => { void fetchQueue(true); void fetchSignals(true); },
+    onReconnect: () => { void fetchQueue(true); void fetchSignals(true); },
+  });
+
   useEffect(() => {
     fetchQueue();
+    return () => { queueRequestVersion.current++; signalsRequestVersion.current++; };
   }, [fetchQueue]);
 
   useEffect(() => {
     fetchSignals();
   }, [fetchSignals]);
 
+  // Khi quay lại tab, đọc lại hàng chờ để đồng bộ những thay đổi lúc tab không hoạt động.
   useEffect(() => {
     const refreshQueue = () => {
       if (document.visibilityState === "visible") fetchQueue(true);
     };
-    const intervalId = window.setInterval(refreshQueue, 30_000);
     document.addEventListener("visibilitychange", refreshQueue);
     return () => {
-      window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", refreshQueue);
     };
   }, [fetchQueue]);
@@ -78,10 +98,8 @@ export default function CheckInQueueView({ adminMode = false }: { adminMode?: bo
     const refreshSignals = () => {
       if (document.visibilityState === "visible") fetchSignals(true);
     };
-    const intervalId = window.setInterval(refreshSignals, 10_000);
     document.addEventListener("visibilitychange", refreshSignals);
     return () => {
-      window.clearInterval(intervalId);
       document.removeEventListener("visibilitychange", refreshSignals);
     };
   }, [fetchSignals]);
@@ -91,6 +109,7 @@ export default function CheckInQueueView({ adminMode = false }: { adminMode?: bo
     setAcknowledgingSignalId(signalId);
     try {
       await acknowledgeReceptionistAvailabilitySignal(signalId);
+      signalsRequestVersion.current++;
       setSignals((current) => current.filter((signal) => signal.signalId !== signalId));
       toast.success("Đã hạ thông báo tiếp nhận của bác sĩ.");
     } catch (error) {
