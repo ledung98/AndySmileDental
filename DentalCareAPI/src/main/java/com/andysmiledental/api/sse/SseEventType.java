@@ -1,0 +1,12 @@
+package com.andysmiledental.api.sse;
+
+public enum SseEventType {
+    PAYMENT_COMPLETED,
+    BOOKING_CHECKED_IN,
+    PATIENT_CALLED,
+    BOOKING_CANCELLED,
+    BOOKING_CREATED,
+    AVAILABILITY_SIGNAL_CHANGED,
+    ARRIVALS_CHANGED,
+    NOTIFICATIONS_CHANGED
+}

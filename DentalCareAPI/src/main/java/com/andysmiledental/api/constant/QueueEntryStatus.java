@@ -5,5 +5,6 @@ public enum QueueEntryStatus {
     IN_PROGRESS,
     TRANSFERRED,
     CANCELLED,
-    COMPLETED
+    COMPLETED,
+    WAITING_PAYMENT
 }
