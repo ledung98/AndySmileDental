@@ -1,10 +1,12 @@
 # ── Backend ──────────────────────────────────────────────────
 DentalCareAPI/target/
-DentalCareAPI/.mvn/
+DentalCareAPI/.mvn/*
+!DentalCareAPI/.mvn/wrapper/
 DentalCareAPI/*.iml
 
 # Credentials that -- KHONG commit
 DentalCareAPI/src/main/resources/application-dev.properties
+DentalCareAPI/src/main/resources/application-local.properties
 
 # ── Frontend ──────────────────────────────────────────────────
 dental-care-ui/node_modules/
@@ -16,8 +18,17 @@ dental-care-ui/.env.local
 doc/
 _deprecated/
 
+# ── Local tooling state ───────────────────────────────────
+.claude/
+CLAUDE.md
+**/CLAUDE.md
+AGENTS.md
+.mcp.json
+*.claude.json
+
 # ── DB dump / data files ──────────────────────────────────────
 *.sql
+!database/schema.sql
 
 # ── IDE / OS ──────────────────────────────────────────────────
 .idea/
