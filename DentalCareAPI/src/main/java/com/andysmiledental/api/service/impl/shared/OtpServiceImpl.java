@@ -19,9 +19,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class OtpServiceImpl implements IOtpService {
 
+    // SecureRandom an toàn khi dùng chung giữa nhiều thread
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+
     private final TemporaryUserRepository temporaryUserRepository;
     private final JavaMailSender mailSender;
     private final PasswordEncoder passwordEncoder;
+    private final OtpAttemptService otpAttemptService;
 
     // Sinh OTP 6 số ngẫu nhiên, lưu hash vào DB, gửi về email
     @Override
@@ -34,7 +38,8 @@ public class OtpServiceImpl implements IOtpService {
             throw new BadRequestException("Đã gửi OTP quá 3 lần trong 1 giờ. Vui lòng thử lại sau.");
         }
 
-        String otp = String.format("%06d", new SecureRandom().nextInt(999999));
+        // nextInt(1_000_000) cho đủ dải 000000 đến 999999; SecureRandom dùng chung, không tạo mới mỗi lần
+        String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
 
         TemporaryUser tempUser = TemporaryUser.builder()
                 .temporaryUserId(UUID.randomUUID().toString())
@@ -64,19 +69,24 @@ public class OtpServiceImpl implements IOtpService {
         TemporaryUser tempUser = temporaryUserRepository
                 .findTopByPhoneNumberAndUsedFalseOrderByCreatedAtDesc(phoneNumber)
                 .orElseThrow(() -> new BadRequestException("Không tìm thấy phiên đăng ký. Vui lòng thử lại."));
+        // Đã sai đủ số lần thì OTP này bị vô hiệu, kể cả khi lần này nhập đúng
+        if (tempUser.getOtpAttemptCount() >= OtpAttemptService.MAX_OTP_ATTEMPTS) {
+            throw new BadRequestException("Đã nhập sai OTP quá " + OtpAttemptService.MAX_OTP_ATTEMPTS
+                    + " lần. Vui lòng yêu cầu mã OTP mới.");
+        }
         // Kiểm tra hết hạn
         if (LocalDateTime.now().isAfter(tempUser.getOtpExpiresAt())) {
             throw new BadRequestException("OTP đã hết hạn. Vui lòng yêu cầu mã mới.");
         }
-        // Kiểm tra số lần nhập sai (tối đa 3 lần)
-        if (tempUser.getOtpAttemptCount() >= 3) {
-            throw new BadRequestException("Đã nhập sai OTP quá 3 lần. Phiên đăng ký bị khoá, vui lòng bắt đầu lại.");
-        }
         // So khớp OTP
         if (!passwordEncoder.matches(otp, tempUser.getOtpHash())) {
-            tempUser.setOtpAttemptCount(tempUser.getOtpAttemptCount() + 1);
-            temporaryUserRepository.save(tempUser);
-            int remaining = 3 - tempUser.getOtpAttemptCount();
+            // Ghi nhận lần sai qua bean riêng (REQUIRES_NEW) để không bị rollback cùng exception bên dưới
+            int attempts = otpAttemptService.recordFailure(tempUser.getTemporaryUserId());
+            int remaining = OtpAttemptService.MAX_OTP_ATTEMPTS - attempts;
+            if (remaining <= 0) {
+                throw new BadRequestException("Đã nhập sai OTP quá " + OtpAttemptService.MAX_OTP_ATTEMPTS
+                        + " lần. Vui lòng yêu cầu mã OTP mới.");
+            }
             throw new BadRequestException("OTP không đúng. Còn " + remaining + " lần thử.");
         }
         // Đánh dấu đã dùng

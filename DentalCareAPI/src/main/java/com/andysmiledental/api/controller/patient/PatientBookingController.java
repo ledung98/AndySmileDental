@@ -1,5 +1,7 @@
 package com.andysmiledental.api.controller.patient;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.booking.CancelBookingRequest;
 import com.andysmiledental.api.dto.request.booking.CreateBookingRequest;
 import com.andysmiledental.api.dto.request.booking.RescheduleBookingRequest;
@@ -116,7 +118,7 @@ public class PatientBookingController {
     public ResponseEntity<ApiResponse<PageResponse<BookingResponse>>> getMyBookings(
             @RequestParam(required = false) Integer status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         String accountId = userDetails.getAccountId();

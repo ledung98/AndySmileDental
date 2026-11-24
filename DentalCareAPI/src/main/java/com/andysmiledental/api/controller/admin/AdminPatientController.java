@@ -1,5 +1,7 @@
 package com.andysmiledental.api.controller.admin;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.admin.MergePatientRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.PageResponse;
@@ -29,7 +31,7 @@ public class AdminPatientController {
     public ResponseEntity<ApiResponse<PageResponse<PatientResponse>>> getPatients(
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size
     ) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         Page<PatientResponse> result = adminPatientService.getPatients(keyword, pageable);

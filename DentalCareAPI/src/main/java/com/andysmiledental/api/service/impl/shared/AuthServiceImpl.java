@@ -20,17 +20,26 @@ import com.andysmiledental.api.service.interfaces.shared.IAuthService;
 import com.andysmiledental.api.service.interfaces.shared.IOtpService;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.web.util.UriComponentsBuilder;
+
+import java.net.URI;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements IAuthService {
@@ -45,8 +54,21 @@ public class AuthServiceImpl implements IAuthService {
     private final IOtpService otpService;
     private final LoginAttemptService loginAttemptService;
 
-    @Value("${security.lockout-duration-minutes:30}")
-    private int lockoutDurationMinutes;
+    // Message chung cho mọi trường hợp sai thông tin đăng nhập
+    static final String INVALID_CREDENTIALS_MESSAGE = "Thông tin đăng nhập không chính xác.";
+
+    // Hash BCrypt giả, sinh một lần với cùng cost như hash thật, dùng khi định danh không tồn tại
+    private volatile String dummyPasswordHash;
+
+    // Client ID OAuth của hệ thống, dùng để kiểm tra claim aud của ID token Google
+    @Value("${google.client-id:}")
+    private String googleClientId;
+
+    private static final String GOOGLE_TOKENINFO_URL = "https://oauth2.googleapis.com/tokeninfo";
+    private static final Set<String> GOOGLE_ISSUERS = Set.of("accounts.google.com", "https://accounts.google.com");
+    private static final String GOOGLE_INVALID_TOKEN_MESSAGE = "Google token không hợp lệ.";
+    private static final String GOOGLE_STAFF_REJECT_MESSAGE =
+            "Không thể đăng nhập bằng Google. Vui lòng dùng tài khoản và mật khẩu.";
 
 
     // Bước 1: kiểm tra trùng phone/email rồi gửi OTP về email
@@ -98,54 +120,97 @@ public class AuthServiceImpl implements IAuthService {
                 .build();
         accountRepository.save(account);
 
-        // Auto-claim patient cùng SĐT chưa gắn account
-        patientRepository.findByPhoneNumberAndDeletedFalse(request.getPhoneNumber())
+        // Gắn hồ sơ walk-in cũ chỉ khi email hồ sơ trùng email vừa xác minh OTP
+        claimExistingPatientProfiles(account, request.getPhoneNumber(), tempUser.getEmail());
+    }
+
+    // Gắn hồ sơ bệnh nhân cũ (tạo tại quầy, chưa có tài khoản) vào tài khoản vừa đăng ký.
+    // Số điện thoại chưa được xác minh nên không đủ để chứng minh quyền sở hữu hồ sơ;
+    // chỉ gắn khi hồ sơ có email và email đó trùng email đã xác minh bằng OTP.
+    // Các trường hợp khác bỏ qua im lặng, người đăng ký không biết có hồ sơ cũ hay không.
+    void claimExistingPatientProfiles(Account account, String phoneNumber, String verifiedEmail) {
+        String normalizedVerifiedEmail = normalizeEmail(verifiedEmail);
+        if (normalizedVerifiedEmail == null) {
+            return;
+        }
+        patientRepository.findByPhoneNumberAndDeletedFalse(phoneNumber)
+                .filter(patient -> normalizedVerifiedEmail.equals(normalizeEmail(patient.getEmail())))
                 .ifPresent(patient -> {
-                    patientProfileRepository.findByPatientAndAccountIsNull(patient)
-                            .forEach(profile -> {
-                                profile.setAccount(account);
-                                patientProfileRepository.save(profile);
-                            });
+                    List<PatientProfile> profiles = patientProfileRepository.findByPatientAndAccountIsNull(patient);
+                    profiles.forEach(profile -> {
+                        profile.setAccount(account);
+                        patientProfileRepository.save(profile);
+                    });
+                    if (!profiles.isEmpty()) {
+                        // Chỉ ghi patientId, không ghi số điện thoại hay email
+                        log.info("Đã gắn {} hồ sơ của patientId={} vào tài khoản mới", profiles.size(), patient.getPatientId());
+                    }
                 });
+    }
+
+    // Chuẩn hóa email để so sánh: bỏ khoảng trắng, không phân biệt hoa thường; rỗng thì trả null
+    private static String normalizeEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        return email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 
 
 
-    // Đăng nhập: xác thực phone/email + password, set JWT cookie, trả LoginResponse
+    // Đăng nhập: xác thực phone/email + password, set JWT cookie, trả LoginResponse.
+    // Không để lộ định danh có tồn tại hay không: sai định danh và sai mật khẩu trả cùng message, cùng status,
+    // cùng có bước BCrypt và cùng quy tắc chờ (TASK-S5).
     @Override
     @Transactional
     public LoginResponse login(LoginRequest request, HttpServletResponse response) {
-        // Tìm account theo phone hoặc email
-        Account account = accountRepository
-                .findByPhoneNumberOrEmail(request.getIdentifier(), request.getIdentifier())
-                .orElseThrow(() -> new BadRequestException("Tài khoản không tồn tại."));
+        LocalDateTime now = LocalDateTime.now();
+        Optional<Account> found = accountRepository
+                .findByPhoneNumberOrEmail(request.getIdentifier(), request.getIdentifier());
 
-        // Kiểm tra tài khoản bị khoá, tự mở khóa nếu đã hết thời gian
+        if (found.isEmpty()) {
+            // Định danh không tồn tại: đếm trong bộ nhớ để hành vi chờ giống tài khoản thật
+            Duration wait = loginAttemptService.unknownIdentifierWait(request.getIdentifier(), now);
+            if (!wait.isZero()) {
+                throw new BadRequestException(throttleMessage(wait));
+            }
+            // Chạy BCrypt với hash giả để thời gian phản hồi tương đương tài khoản có thật
+            passwordEncoder.matches(request.getPassword(), dummyPasswordHash());
+            loginAttemptService.recordUnknownFailure(request.getIdentifier(), now);
+            throw new BadRequestException(INVALID_CREDENTIALS_MESSAGE);
+        }
+        Account account = found.get();
+
+        // Đang trong thời gian chờ do sai nhiều lần: từ chối trước khi kiểm mật khẩu
+        Duration wait = LoginAttemptService.remainingWait(account.getLockedUntil(), now);
+        if (!wait.isZero()) {
+            throw new BadRequestException(throttleMessage(wait));
+        }
+
+        if (!passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
+            // Ghi nhận lần đăng nhập sai trong transaction riêng, tránh bị rollback
+            loginAttemptService.recordFailedAttempt(account.getAccountId());
+            throw new BadRequestException(INVALID_CREDENTIALS_MESSAGE);
+        }
+
+        // Từ đây mật khẩu đã đúng mới được báo lý do khóa hoặc ngừng hoạt động
         if (account.isLocked()) {
             LocalDateTime lockedUntil = account.getLockedUntil();
-            if (lockedUntil != null && lockedUntil.isBefore(LocalDateTime.now())) {
-                // Hết thời gian khóa, tự động mở khóa và tiếp tục xử lý
-                loginAttemptService.resetAttempts(account.getAccountId());
+            if (lockedUntil != null && lockedUntil.isBefore(now)) {
+                // Khóa brute-force kiểu cũ (code trước TASK-S5 bật cờ locked) đã hết hạn: mở khóa
                 account.setLocked(false);
-                account.setFailedLoginAttempts(0);
             } else {
-                throw new BadRequestException("Tài khoản đang bị khóa tạm thời. Vui lòng thử lại sau " + lockoutDurationMinutes + " phút.");
+                throw new BadRequestException("Tài khoản đang bị khóa. Vui lòng liên hệ phòng khám.");
             }
         }
         if (!account.isActive() || account.isDeleted()) {
             throw new BadRequestException("Tài khoản không hoạt động.");
         }
 
-        if (!passwordEncoder.matches(request.getPassword(), account.getPasswordHash())) {
-            // Ghi nhận lần đăng nhập sai trong transaction riêng, tránh bị rollback
-            loginAttemptService.recordFailedAttempt(account.getAccountId());
-            throw new BadRequestException("Mật khẩu không đúng.");
-        }
-
-        // Reset failed attempts khi đăng nhập thành công
+        // Reset số lần sai và thời hạn chờ khi đăng nhập thành công
         account.setFailedLoginAttempts(0);
-        account.setLocked(false);
-        account.setLastLoginAt(LocalDateTime.now());
+        account.setLockedUntil(null);
+        account.setLastLoginAt(now);
         accountRepository.save(account);
 
         // Set JWT vào httpOnly cookie
@@ -170,6 +235,26 @@ public class AuthServiceImpl implements IAuthService {
                 .build();
     }
 
+    // Lấy hash giả, sinh lần đầu khi cần để không chậm lúc khởi động
+    private String dummyPasswordHash() {
+        String hash = dummyPasswordHash;
+        if (hash == null) {
+            hash = passwordEncoder.encode(UUID.randomUUID().toString());
+            dummyPasswordHash = hash;
+        }
+        return hash;
+    }
+
+    // Message khi đang trong thời gian chờ, giống nhau cho định danh có hay không tồn tại
+    static String throttleMessage(Duration wait) {
+        long seconds = Math.max(1, (wait.toMillis() + 999) / 1000);
+        if (seconds < 60) {
+            return "Bạn đã nhập sai nhiều lần. Vui lòng thử lại sau " + seconds + " giây.";
+        }
+        long minutes = (seconds + 59) / 60;
+        return "Bạn đã nhập sai nhiều lần. Vui lòng thử lại sau " + minutes + " phút.";
+    }
+
     // Đổi mật khẩu: xác thực mật khẩu cũ trước khi cập nhật
     @Override
     @Transactional
@@ -186,43 +271,25 @@ public class AuthServiceImpl implements IAuthService {
         accountRepository.save(account);
     }
 
-    // Đăng nhập bằng Google: verify id_token với Google, tìm hoặc tạo account PATIENT, phát JWT như login thường
+    // Đăng nhập bằng Google: xác minh ID token với Google, chỉ cho tài khoản PATIENT,
+    // tìm hoặc tạo account PATIENT theo email đã xác minh, phát JWT như login thường
     @Override
     @Transactional
     public LoginResponse googleLogin(GoogleLoginRequest request, HttpServletResponse response) {
-        // Gọi Google userinfo API để verify access_token và lấy email/name
-        String tokenInfoUrl = "https://www.googleapis.com/oauth2/v1/userinfo?access_token=" + request.getIdToken();
-        RestTemplate restTemplate = new RestTemplate();
-        String rawJson;
-        try {
-            rawJson = restTemplate.getForObject(tokenInfoUrl, String.class);
-        } catch (Exception e) {
-            throw new BadRequestException("Google token không hợp lệ.");
+        if (request.getIdToken() == null || request.getIdToken().isBlank()) {
+            throw new BadRequestException(GOOGLE_INVALID_TOKEN_MESSAGE);
         }
+        JsonNode claims = fetchGoogleTokenInfo(request.getIdToken());
+        GoogleIdentity identity = verifyGoogleClaims(claims, googleClientId, Instant.now().getEpochSecond());
+        String email = identity.email();
+        String fullName = identity.fullName();
 
-        // Parse JSON lấy email và name
-        String email;
-        String fullName;
-        try {
-            ObjectMapper mapper = new ObjectMapper();
-            JsonNode node = mapper.readTree(rawJson);
-            // userinfo API trả "error" field nếu token không hợp lệ
-            if (node.has("error")) {
-                throw new BadRequestException("Google access_token không hợp lệ.");
-            }
-            email = node.path("email").asText("");
-            fullName = node.path("name").asText("");
-            if (email.isBlank()) {
-                throw new BadRequestException("Không lấy được email từ Google token.");
-            }
-        } catch (BadRequestException e) {
-            throw e;
-        } catch (Exception e) {
-            throw new BadRequestException("Không thể đọc thông tin từ Google token.");
-        }
+        // Tài khoản nhân viên trùng email không được đăng nhập bằng Google
+        Optional<Account> existingAccount = accountRepository.findByEmail(email);
+        existingAccount.ifPresent(AuthServiceImpl::ensurePatientOnlyAccount);
 
-        // Tìm account theo email, nếu chưa có thì tạo mới với role PATIENT
-        Account account = accountRepository.findByEmail(email).orElseGet(() -> {
+        // Dùng account bệnh nhân có sẵn theo email, nếu chưa có thì tạo mới với role PATIENT
+        Account account = existingAccount.orElseGet(() -> {
             Role patientRole = roleRepository.findByRoleName("PATIENT")
                     .orElseThrow(() -> new NotFoundException("Role PATIENT không tồn tại."));
             String newAccountId = UUID.randomUUID().toString();
@@ -280,6 +347,80 @@ public class AuthServiceImpl implements IAuthService {
                 .fullName(fullName)
                 .profileIncomplete(profileIncomplete)
                 .build();
+    }
+
+    // Gọi endpoint tokeninfo của Google để xác minh chữ ký và lấy claims của ID token.
+    // Google trả 400 khi token sai hoặc hết hạn; mọi lỗi đều quy về một message chung, không log token.
+    JsonNode fetchGoogleTokenInfo(String idToken) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(Duration.ofSeconds(5));
+        requestFactory.setReadTimeout(Duration.ofSeconds(5));
+        RestTemplate restTemplate = new RestTemplate(requestFactory);
+        URI uri = UriComponentsBuilder.fromUriString(GOOGLE_TOKENINFO_URL)
+                .queryParam("id_token", "{idToken}")
+                .build(idToken);
+        try {
+            String rawJson = restTemplate.getForObject(uri, String.class);
+            return new ObjectMapper().readTree(rawJson);
+        } catch (Exception e) {
+            log.info("Google tokeninfo từ chối hoặc không phản hồi: {}", e.getClass().getSimpleName());
+            throw new BadRequestException(GOOGLE_INVALID_TOKEN_MESSAGE);
+        }
+    }
+
+    // Kiểm tra claims của ID token: đúng client (aud), đúng issuer, chưa hết hạn, email đã xác minh.
+    // Tách riêng, nhận thời điểm hiện tại làm tham số để unit test không cần gọi mạng.
+    static GoogleIdentity verifyGoogleClaims(JsonNode claims, String expectedClientId, long nowEpochSeconds) {
+        if (claims == null || claims.has("error") || claims.has("error_description")) {
+            throw rejectGoogleToken("tokeninfo trả lỗi");
+        }
+        String aud = claims.path("aud").asText("");
+        if (expectedClientId == null || expectedClientId.isBlank() || !aud.equals(expectedClientId)) {
+            throw rejectGoogleToken("aud không khớp client-id");
+        }
+        if (!GOOGLE_ISSUERS.contains(claims.path("iss").asText(""))) {
+            throw rejectGoogleToken("iss không hợp lệ");
+        }
+        long exp;
+        try {
+            exp = Long.parseLong(claims.path("exp").asText(""));
+        } catch (NumberFormatException e) {
+            throw rejectGoogleToken("exp không hợp lệ");
+        }
+        if (exp <= nowEpochSeconds) {
+            throw rejectGoogleToken("token đã hết hạn");
+        }
+        // tokeninfo trả email_verified dạng chuỗi "true"; asText cũng đúng nếu là kiểu boolean
+        if (!"true".equalsIgnoreCase(claims.path("email_verified").asText(""))) {
+            throw rejectGoogleToken("email chưa xác minh");
+        }
+        String email = claims.path("email").asText("").trim();
+        if (email.isBlank()) {
+            throw rejectGoogleToken("thiếu email");
+        }
+        return new GoogleIdentity(email, claims.path("name").asText(""));
+    }
+
+    // Ghi lý do từ chối vào log (không kèm token) và trả exception với message chung cho client
+    private static BadRequestException rejectGoogleToken(String reason) {
+        log.info("Từ chối đăng nhập Google: {}", reason);
+        return new BadRequestException(GOOGLE_INVALID_TOKEN_MESSAGE);
+    }
+
+    // Chỉ tài khoản bệnh nhân được đăng nhập bằng Google; nhân viên phải dùng mật khẩu.
+    // Account có staff hoặc có bất kỳ role nào khác PATIENT đều bị từ chối.
+    static void ensurePatientOnlyAccount(Account account) {
+        boolean hasStaff = account.getStaff() != null;
+        boolean patientOnly = !account.getRoles().isEmpty() && account.getRoles().stream()
+                .map(Role::getRoleName)
+                .allMatch("PATIENT"::equals);
+        if (hasStaff || !patientOnly) {
+            throw new BadRequestException(GOOGLE_STAFF_REJECT_MESSAGE);
+        }
+    }
+
+    // Thông tin lấy từ ID token Google đã xác minh
+    record GoogleIdentity(String email, String fullName) {
     }
 
     // Bổ sung thông tin còn thiếu sau đăng nhập Google: cập nhật phone trên account,

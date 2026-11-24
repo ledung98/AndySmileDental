@@ -1,5 +1,7 @@
 package com.andysmiledental.api.controller.admin;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.admin.CreateStaffRequest;
 import com.andysmiledental.api.dto.request.admin.UpdateStaffRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
@@ -29,7 +31,7 @@ public class AdminStaffController {
             @RequestParam(required = false) Integer departmentId,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size) {
 
         var result = adminStaffService.getAll(fullName, staffType, departmentId, isActive, page, size);
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách nhân viên thành công", PageResponse.from(result)));

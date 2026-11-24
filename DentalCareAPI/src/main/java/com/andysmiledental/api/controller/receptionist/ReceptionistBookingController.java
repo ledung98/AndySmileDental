@@ -1,5 +1,7 @@
 package com.andysmiledental.api.controller.receptionist;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.receptionist.EmergencyRescheduleRequest;
 import com.andysmiledental.api.dto.request.receptionist.CancelAfterCheckInRequest;
 import com.andysmiledental.api.dto.request.receptionist.TransferDoctorRequest;
@@ -43,7 +45,7 @@ public class ReceptionistBookingController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size
     ) {
         PageResponse<BookingTaskResponse> result = receptionistBookingService.getTodayBookings(
                 date, keyword, status, page, size

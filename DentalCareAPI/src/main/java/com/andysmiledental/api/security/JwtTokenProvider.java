@@ -19,6 +19,10 @@ public class JwtTokenProvider {
     @Value("${jwt.expiration-ms}")
     private long jwtExpirationMs;
 
+    // Cookie chỉ gửi qua HTTPS khi bật; local để false vì chạy http://localhost
+    @Value("${app.security.cookie-secure:false}")
+    private boolean cookieSecure;
+
     // Lấy signing key từ secret trong application.properties
     private SecretKey getSigningKey() {
         return Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
@@ -41,7 +45,7 @@ public class JwtTokenProvider {
         String token = generateToken(accountId);
         return ResponseCookie.from("accessToken", token)
                 .httpOnly(true)
-                .secure(false)          // đổi thành true khi deploy production HTTPS
+                .secure(cookieSecure)
                 .sameSite("Strict")
                 .path("/")
                 .maxAge(jwtExpirationMs / 1000)
@@ -52,7 +56,7 @@ public class JwtTokenProvider {
     public ResponseCookie clearTokenCookie() {
         return ResponseCookie.from("accessToken", "")
                 .httpOnly(true)
-                .secure(false)
+                .secure(cookieSecure)
                 .sameSite("Strict")
                 .path("/")
                 .maxAge(0)
@@ -67,6 +71,16 @@ public class JwtTokenProvider {
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
+    }
+
+    // Lấy thời điểm phát hành (iat) của token, dùng để từ chối token phát trước lần đổi mật khẩu
+    public Date getIssuedAtFromToken(String token) {
+        return Jwts.parser()
+                .verifyWith(getSigningKey())
+                .build()
+                .parseSignedClaims(token)
+                .getPayload()
+                .getIssuedAt();
     }
 
     // Kiểm tra token hợp lệ: đúng chữ ký và chưa hết hạn

@@ -1,6 +1,8 @@
 // Controller bệnh nhân dành cho Lễ tân — xem danh sách, chi tiết, khoá/mở khoá
 package com.andysmiledental.api.controller.receptionist;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.admin.PatientDetailResponse;
@@ -39,7 +41,7 @@ public class ReceptionistPatientController {
     public ResponseEntity<ApiResponse<PageResponse<PatientResponse>>> getPatients(
             @RequestParam(required = false) String keyword,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size
     ) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdAt").descending());
         Page<PatientResponse> result = adminPatientService.getPatients(keyword, pageable);
@@ -75,7 +77,7 @@ public class ReceptionistPatientController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size
+            @RequestParam(defaultValue = "15") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size
     ) {
         Pageable pageable = PageRequest.of(page, size);
         Page<BookingResponse> result = adminBookingService.getBookingsByPatient(patientId, status, fromDate, toDate, pageable);

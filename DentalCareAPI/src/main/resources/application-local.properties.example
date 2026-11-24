@@ -1,0 +1,33 @@
+# Mau cau hinh secret cho may local (TASK-S8).
+# Cach dung: sao chep file nay thanh application-local.properties cung thu muc
+# (da nam trong .gitignore), roi dien gia tri that. Khong commit file that.
+# Cach khac: khai bao bien moi truong cung ten trong Run Configuration cua IntelliJ
+# (DB_USERNAME, DB_PASSWORD, JWT_SECRET, ...); khi do khong can file nay.
+# Gia tri ben duoi deu la gia tri gia.
+
+# PostgreSQL
+spring.datasource.username=postgres
+spring.datasource.password=doi-mat-khau-db
+
+# JWT: chuoi ngau nhien toi thieu 32 ky tu (HS256)
+jwt.secret=thay-bang-chuoi-ngau-nhien-toi-thieu-32-ky-tu
+
+# Cloudinary (luu anh X-quang)
+cloudinary.cloud-name=ten-cloud
+cloudinary.api-key=000000000000000
+cloudinary.api-secret=thay-bang-api-secret
+
+# Google OAuth2 (client ID dang xxx.apps.googleusercontent.com)
+google.client-id=000000000000-xxxxxxxx.apps.googleusercontent.com
+
+# Mail SMTP gui OTP va thong bao khoa dang nhap
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=email-gui@example.com
+spring.mail.password=thay-bang-app-password
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+
+# VNPay sandbox (tam gac, de trong neu chua dung)
+# vnpay.tmn-code=
+# vnpay.hash-secret=

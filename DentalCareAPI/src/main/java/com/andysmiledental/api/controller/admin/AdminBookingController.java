@@ -1,4 +1,7 @@
 package com.andysmiledental.api.controller.admin;
+
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.admin.CancelBookingByAdminRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.admin.BookingResponse;
@@ -32,7 +35,7 @@ public class AdminBookingController {
             @RequestParam(required = false) String patientName,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate workDate,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size
     ) {
         Pageable pageable = PageRequest.of(page, size);
         Page<BookingResponse> result = adminBookingService.getAllBookings(status, bookingCode, patientName, workDate, pageable);
@@ -75,7 +78,7 @@ public class AdminBookingController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size
+            @RequestParam(defaultValue = "15") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size
     ) {
         Pageable pageable = PageRequest.of(page, size);
         Page<BookingResponse> result = adminBookingService.getBookingsByPatient(patientId, status, fromDate, toDate, pageable);
@@ -91,7 +94,7 @@ public class AdminBookingController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
             @RequestParam(required = false) Integer status,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size
+            @RequestParam(defaultValue = "15") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size
     ) {
         Pageable pageable = PageRequest.of(page, size);
         Page<BookingResponse> result = adminBookingService.getBookingsByDoctor(staffId, fromDate, toDate, status, pageable);

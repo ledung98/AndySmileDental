@@ -1,5 +1,7 @@
 package com.andysmiledental.api.controller.admin;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.admin.CreateDepartmentRequest;
 import com.andysmiledental.api.dto.request.admin.UpdateDepartmentRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
@@ -27,7 +29,7 @@ public class AdminDepartmentController {
             @RequestParam(required = false) String name,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size) {
 
         Page<DepartmentResponse> result = departmentService.getAll(name, isActive, page, size);
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách khoa thành công",

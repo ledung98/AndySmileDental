@@ -1,5 +1,7 @@
 package com.andysmiledental.api.controller.admin;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.admin.CreateDentalServiceRequest;
 import com.andysmiledental.api.dto.request.admin.UpdateDentalServiceRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
@@ -29,7 +31,7 @@ public class AdminDentalServiceController {
             @RequestParam(required = false) Integer serviceType,
             @RequestParam(required = false) Boolean isActive,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size) {
 
         Page<DentalServiceResponse> result = dentalServiceService.getAll(name, departmentId, serviceType, isActive, page, size);
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách dịch vụ thành công",

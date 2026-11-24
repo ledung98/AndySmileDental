@@ -1,5 +1,7 @@
 package com.andysmiledental.api.controller.admin;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.admin.CreateRoomRequest;
 import com.andysmiledental.api.dto.request.admin.UpdateRoomRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
@@ -27,7 +29,7 @@ public class AdminRoomController {
             @RequestParam(required = false) Integer departmentId,
             @RequestParam(required = false) Boolean active,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "10") int size) {
+            @RequestParam(defaultValue = "10") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size) {
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách phòng thành công",
                 roomService.getAll(departmentId, active, page, size)));
     }

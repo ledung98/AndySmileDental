@@ -1,5 +1,7 @@
 package com.andysmiledental.api.controller.receptionist;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.doctor.TreatmentPlanResponse;
 import com.andysmiledental.api.service.interfaces.receptionist.IReceptionistTreatmentPlanService;
@@ -28,7 +30,7 @@ public class ReceptionistTreatmentPlanController {
     public ResponseEntity<ApiResponse<Page<TreatmentPlanResponse>>> getActivePlansThisMonth(
             @RequestParam(required = false) String yearMonth,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
+            @RequestParam(defaultValue = "20") @Min(value = 1, message = "size tối thiểu là 1") @Max(value = 100, message = "size tối đa là 100") int size) {
 
         Pageable pageable = PageRequest.of(page, size);
         Page<TreatmentPlanResponse> result = receptionistTreatmentPlanService
