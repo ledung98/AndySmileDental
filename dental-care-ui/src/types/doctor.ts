@@ -1,32 +1,7 @@
 ﻿
-export interface BookingTaskResponse {
-  // Booking info
-  bookingId: string
-  bookingCode: string
-  bookingStatus: number   // 0=PENDING 1=CONFIRMED 2=CHECKED_IN 3=IN_PROGRESS 4=DONE 5=CANCELLED 6=NO_SHOW
-  bookingType: number     // 0=CONSULTATION 1=FIRST_TREATMENT 2=FOLLOW_UP
-  bookedAt: string        // LocalDateTime → ISO string
-  checkedInAt: string | null
-  queueNumber: number | null
-
-  // Payment
-  paymentStatus: number   // 0=UNPAID 1=PAID
-  paymentMethod: number | null  // 0=OFFLINE 1=VNPAY
-
-  // Schedule info
-  scheduledDate: string   // LocalDate → "yyyy-MM-dd"
-  startTime: string       // LocalTime → "HH:mm:ss"
-  endTime: string
-  serviceName: string
-  roomName: string | null
-
-  // Patient info
-  patientId: string
-  patientCode: string
-  patientName: string
-  patientPhone: string | null
-  allergyNote: string | null   // Hiển thị màu cam khi IN_PROGRESS (B18)
-}
+// Dùng chung một định nghĩa với api/doctorBookingApi.ts (có collectionFlow, clinicalCompletedAt).
+// Trước đây khai báo trùng ở đây nên lệch field với response thật của /doctor/bookings/tasks.
+export type { BookingTaskResponse } from '../api/doctorBookingApi'
 
 
 export interface DoctorScheduleResponse {
