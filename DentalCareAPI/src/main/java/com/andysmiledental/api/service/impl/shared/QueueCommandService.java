@@ -20,6 +20,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
@@ -31,6 +32,9 @@ public class QueueCommandService {
 
     private static final List<QueueEntryStatus> ACTIVE_STATUSES =
             List.of(QueueEntryStatus.WAITING, QueueEntryStatus.IN_PROGRESS);
+
+    // BDL-07: ngưỡng phút trễ, vượt ngưỡng này mới gắn cờ LATE
+    static final int LATE_THRESHOLD_MINUTES = 10;
 
     private final QueueCounterRepository queueCounterRepository;
     private final QueueEntryRepository queueEntryRepository;
@@ -115,6 +119,10 @@ public class QueueCommandService {
         counter.setUpdatedAt(now);
         queueCounterRepository.save(counter);
 
+        // BDL-07: chỉ booking có hẹn mới tính trễ; walk-in luôn đúng giờ
+        int lateMinutes = walkIn ? 0 : computeLateMinutes(
+                LocalDateTime.of(queueDate, booking.getDoctorSchedule().getStartTime()), now);
+
         QueueEntry entry = QueueEntry.builder()
                 .queueEntryId(UUID.randomUUID().toString())
                 .booking(booking)
@@ -123,7 +131,8 @@ public class QueueCommandService {
                 .queueNumber(counter.getLastNumber())
                 .status(QueueEntryStatus.WAITING)
                 .priority(false)
-                .late(false)
+                .late(isLate(lateMinutes))
+                .lateMinutes(lateMinutes)
                 .walkIn(walkIn)
                 .earlyCheckInOverride(false)
                 .acceptedOutOfOrder(false)
@@ -134,6 +143,26 @@ public class QueueCommandService {
         queueEntryRepository.save(entry);
         saveAudit(entry, QueueAuditEventType.CHECKED_IN, actor, null, null, "WAITING", null, now);
         return entry;
+    }
+
+    /**
+     * Số phút đến trễ so với giờ bắt đầu slot (ngày làm việc + startTime của DoctorSchedule).
+     * Đến sớm hoặc đúng giờ trả 0. Lấy phần phút nguyên, nên trễ 10 phút 59 giây vẫn tính 10 phút.
+     * Cả hai mốc là giờ địa phương của server (LocalDateTime), cùng quy ước với enteredAt;
+     * server chạy múi Asia/Ho_Chi_Minh cho tới khi TASK-C12 đưa Clock bean vào.
+     */
+    static int computeLateMinutes(LocalDateTime appointmentStart, LocalDateTime checkInAt) {
+        long minutes = Duration.between(appointmentStart, checkInAt).toMinutes();
+        return (int) Math.max(0, minutes);
+    }
+
+    /**
+     * BDL-07: trễ không quá 10 phút không gắn cờ LATE. Người này vẫn đứng cuối nhóm cùng khung giờ
+     * vì comparator sắp theo thời gian vào hàng (enteredAt) sau giờ hẹn. Trễ hơn 10 phút mới có cờ LATE
+     * và đứng sau nhóm đúng giờ cùng khung.
+     */
+    static boolean isLate(int lateMinutes) {
+        return lateMinutes > LATE_THRESHOLD_MINUTES;
     }
 
     /** Chuyển QueueEntry của Booking sang đang khám và ghi audit bác sĩ tiếp nhận. */

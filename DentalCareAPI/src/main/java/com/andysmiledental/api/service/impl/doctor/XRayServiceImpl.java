@@ -22,6 +22,7 @@ public class XRayServiceImpl implements IXRayService {
     private final XRayImageRepository xRayImageRepository;
     private final MedicalRecordRepository medicalRecordRepository;
     private final IFileStorageService fileStorageService;
+    private final DoctorRecordAccessGuard accessGuard;
 
     /* Upload ảnh X-quang:
        1. Kiểm tra medical_record tồn tại
@@ -32,6 +33,8 @@ public class XRayServiceImpl implements IXRayService {
     public XRayImageResponse upload(String medicalRecordId, MultipartFile file, String caption) {
         MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
+        // Chỉ bác sĩ chủ lịch của booking được upload; kiểm trước khi đẩy file lên Cloudinary
+        accessGuard.checkCanWrite(record);
 
         // Cloudinary URL được lưu trực tiếp vào image_path
         String imageUrl = fileStorageService.storePublicImage(file, "xray/" + medicalRecordId);
@@ -49,9 +52,10 @@ public class XRayServiceImpl implements IXRayService {
     /* Lấy toàn bộ ảnh X-quang của 1 phiếu khám, mới nhất lên đầu */
     @Override
     public List<XRayImageResponse> getByMedicalRecord(String medicalRecordId) {
-        if (!medicalRecordRepository.existsById(medicalRecordId)) {
-            throw new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId);
-        }
+        MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
+        // Bác sĩ chỉ xem được khi đã có booking với hồ sơ bệnh nhân này
+        accessGuard.checkCanRead(record);
         return xRayImageRepository
                 .findByMedicalRecord_MedicalRecordIdOrderByUploadedAtDesc(medicalRecordId)
                 .stream()
@@ -65,6 +69,8 @@ public class XRayServiceImpl implements IXRayService {
     public void delete(Long imageId) {
         XRayImage image = xRayImageRepository.findById(imageId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy ảnh X-quang: " + imageId));
+        // Tìm phiếu khám của ảnh rồi kiểm bác sĩ chủ lịch, trước khi xóa file trên Cloudinary
+        accessGuard.checkCanWrite(image.getMedicalRecord());
 
         // Xóa file vật lý trên Cloudinary (best-effort, không throw nếu lỗi)
         fileStorageService.deletePublicFile(image.getImagePath());

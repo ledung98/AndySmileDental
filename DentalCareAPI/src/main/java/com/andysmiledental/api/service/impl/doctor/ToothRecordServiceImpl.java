@@ -28,6 +28,7 @@ public class ToothRecordServiceImpl implements IToothRecordService {
     private final ToothRecordRepository toothRecordRepository;
     private final MedicalRecordRepository medicalRecordRepository;
     private final PatientProfileRepository patientProfileRepository;
+    private final DoctorRecordAccessGuard accessGuard;
 
     /* Lưu sơ đồ răng:
        1. Kiểm tra medical_record tồn tại
@@ -38,6 +39,8 @@ public class ToothRecordServiceImpl implements IToothRecordService {
     public DentalChartResponse saveChart(String medicalRecordId, ToothRecordRequest request) {
         MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
+        // Chỉ bác sĩ chủ lịch của booking được lưu sơ đồ răng
+        accessGuard.checkCanWrite(record);
 
         if (request.getTeeth() == null || request.getTeeth().isEmpty()) {
             throw new BadRequestException("Danh sách răng không được để trống");
@@ -71,9 +74,10 @@ public class ToothRecordServiceImpl implements IToothRecordService {
     /* Lấy sơ đồ răng hiện tại của 1 phiếu khám */
     @Override
     public DentalChartResponse getChartByMedicalRecord(String medicalRecordId) {
-        if (!medicalRecordRepository.existsById(medicalRecordId)) {
-            throw new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId);
-        }
+        MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
+        // Bác sĩ chỉ xem được khi đã có booking với hồ sơ bệnh nhân này
+        accessGuard.checkCanRead(record);
         List<ToothRecord> records = toothRecordRepository
                 .findByMedicalRecord_MedicalRecordId(medicalRecordId);
         return buildChart(medicalRecordId, records);
@@ -86,6 +90,8 @@ public class ToothRecordServiceImpl implements IToothRecordService {
         if (!patientProfileRepository.existsById(patientProfileId)) {
             throw new NotFoundException("Không tìm thấy hồ sơ bệnh nhân: " + patientProfileId);
         }
+        // Bác sĩ chỉ xem lịch sử răng của bệnh nhân đã từng có booking với mình
+        accessGuard.checkCanReadPatientProfile(patientProfileId);
 
         List<ToothRecord> all = toothRecordRepository
                 .findByMedicalRecord_PatientProfile_PatientProfileId(patientProfileId);

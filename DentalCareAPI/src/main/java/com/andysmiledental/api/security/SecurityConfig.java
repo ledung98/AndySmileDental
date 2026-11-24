@@ -34,7 +34,6 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/api/auth/**",
-                                "/api/address/**",
                                 "/api/public/**",
                                 "/files/public/**"
                         ).permitAll()

@@ -661,4 +661,8 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
         ORDER BY ds.workDate DESC, ds.startTime DESC, b.completedAt DESC
         """)
     List<Booking> findRecentPatientDashboardHistory(@Param("accountId") String accountId, Pageable pageable);
+
+    // Kiểm tra bác sĩ đã từng có booking với hồ sơ bệnh nhân hay chưa, dùng để cho phép xem X-quang, sơ đồ răng
+    boolean existsByPatientProfile_PatientProfileIdAndDoctorSchedule_Doctor_StaffId(
+            String patientProfileId, String doctorStaffId);
 }
