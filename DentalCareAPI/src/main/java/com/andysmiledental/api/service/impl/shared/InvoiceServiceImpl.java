@@ -1,6 +1,7 @@
 package com.andysmiledental.api.service.impl.shared;
 
 import com.andysmiledental.api.constant.PaymentMethod;
+import com.andysmiledental.api.constant.PaymentTransactionStatus;
 import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.dto.request.invoice.AddInvoiceItemRequest;
 import com.andysmiledental.api.dto.request.invoice.CreateDraftInvoiceRequest;
@@ -54,6 +55,7 @@ public class InvoiceServiceImpl implements IInvoiceService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final RecordEntryRepository recordEntryRepository;
     private final PaymentScheduleRepository paymentScheduleRepository;
+    private final PaymentTransactionRepository paymentTransactionRepository;
     private final TreatmentSessionRepository treatmentSessionRepository;
     private final TreatmentPlanRepository treatmentPlanRepository;
     private final ServiceOrderRepository serviceOrderRepository;
@@ -383,6 +385,10 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 && booking.getBookingStatus() != 3)) {
             throw new ConflictException(
                     "STATE_CONFLICT: Chỉ có thể hủy Invoice PENDING của ca chưa DONE");
+        }
+        if (paymentTransactionRepository.existsByInvoice_InvoiceIdAndStatusAndExpiresAtAfter(
+                invoiceId, PaymentTransactionStatus.PENDING, LocalDateTime.now())) {
+            throw new ConflictException("Đang có giao dịch VNPay chờ kết quả, chưa thể hủy hóa đơn");
         }
 
         int previousBookingStatus = booking.getBookingStatus();

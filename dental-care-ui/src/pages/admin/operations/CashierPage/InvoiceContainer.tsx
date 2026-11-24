@@ -11,6 +11,7 @@ import { createIdempotencyKey } from "../../../../utils/idempotency";
 import { canCollectInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
 import { getCommandErrorMessage, getErrorMessage } from "../../../../utils/errorUtils";
 import { todayStr } from "../../../../utils/formatUtils";
+import { getVnPayStatus, reconcileCashierVnPay, startCashierVnPay, type PaymentStartResponse } from "../../../../api/paymentApi";
 
 interface Props {
   // "pending" = chờ thu, "paid" = đã thu — quyết định API gọi và label hiển thị
@@ -36,6 +37,7 @@ export default function InvoiceContainer({ mode }: Props) {
   const [selectedInvoice, setSelectedInvoice] = useState<InvoiceResponse | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<OfflinePaymentChannel | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [vnPayPayment, setVnPayPayment] = useState<PaymentStartResponse | null>(null);
   const confirmKey = useRef<string | null>(null);
   const cancelKey = useRef<string | null>(null);
 
@@ -94,6 +96,7 @@ export default function InvoiceContainer({ mode }: Props) {
   const openModal = (invoice: InvoiceResponse) => {
     setSelectedInvoice(invoice);
     setPaymentMethod(null);
+    setVnPayPayment(null);
     confirmKey.current = null;
     cancelKey.current = null;
   };
@@ -102,6 +105,7 @@ export default function InvoiceContainer({ mode }: Props) {
     if (confirming) return;
     setSelectedInvoice(null);
     setPaymentMethod(null);
+    setVnPayPayment(null);
   };
 
   // Xác nhận thu tiền hóa đơn PENDING
@@ -121,6 +125,63 @@ export default function InvoiceContainer({ mode }: Props) {
       if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) confirmKey.current = null;
       const status = (err as { response?: { status?: number } }).response?.status;
       if (status === 403 || status === 404 || status === 409) await fetchInvoices(true);
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  // Tạo link VNPay từ hóa đơn đã chốt; mã tiền luôn do BE quyết định.
+  const handleCreateVnPay = async () => {
+    if (!selectedInvoice || !canCollectInvoice(selectedInvoice) || confirming) return;
+    setConfirming(true);
+    try {
+      const { data } = await startCashierVnPay(selectedInvoice.invoiceId);
+      setVnPayPayment(data.data);
+      toast.success("Đã tạo link VNPay. Gửi link này cho bệnh nhân để thanh toán.");
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Không thể tạo link VNPay"));
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  // Đối chiếu trạng thái sau khi bệnh nhân thanh toán ở trình duyệt khác.
+  const handleCheckVnPay = async () => {
+    if (!vnPayPayment || confirming) return;
+    setConfirming(true);
+    try {
+      const { data } = await getVnPayStatus(vnPayPayment.requestReference, true);
+      if (data.data.status === "SUCCESS" && data.data.invoiceStatus === 2) {
+        toast.success("VNPay đã xác nhận thanh toán.");
+        setSelectedInvoice(null);
+        setVnPayPayment(null);
+        await fetchInvoices(true);
+      } else {
+        toast.info("Giao dịch hiện ở trạng thái: " + data.data.status);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Không thể kiểm tra giao dịch"));
+    } finally {
+      setConfirming(false);
+    }
+  };
+
+  // Khi IPN bị trễ, thu ngân có thể yêu cầu BE hỏi trạng thái trực tiếp từ VNPay.
+  const handleReconcileVnPay = async () => {
+    if (!vnPayPayment || confirming) return;
+    setConfirming(true);
+    try {
+      const { data } = await reconcileCashierVnPay(vnPayPayment.requestReference);
+      if (data.data.status === "SUCCESS" && data.data.invoiceStatus === 2) {
+        toast.success("Đối soát thành công, hóa đơn đã được thanh toán.");
+        setSelectedInvoice(null);
+        setVnPayPayment(null);
+        await fetchInvoices(true);
+      } else {
+        toast.info("Trạng thái sau đối soát: " + data.data.status);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Chưa thể đối soát VNPay"));
     } finally {
       setConfirming(false);
     }
@@ -191,6 +252,10 @@ export default function InvoiceContainer({ mode }: Props) {
           tab={mode}
           paymentMethod={paymentMethod}
           confirming={confirming}
+          vnPayPayment={vnPayPayment}
+          onCreateVnPay={handleCreateVnPay}
+          onCheckVnPay={handleCheckVnPay}
+          onReconcileVnPay={handleReconcileVnPay}
           onPaymentMethodChange={setPaymentMethod}
           onConfirm={handleConfirm}
           onCancelInvoice={handleCancelInvoice}

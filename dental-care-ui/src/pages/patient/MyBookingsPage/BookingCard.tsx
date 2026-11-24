@@ -172,6 +172,13 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
           </Link>
         </div>
       )}
+      {b.bookingStatus === 7 && import.meta.env.VITE_VNPAY_ENABLED === "true" && (
+        <div className="flex justify-end pt-1">
+          <Link className="btn btn-primary text-xs py-1.5 px-3" to={`/patient/payments/booking/${b.bookingId}`}>
+            Xem hóa đơn và thanh toán VNPay
+          </Link>
+        </div>
+      )}
     </div>
   );
 }

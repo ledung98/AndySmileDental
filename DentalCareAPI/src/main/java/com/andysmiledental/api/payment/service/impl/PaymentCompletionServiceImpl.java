@@ -1,6 +1,7 @@
 package com.andysmiledental.api.payment.service.impl;
 
 import com.andysmiledental.api.constant.PaymentMethod;
+import com.andysmiledental.api.constant.PaymentTransactionStatus;
 import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.constant.BookingStatus;
 import com.andysmiledental.api.entity.Account;
@@ -19,6 +20,7 @@ import com.andysmiledental.api.repository.BookingRepository;
 import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.InvoiceRepository;
 import com.andysmiledental.api.repository.PaymentScheduleRepository;
+import com.andysmiledental.api.repository.PaymentTransactionRepository;
 import com.andysmiledental.api.repository.TreatmentPlanRepository;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.impl.shared.QueueCommandService;
@@ -39,6 +41,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
     private final AccountRepository accountRepository;
     private final BookingRepository bookingRepository;
     private final PaymentScheduleRepository paymentScheduleRepository;
+    private final PaymentTransactionRepository paymentTransactionRepository;
     private final TreatmentPlanRepository treatmentPlanRepository;
     private final INotificationService notificationService;
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
@@ -54,11 +57,11 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
         return complete(invoiceId, PaymentMethod.OFFLINE.ordinal(), cashier);
     }
 
-    // Chặn cổng VNPay vì phạm vi hiện tại chỉ cho phép thu OFFLINE tại quầy.
+    // Hoàn tất hóa đơn khi IPN VNPay đã được xác minh ở tầng callback.
     @Override
     @Transactional
     public Invoice completeVnPay(String invoiceId) {
-        throw new BadRequestException("VNPay không thuộc phạm vi thanh toán hiện tại");
+        return complete(invoiceId, PaymentMethod.VNPAY.ordinal(), null);
     }
 
     // Khóa Invoice và cập nhật toàn bộ trạng thái liên quan trong cùng transaction.
@@ -77,6 +80,11 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
         }
         if (invoice.getStatus() != 1) {
             throw new BadRequestException("Chỉ được xác nhận thu tiền khi hóa đơn đang PENDING");
+        }
+        if (paymentMethod == PaymentMethod.OFFLINE.ordinal()
+                && paymentTransactionRepository.existsByInvoice_InvoiceIdAndStatusAndExpiresAtAfter(
+                        invoiceId, PaymentTransactionStatus.PENDING, LocalDateTime.now())) {
+            throw new ConflictException("Đang có giao dịch VNPay chờ kết quả, chưa thể thu OFFLINE");
         }
         Booking booking = invoice.getBooking();
         if (invoice.getCollectionFlow() == InvoiceCollectionFlow.POST_EXAM) {
@@ -145,7 +153,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
         Booking booking = invoice.getBooking();
         int oldStatus = booking.getBookingStatus();
         booking.setPaymentStatus(1);
-        booking.setPaymentMethod(PaymentMethod.OFFLINE.ordinal());
+        booking.setPaymentMethod(invoice.getPaymentMethod());
         if (invoice.getCollectionFlow() == InvoiceCollectionFlow.POST_EXAM) {
             booking.setBookingStatus(4);
             booking.setCompletedAt(paidAt);
@@ -161,8 +169,9 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
                 .newStatus(booking.getBookingStatus())
                 .changedBy(cashier)
                 .note(invoice.getCollectionFlow() == InvoiceCollectionFlow.POST_EXAM
-                        ? "Quầy đã thu, ca khám hoàn tất"
-                        : "Quầy đã thu trước thủ thuật, trả ca về bác sĩ")
+                        ? (cashier == null ? "VNPay đã thu, ca khám hoàn tất" : "Quầy đã thu, ca khám hoàn tất")
+                        : (cashier == null ? "VNPay đã thu trước thủ thuật, trả ca về bác sĩ"
+                                : "Quầy đã thu trước thủ thuật, trả ca về bác sĩ"))
                 .build());
 
         if (booking.getPatientProfile().getAccount() != null) {

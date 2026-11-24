@@ -3,8 +3,10 @@ package com.andysmiledental.api.payment.service;
 import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.entity.Account;
 import com.andysmiledental.api.entity.Booking;
+import com.andysmiledental.api.entity.DoctorSchedule;
 import com.andysmiledental.api.entity.Invoice;
 import com.andysmiledental.api.entity.PatientProfile;
+import com.andysmiledental.api.entity.Staff;
 import com.andysmiledental.api.exception.BadRequestException;
 import com.andysmiledental.api.exception.ConflictException;
 import com.andysmiledental.api.payment.service.impl.PaymentCompletionServiceImpl;
@@ -13,10 +15,12 @@ import com.andysmiledental.api.repository.BookingRepository;
 import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.InvoiceRepository;
 import com.andysmiledental.api.repository.PaymentScheduleRepository;
+import com.andysmiledental.api.repository.PaymentTransactionRepository;
 import com.andysmiledental.api.repository.TreatmentPlanRepository;
 import com.andysmiledental.api.repository.TreatmentSessionRepository;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.impl.shared.QueueCommandService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -29,6 +33,7 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -41,11 +46,13 @@ class PaymentCompletionServiceTest {
     @Mock AccountRepository accountRepository;
     @Mock BookingRepository bookingRepository;
     @Mock PaymentScheduleRepository paymentScheduleRepository;
+    @Mock PaymentTransactionRepository paymentTransactionRepository;
     @Mock TreatmentSessionRepository treatmentSessionRepository;
     @Mock TreatmentPlanRepository treatmentPlanRepository;
     @Mock INotificationService notificationService;
     @Mock BookingStatusHistoryRepository bookingStatusHistoryRepository;
     @Mock QueueCommandService queueCommandService;
+    @Mock BookingSsePublisher bookingSsePublisher;
 
     @InjectMocks PaymentCompletionServiceImpl paymentCompletionService;
 
@@ -60,6 +67,8 @@ class PaymentCompletionServiceTest {
                 .clinicalCompletedAt(LocalDateTime.now())
                 .paymentStatus(0)
                 .patientProfile(patientProfile)
+                .doctorSchedule(DoctorSchedule.builder()
+                        .doctor(Staff.builder().staffId("doctor-001").build()).build())
                 .build();
         return Invoice.builder()
                 .invoiceId("invoice-001")
@@ -106,7 +115,7 @@ class PaymentCompletionServiceTest {
                 .hasMessageContaining("PENDING");
         verify(invoiceRepository, never()).save(any());
         verify(bookingRepository, never()).save(any());
-        verify(notificationService, never()).createNotification(any(), any(), any(), any(), any());
+        verify(notificationService, never()).createNotification(any(), any(), any(), anyInt(), any());
     }
 
     @Test
@@ -124,7 +133,7 @@ class PaymentCompletionServiceTest {
         assertThat(result).isSameAs(invoice);
         verify(invoiceRepository, never()).save(any());
         verify(bookingRepository, never()).save(any());
-        verify(notificationService, never()).createNotification(any(), any(), any(), any(), any());
+        verify(notificationService, never()).createNotification(any(), any(), any(), anyInt(), any());
     }
 
     @Test
@@ -162,5 +171,23 @@ class PaymentCompletionServiceTest {
                 .isInstanceOf(ConflictException.class);
         assertThat(invoice.getStatus()).isEqualTo(1);
         verify(bookingRepository, never()).save(any());
+    }
+
+    @Test
+    void completeVnPay_preProcedureReturnsBookingToDoctor() {
+        Invoice invoice = buildInvoice(1, true);
+        invoice.setCollectionFlow(InvoiceCollectionFlow.PRE_PROCEDURE);
+        invoice.getBooking().setClinicalCompletedAt(null);
+        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
+        when(bookingRepository.findByIdWithLock("booking-001"))
+                .thenReturn(Optional.of(invoice.getBooking()));
+        when(invoiceRepository.findByIdForPaymentCompletion("invoice-001")).thenReturn(Optional.of(invoice));
+
+        paymentCompletionService.completeVnPay("invoice-001");
+
+        assertThat(invoice.getPaymentMethod()).isEqualTo(1);
+        assertThat(invoice.getPaidByAccount()).isNull();
+        assertThat(invoice.getBooking().getPaymentMethod()).isEqualTo(1);
+        assertThat(invoice.getBooking().getBookingStatus()).isEqualTo(3);
     }
 }

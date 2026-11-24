@@ -70,6 +70,8 @@ import PatientTreatmentPlanListPage from "./pages/patient/TreatmentPlanListPage"
 import PatientTreatmentPlanDetailPage from "./pages/patient/TreatmentPlanDetailPage";
 import NotificationsPage from "./pages/patient/NotificationsPage";
 import PatientDashboardPage from "./pages/patient/PatientDashboardPage/PatientDashboardPage";
+import PatientPaymentPage from "./pages/patient/PatientPaymentPage";
+import PaymentResultPage from "./pages/patient/PaymentResultPage";
 
 function App() {
   return (
@@ -88,6 +90,8 @@ function App() {
 
         {/* Trang bảo trì — hiển thị khi server trả 502/503 hoặc mất kết nối hoàn toàn */}
         <Route path="/service-unavailable" element={<ServiceUnavailablePage />} />
+        {/* VNPay trả trình duyệt về đây; trang chỉ đọc trạng thái đã xác nhận từ BE. */}
+        <Route path="/payment/result" element={<PaymentResultPage />} />
 
         {/* Auth */}
         <Route path="/login" element={<LoginPage />} />
@@ -162,6 +166,7 @@ function App() {
           <Route path="home" element={<PatientDashboardPage />} />
           <Route path="profiles" element={<PatientProfilesPage />} />
           <Route path="bookings" element={<MyBookingsPage />} />
+          <Route path="payments/booking/:bookingId" element={<PatientPaymentPage />} />
           <Route path="medical-history" element={<MedicalHistoryPage />} />
           <Route
             path="medical-history/:bookingId"

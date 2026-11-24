@@ -23,12 +23,16 @@ public class VnPaySignatureVerifier {
 
     // Tạo chữ ký HMAC SHA-512 từ các tham số VNPay đã sắp xếp theo tên khóa.
     public String sign(Map<String, String> parameters) {
+        return signRaw(buildCanonicalData(parameters));
+    }
+
+    // QueryDR dùng chuỗi ký phân tách bằng dấu | thay vì query string của PAY.
+    public String signRaw(String data) {
         String secret = requireHashSecret();
-        String canonicalData = buildCanonicalData(parameters);
         try {
             Mac mac = Mac.getInstance(HMAC_ALGORITHM);
             mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), HMAC_ALGORITHM));
-            byte[] signature = mac.doFinal(canonicalData.getBytes(StandardCharsets.UTF_8));
+            byte[] signature = mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
             return toLowerHex(signature);
         } catch (Exception exception) {
             throw new IllegalStateException("Không thể tạo chữ ký VNPay", exception);
