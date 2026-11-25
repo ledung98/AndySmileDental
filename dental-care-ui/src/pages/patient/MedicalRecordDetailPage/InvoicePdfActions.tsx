@@ -30,11 +30,13 @@ export default function InvoicePdfActions({
     const invoice = invRes.data.data;
 
     // Patient không có endpoint GET /patient/bookings/:id riêng,
-    // nên lấy từ danh sách booking DONE (status=4) lọc theo bookingId
-    const bookingListRes = await getMyBookings({ status: 4, size: 200 });
-    const bookingRaw = bookingListRes.data.data.content.find(
-      (b) => b.bookingId === bookingId
-    );
+    // nên duyệt từng trang booking DONE (status=4) để tìm đúng bookingId
+    let bookingRaw;
+    for (let page = 0; ; page++) {
+      const res = (await getMyBookings({ status: 4, page, size: 100 })).data.data;
+      bookingRaw = res.content.find((b) => b.bookingId === bookingId);
+      if (bookingRaw || res.last) break;
+    }
     if (!bookingRaw) throw new Error("Không tìm thấy booking");
 
     // Ép kiểu sang BookingDetailResponse để truyền vào buildClinicPdf.

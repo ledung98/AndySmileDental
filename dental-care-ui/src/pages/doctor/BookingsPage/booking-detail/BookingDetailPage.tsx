@@ -103,7 +103,7 @@ export default function BookingDetailPage() {
           getMedicalRecordByBooking(bookingId),
           getDoctorInvoice(bookingId),
           getServiceOrderByBooking(bookingId),
-          getDentalServices({ size: 200, isActive: true }),
+          getDentalServices({ size: 100, isActive: true }),
         ]);
         const missing = (err: unknown) => (err as { response?: { status?: number } }).response?.status === 404;
         if (fullVersion !== fullLoadVersion.current) return;
