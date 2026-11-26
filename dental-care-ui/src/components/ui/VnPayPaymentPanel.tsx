@@ -1,0 +1,200 @@
+// Khối thu VNPay tại quầy: tạo mã, hiển thị QR hoặc mở trang VNPay, đếm ngược và tự dò trạng thái.
+// Không hiển thị text URL và không có nút sao chép, khách chỉ thanh toán qua mã quét tại quầy.
+import { useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import {
+  getVnPayStatus,
+  reconcileCashierVnPay,
+  startCashierVnPay,
+  type PaymentStartResponse,
+  type VnPayChannel,
+  type VnPayStatus,
+} from "../../api/paymentApi";
+import { getErrorMessage } from "../../utils/errorUtils";
+
+interface VnPayPaymentPanelProps {
+  invoiceId: string;
+  channel: VnPayChannel;
+  // Gọi khi Backend xác nhận Invoice đã PAID qua IPN hoặc đối soát.
+  onPaid: () => void;
+}
+
+interface Attempt {
+  payment: PaymentStartResponse;
+  status: VnPayStatus;
+}
+
+const POLL_MS = 3000;
+
+const STATUS_TEXT: Record<VnPayStatus, string> = {
+  PENDING: "Đang chờ khách thanh toán",
+  SUCCESS: "Đã thanh toán",
+  FAILED: "Giao dịch thất bại",
+  CANCELLED: "Giao dịch đã hủy",
+  EXPIRED: "Mã đã hết hạn",
+};
+
+// Tạo hàm cập nhật trạng thái cho giao dịch hiện tại, dùng với setAttempt.
+const withStatus = (next: VnPayStatus) => (current: Attempt | null) =>
+  current ? { ...current, status: next } : current;
+
+// Định dạng số mili giây còn lại thành mm:ss.
+function formatRemain(ms: number) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+export default function VnPayPaymentPanel({ invoiceId, channel, onPaid }: VnPayPaymentPanelProps) {
+  // Giao dịch tạo gần nhất trong phiên modal, giữ cả kênh để biết có cần renew khi đổi kênh.
+  const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const onPaidRef = useRef(onPaid);
+
+  useEffect(() => {
+    onPaidRef.current = onPaid;
+  }, [onPaid]);
+
+  // Chỉ hiển thị giao dịch thuộc kênh đang chọn; đổi kênh thì thu ngân phải tạo mã mới.
+  const active = attempt && attempt.payment.channel === channel ? attempt : null;
+  const remainMs = active ? new Date(active.payment.expiresAt).getTime() - now : 0;
+  const status: VnPayStatus | null = active
+    ? active.status === "PENDING" && remainMs <= 0 ? "EXPIRED" : active.status
+    : null;
+  const pendingReference = status === "PENDING" ? active?.payment.requestReference ?? null : null;
+
+  // Tạo giao dịch; kênh APP mở cửa sổ trước khi gọi API để trình duyệt không chặn popup.
+  const create = async () => {
+    if (busy) return;
+    const renew = attempt !== null && attempt.payment.channel !== channel;
+    const win = channel === "APP_QR" ? window.open("about:blank", "_blank") : null;
+    setBusy(true);
+    try {
+      const { data } = await startCashierVnPay(invoiceId, channel, renew);
+      setAttempt({ payment: data.data, status: "PENDING" });
+      setNow(Date.now());
+      if (win) {
+        win.opener = null;
+        win.location.href = data.data.paymentUrl;
+      }
+    } catch (err) {
+      win?.close();
+      toast.error(getErrorMessage(err, "Không thể tạo mã thanh toán VNPay"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Đồng hồ đếm ngược theo expiresAt do Backend trả về.
+  useEffect(() => {
+    if (!pendingReference) return;
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, [pendingReference]);
+
+  // Dò trạng thái do Backend ghi nhận sau IPN, không tin dữ liệu phía trình duyệt.
+  useEffect(() => {
+    if (!pendingReference) return;
+    const id = window.setInterval(async () => {
+      try {
+        const { data } = await getVnPayStatus(pendingReference, true);
+        if (data.data.status === "SUCCESS" && data.data.invoiceStatus === 2) {
+          setAttempt(withStatus("SUCCESS"));
+          toast.success("VNPay đã xác nhận thanh toán.");
+          onPaidRef.current();
+        } else if (data.data.status !== "PENDING") {
+          setAttempt(withStatus(data.data.status));
+        }
+      } catch {
+        // Lỗi mạng tạm thời, lượt dò sau sẽ thử lại.
+      }
+    }, POLL_MS);
+    return () => window.clearInterval(id);
+  }, [pendingReference]);
+
+  // Khi IPN chậm, thu ngân yêu cầu Backend hỏi trực tiếp VNPay qua QueryDR.
+  const reconcile = async () => {
+    if (!pendingReference || busy) return;
+    setBusy(true);
+    try {
+      const { data } = await reconcileCashierVnPay(pendingReference);
+      if (data.data.status === "SUCCESS" && data.data.invoiceStatus === 2) {
+        setAttempt(withStatus("SUCCESS"));
+        toast.success("Đối soát thành công, hóa đơn đã được thanh toán.");
+        onPaidRef.current();
+      } else {
+        toast.info("Trạng thái sau đối soát: " + STATUS_TEXT[data.data.status]);
+      }
+    } catch (err) {
+      toast.error(getErrorMessage(err, "Chưa thể đối soát VNPay"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ended = status === "EXPIRED" || status === "FAILED" || status === "CANCELLED";
+
+  return (
+    <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 space-y-3">
+      <p className="text-xs text-teal-800">
+        Hệ thống tự xác nhận khi VNPay báo thành công, không bấm "Xác nhận đã nhận tiền" cho kênh này.
+      </p>
+
+      {!active && (
+        <button type="button" className="btn btn-primary btn-sm w-full" disabled={busy} onClick={create}>
+          {busy ? "Đang tạo mã..." : channel === "APP_QR" ? "Mở trang VNPay cho khách quét" : "Tạo mã QR thanh toán"}
+        </button>
+      )}
+
+      {active && status && (
+        <div className="flex flex-col items-center gap-3">
+          {channel === "LINK" && active.payment.qrImage && !ended && (
+            <img
+              src={active.payment.qrImage}
+              alt="Mã QR thanh toán VNPay"
+              className="w-56 h-56 rounded-xl border border-neutral-200 bg-white p-2"
+            />
+          )}
+          {channel === "LINK" && !ended && (
+            <p className="text-xs text-neutral-600 text-center">
+              Khách mở camera điện thoại quét mã để vào trang thanh toán VNPay.
+            </p>
+          )}
+          {channel === "APP_QR" && !ended && (
+            <p className="text-xs text-neutral-600 text-center">
+              Trang VNPay đã mở ở cửa sổ mới. Xoay màn hình về phía khách để quét mã bằng app ngân hàng.
+            </p>
+          )}
+
+          <div className="flex items-center gap-2 text-sm">
+            <span className={ended ? "badge badge-warning" : status === "SUCCESS" ? "badge badge-success" : "badge badge-neutral"}>
+              {STATUS_TEXT[status]}
+            </span>
+            {status === "PENDING" && (
+              <span className="font-medium tabular-nums text-teal-800">{formatRemain(remainMs)}</span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-2">
+            {status === "PENDING" && channel === "APP_QR" && (
+              <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
+                onClick={() => window.open(active.payment.paymentUrl, "_blank", "noopener,noreferrer")}>
+                Mở lại trang VNPay
+              </button>
+            )}
+            {status === "PENDING" && (
+              <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={reconcile}>
+                Đối soát VNPay
+              </button>
+            )}
+            {ended && (
+              <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={create}>
+                Tạo mã mới
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

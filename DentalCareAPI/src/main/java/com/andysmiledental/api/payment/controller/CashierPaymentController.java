@@ -1,6 +1,7 @@
 package com.andysmiledental.api.payment.controller;
 
 import com.andysmiledental.api.dto.response.ApiResponse;
+import com.andysmiledental.api.payment.dto.request.StartVnPayRequest;
 import com.andysmiledental.api.payment.dto.response.PaymentStartResponse;
 import com.andysmiledental.api.payment.dto.response.PaymentStatusResponse;
 import com.andysmiledental.api.payment.service.PaymentApplicationService;
@@ -21,15 +22,18 @@ public class CashierPaymentController {
     private final PaymentApplicationService paymentService;
     private final PaymentReconciliationService reconciliationService;
 
-    // Thu ngân tạo link VNPay cho cả bệnh nhân có tài khoản và khách walk-in.
+    // Thu ngân tạo giao dịch VNPay theo kênh APP_QR hoặc LINK cho cả bệnh nhân có tài khoản và khách walk-in.
     @PostMapping("/invoices/{invoiceId}")
     @PreAuthorize("hasAnyRole('ADMIN','RECEPTIONIST')")
     public ResponseEntity<ApiResponse<PaymentStartResponse>> start(
             @PathVariable String invoiceId,
+            @RequestBody(required = false) StartVnPayRequest body,
             @AuthenticationPrincipal CustomUserDetails user,
             HttpServletRequest request) {
-        return ResponseEntity.ok(ApiResponse.success("Đã tạo link thanh toán VNPay",
-                paymentService.start(invoiceId, user.getAccountId(), true, clientIp(request))));
+        StartVnPayRequest options = body == null ? new StartVnPayRequest(null, false) : body;
+        return ResponseEntity.ok(ApiResponse.success("Đã tạo mã thanh toán VNPay",
+                paymentService.start(invoiceId, user.getAccountId(), true, clientIp(request),
+                        options.channel(), options.renew())));
     }
 
     // Thu ngân xem trạng thái giao dịch của hóa đơn sau khi khách thanh toán.

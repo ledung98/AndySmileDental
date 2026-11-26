@@ -7,8 +7,13 @@ import java.util.Map;
 
 public interface PaymentGatewayClient {
 
-    // Tạo URL chuyển hướng thanh toán từ dữ liệu giao dịch đã lưu trong hệ thống.
-    String createPaymentUrl(PaymentTransaction transaction, String clientIpAddress);
+    // Tạo URL chuyển hướng thanh toán từ dữ liệu giao dịch đã lưu, để khách tự chọn phương thức trên cổng.
+    default String createPaymentUrl(PaymentTransaction transaction, String clientIpAddress) {
+        return createPaymentUrl(transaction, clientIpAddress, null);
+    }
+
+    // Tạo URL thanh toán kèm mã phương thức; bankCode null nghĩa là không ép phương thức.
+    String createPaymentUrl(PaymentTransaction transaction, String clientIpAddress, String bankCode);
 
     // Kiểm tra chữ ký callback trước khi sử dụng dữ liệu do cổng thanh toán gửi về.
     boolean verifyCallback(Map<String, String> parameters);

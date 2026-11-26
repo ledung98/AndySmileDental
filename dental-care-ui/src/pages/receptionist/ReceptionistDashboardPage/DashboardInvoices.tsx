@@ -1,7 +1,7 @@
 import { ReceiptText } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import PaymentMethodPicker, { type OfflinePaymentChannel } from "../../../components/ui/PaymentMethodPicker";
+import PaymentMethodPicker, { isOfflineChannel, type PaymentChannel } from "../../../components/ui/PaymentMethodPicker";
 import { markPaidByCashier } from "../../../api/cashierApi";
 import { buildVietQRUrl } from "../../../api/invoiceApi";
 import type { ReceptionistPendingInvoice } from "../../../types/dashboard";
@@ -19,7 +19,7 @@ interface DashboardInvoicesProps {
 // Hiển thị hóa đơn chờ thu theo dạng bảng hoặc danh sách gọn trên màn hình check-in.
 export default function DashboardInvoices({ invoices, onPaid, compact = false, onViewAll }: DashboardInvoicesProps) {
   const [selected, setSelected] = useState<ReceptionistPendingInvoice | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<OfflinePaymentChannel | null>(null);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentChannel | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const paymentKey = useRef<string | null>(null);
 
@@ -45,7 +45,7 @@ export default function DashboardInvoices({ invoices, onPaid, compact = false, o
 
   // Xác nhận thu tiền tại chỗ và loại hóa đơn đã xử lý khỏi danh sách.
   const confirmPayment = async () => {
-    if (!selected || !canCollect(selected) || paymentMethod === null) return;
+    if (!selected || !canCollect(selected) || !isOfflineChannel(paymentMethod)) return;
     paymentKey.current ??= createIdempotencyKey();
     setSubmitting(true);
     try {
@@ -60,6 +60,14 @@ export default function DashboardInvoices({ invoices, onPaid, compact = false, o
     } finally {
       setSubmitting(false);
     }
+  };
+
+  // VNPay đã xác nhận hóa đơn PAID: loại khỏi danh sách và đóng modal.
+  const handleVnPayPaid = () => {
+    if (!selected) return;
+    onPaid(selected.invoiceId);
+    setSelected(null);
+    setPaymentMethod(null);
   };
 
   return <>
@@ -77,6 +85,6 @@ export default function DashboardInvoices({ invoices, onPaid, compact = false, o
       )}
       {compact && onViewAll && <button type="button" className="btn btn-secondary mt-3 w-full" onClick={onViewAll}>Mở quầy thu ngân</button>}
     </section>
-    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/40 p-4" role="dialog" aria-modal="true" aria-label="Xác nhận thu tiền"><div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface-raised p-6"><div className="mb-5 flex items-start justify-between"><div><h3 className="font-medium text-neutral-800 dark:text-neutral-100">Thu tiền hóa đơn</h3><p className="mt-1 text-sm text-neutral-500">{selected.patientName}, {selected.bookingCode}</p></div><button type="button" className="btn btn-sm btn-ghost" disabled={submitting} onClick={() => setSelected(null)} aria-label="Đóng"><i className="ph ph-x text-lg" /></button></div><div className="mb-5 rounded-2xl bg-surface-subtle p-4"><p className="text-xs text-neutral-500">Số tiền cần thu</p><p className="mt-1 text-xl font-medium text-dental-700">{formatCurrency(selected.finalAmount)}</p></div><PaymentMethodPicker value={paymentMethod} onChange={setPaymentMethod} amount={selected.finalAmount} bookingRef={selected.bookingCode} buildQrUrl={buildVietQRUrl} /><div className="mt-6 flex justify-end gap-3"><button type="button" className="btn btn-secondary" disabled={submitting} onClick={() => setSelected(null)}>Hủy</button><button type="button" className="btn btn-primary" disabled={submitting || paymentMethod === null} onClick={confirmPayment}>{submitting ? "Đang xác nhận..." : "Xác nhận đã nhận tiền"}</button></div></div></div>}
+    {selected && <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/40 p-4" role="dialog" aria-modal="true" aria-label="Xác nhận thu tiền"><div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-neutral-200 bg-surface-raised p-6"><div className="mb-5 flex items-start justify-between"><div><h3 className="font-medium text-neutral-800 dark:text-neutral-100">Thu tiền hóa đơn</h3><p className="mt-1 text-sm text-neutral-500">{selected.patientName}, {selected.bookingCode}</p></div><button type="button" className="btn btn-sm btn-ghost" disabled={submitting} onClick={() => setSelected(null)} aria-label="Đóng"><i className="ph ph-x text-lg" /></button></div><div className="mb-5 rounded-2xl bg-surface-subtle p-4"><p className="text-xs text-neutral-500">Số tiền cần thu</p><p className="mt-1 text-xl font-medium text-dental-700">{formatCurrency(selected.finalAmount)}</p></div><PaymentMethodPicker value={paymentMethod} onChange={setPaymentMethod} amount={selected.finalAmount} bookingRef={selected.bookingCode} buildQrUrl={buildVietQRUrl} vnpayInvoiceId={selected.invoiceId} onVnPayPaid={handleVnPayPaid} /><div className="mt-6 flex justify-end gap-3"><button type="button" className="btn btn-secondary" disabled={submitting} onClick={() => setSelected(null)}>Hủy</button><button type="button" className="btn btn-primary" disabled={submitting || !isOfflineChannel(paymentMethod)} onClick={confirmPayment}>{submitting ? "Đang xác nhận..." : "Xác nhận đã nhận tiền"}</button></div></div></div>}
   </>;
 }

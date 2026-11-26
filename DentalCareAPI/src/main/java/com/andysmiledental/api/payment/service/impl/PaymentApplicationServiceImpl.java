@@ -3,6 +3,7 @@ package com.andysmiledental.api.payment.service.impl;
 import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.constant.PaymentGateway;
 import com.andysmiledental.api.constant.PaymentTransactionStatus;
+import com.andysmiledental.api.constant.VnPayChannel;
 import com.andysmiledental.api.entity.Booking;
 import com.andysmiledental.api.entity.Invoice;
 import com.andysmiledental.api.entity.PaymentTransaction;
@@ -13,6 +14,7 @@ import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.payment.dto.response.PaymentStartResponse;
 import com.andysmiledental.api.payment.dto.response.PaymentStatusResponse;
 import com.andysmiledental.api.payment.gateway.PaymentGatewayClient;
+import com.andysmiledental.api.payment.gateway.QrCodeGenerator;
 import com.andysmiledental.api.payment.service.PaymentApplicationService;
 import com.andysmiledental.api.repository.InvoiceRepository;
 import com.andysmiledental.api.repository.PaymentTransactionRepository;
@@ -31,14 +33,18 @@ public class PaymentApplicationServiceImpl implements PaymentApplicationService 
     private final InvoiceRepository invoiceRepository;
     private final PaymentTransactionRepository transactionRepository;
     private final PaymentGatewayClient gatewayClient;
+    private final QrCodeGenerator qrCodeGenerator;
 
     @Value("${vnpay.expiry-minutes:15}")
     private int expiryMinutes;
 
     // Khóa hóa đơn để hai lượt bấm đồng thời chỉ tạo một URL đang hiệu lực.
+    // renew = true: thu ngân đổi kênh nên giao dịch đang chờ bị chuyển EXPIRED và tạo mã mới.
     @Override
     @Transactional
-    public PaymentStartResponse start(String invoiceId, String accountId, boolean cashier, String clientIp) {
+    public PaymentStartResponse start(String invoiceId, String accountId, boolean cashier, String clientIp,
+                                      VnPayChannel channel, boolean renew) {
+        VnPayChannel effectiveChannel = channel == null ? VnPayChannel.LINK : channel;
         Invoice invoice = invoiceRepository.findByIdForPaymentCompletion(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hóa đơn"));
         checkAccess(invoice, accountId, cashier);
@@ -49,8 +55,12 @@ public class PaymentApplicationServiceImpl implements PaymentApplicationService 
                 .findByInvoice_InvoiceIdOrderByCreatedAtDesc(invoiceId);
         for (PaymentTransaction attempt : attempts) {
             if (attempt.getStatus() == PaymentTransactionStatus.PENDING) {
-                if (attempt.getExpiresAt().isAfter(now)) {
-                    return toStartResponse(attempt, clientIp);
+                if (!renew && attempt.getExpiresAt().isAfter(now)) {
+                    return toStartResponse(attempt, clientIp, effectiveChannel, cashier);
+                }
+                if (renew && attempt.getExpiresAt().isAfter(now)) {
+                    // Link cũ phía VNPay vẫn còn hạn tới vnp_ExpireDate, xem nợ kỹ thuật ND-PAY-01.
+                    attempt.setResponseMessage("Thu ngân tạo mã thanh toán mới");
                 }
                 attempt.setStatus(PaymentTransactionStatus.EXPIRED);
                 transactionRepository.save(attempt);
@@ -70,7 +80,7 @@ public class PaymentApplicationServiceImpl implements PaymentApplicationService 
                 .expiresAt(now.plusMinutes(expiryMinutes))
                 .build();
         transactionRepository.saveAndFlush(attempt);
-        return toStartResponse(attempt, clientIp);
+        return toStartResponse(attempt, clientIp, effectiveChannel, cashier);
     }
 
     // Đọc trạng thái từ database, không suy đoán thành công từ tham số Return URL.
@@ -119,8 +129,13 @@ public class PaymentApplicationServiceImpl implements PaymentApplicationService 
     }
 
     // Tạo lại cùng URL từ snapshot đã lưu để thao tác bấm lặp không phát sinh giao dịch mới.
-    private PaymentStartResponse toStartResponse(PaymentTransaction attempt, String clientIp) {
-        return new PaymentStartResponse(attempt.getPaymentTransactionId(),
-                attempt.getRequestReference(), gatewayClient.createPaymentUrl(attempt, clientIp));
+    // Kênh LINK tại quầy kèm ảnh QR chứa URL; bệnh nhân tự thanh toán không cần QR.
+    private PaymentStartResponse toStartResponse(PaymentTransaction attempt, String clientIp,
+                                                 VnPayChannel channel, boolean cashier) {
+        String paymentUrl = gatewayClient.createPaymentUrl(attempt, clientIp, channel.bankCode());
+        String qrImage = cashier && channel == VnPayChannel.LINK
+                ? qrCodeGenerator.toPngDataUri(paymentUrl) : null;
+        return new PaymentStartResponse(attempt.getPaymentTransactionId(), attempt.getRequestReference(),
+                paymentUrl, channel, attempt.getExpiresAt(), qrImage);
     }
 }

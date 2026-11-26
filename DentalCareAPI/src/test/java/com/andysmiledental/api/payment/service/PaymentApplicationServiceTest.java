@@ -10,6 +10,8 @@ import com.andysmiledental.api.entity.PaymentTransaction;
 import com.andysmiledental.api.exception.AccessDeniedException;
 import com.andysmiledental.api.exception.ConflictException;
 import com.andysmiledental.api.payment.gateway.PaymentGatewayClient;
+import com.andysmiledental.api.payment.gateway.QrCodeGenerator;
+import com.andysmiledental.api.constant.VnPayChannel;
 import com.andysmiledental.api.payment.service.impl.PaymentApplicationServiceImpl;
 import com.andysmiledental.api.repository.InvoiceRepository;
 import com.andysmiledental.api.repository.PaymentTransactionRepository;
@@ -38,13 +40,15 @@ class PaymentApplicationServiceTest {
     @Mock InvoiceRepository invoiceRepository;
     @Mock PaymentTransactionRepository transactionRepository;
     @Mock PaymentGatewayClient gatewayClient;
+    @Mock QrCodeGenerator qrCodeGenerator;
 
     private PaymentApplicationServiceImpl service;
     private Invoice invoice;
 
     @BeforeEach
     void setUp() {
-        service = new PaymentApplicationServiceImpl(invoiceRepository, transactionRepository, gatewayClient);
+        service = new PaymentApplicationServiceImpl(invoiceRepository, transactionRepository, gatewayClient,
+                qrCodeGenerator);
         ReflectionTestUtils.setField(service, "expiryMinutes", 15);
         invoice = Invoice.builder().invoiceId("INV-1").status(1)
                 .collectionFlow(InvoiceCollectionFlow.PRE_PROCEDURE)
@@ -84,11 +88,51 @@ class PaymentApplicationServiceTest {
         when(invoiceRepository.findByIdForPaymentCompletion("INV-1")).thenReturn(Optional.of(invoice));
         when(transactionRepository.findByInvoice_InvoiceIdOrderByCreatedAtDesc("INV-1"))
                 .thenReturn(List.of(attempt));
-        when(gatewayClient.createPaymentUrl(attempt, "127.0.0.1")).thenReturn("https://sandbox.example/pay");
+        when(gatewayClient.createPaymentUrl(attempt, "127.0.0.1", null)).thenReturn("https://sandbox.example/pay");
 
         var result = service.start("INV-1", "owner", false, "127.0.0.1");
 
         assertThat(result.requestReference()).isEqualTo("REF-1");
+        assertThat(result.qrImage()).isNull();
         verify(transactionRepository, never()).saveAndFlush(any());
+    }
+
+    @Test
+    void cashierAppChannelSendsVnPayQrBankCodeWithoutDrawingQr() {
+        PaymentTransaction attempt = PaymentTransaction.builder().invoice(invoice)
+                .paymentTransactionId("TX-2").requestReference("REF-2")
+                .amount(new BigDecimal("120000.00"))
+                .status(PaymentTransactionStatus.PENDING)
+                .expiresAt(LocalDateTime.now().plusMinutes(3)).build();
+        when(invoiceRepository.findByIdForPaymentCompletion("INV-1")).thenReturn(Optional.of(invoice));
+        when(transactionRepository.findByInvoice_InvoiceIdOrderByCreatedAtDesc("INV-1"))
+                .thenReturn(List.of(attempt));
+        when(gatewayClient.createPaymentUrl(attempt, "127.0.0.1", "VNPAYQR")).thenReturn("https://sandbox.example/pay");
+
+        var result = service.start("INV-1", "cashier", true, "127.0.0.1", VnPayChannel.APP_QR, false);
+
+        assertThat(result.channel()).isEqualTo(VnPayChannel.APP_QR);
+        assertThat(result.qrImage()).isNull();
+        verify(qrCodeGenerator, never()).toPngDataUri(any());
+    }
+
+    @Test
+    void renewExpiresPendingAttemptAndCreatesNewOne() {
+        PaymentTransaction old = PaymentTransaction.builder().invoice(invoice)
+                .paymentTransactionId("TX-3").requestReference("REF-3")
+                .amount(new BigDecimal("120000.00"))
+                .status(PaymentTransactionStatus.PENDING)
+                .expiresAt(LocalDateTime.now().plusMinutes(3)).build();
+        when(invoiceRepository.findByIdForPaymentCompletion("INV-1")).thenReturn(Optional.of(invoice));
+        when(transactionRepository.findByInvoice_InvoiceIdOrderByCreatedAtDesc("INV-1"))
+                .thenReturn(List.of(old));
+        when(gatewayClient.createPaymentUrl(any(), any(), any())).thenReturn("https://sandbox.example/pay");
+        when(qrCodeGenerator.toPngDataUri("https://sandbox.example/pay")).thenReturn("data:image/png;base64,AA");
+
+        var result = service.start("INV-1", "cashier", true, "127.0.0.1", VnPayChannel.LINK, true);
+
+        assertThat(old.getStatus()).isEqualTo(PaymentTransactionStatus.EXPIRED);
+        assertThat(result.qrImage()).isEqualTo("data:image/png;base64,AA");
+        verify(transactionRepository).saveAndFlush(any());
     }
 }

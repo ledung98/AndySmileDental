@@ -37,6 +37,24 @@ class VnPayGatewayClientTest {
         assertThat(paymentUrl).contains("vnp_CreateDate=20261112101530");
         assertThat(paymentUrl).contains("vnp_ExpireDate=20261112103030");
         assertThat(paymentUrl).contains("vnp_SecureHash=");
+        assertThat(paymentUrl).doesNotContain("vnp_BankCode=");
+    }
+
+    @Test
+    void createPaymentUrl_withBankCodeIncludesItInSignedData() {
+        PaymentTransaction transaction = PaymentTransaction.builder()
+                .requestReference("PAY-002")
+                .amount(new BigDecimal("50000.00"))
+                .currency("VND")
+                .orderInfo("Thanh toan hoa don INV-002")
+                .createdAt(LocalDateTime.of(2026, 11, 26, 9, 0, 0))
+                .expiresAt(LocalDateTime.of(2026, 11, 26, 9, 5, 0))
+                .build();
+
+        String paymentUrl = gatewayClient.createPaymentUrl(transaction, "127.0.0.1", "VNPAYQR");
+
+        assertThat(paymentUrl).contains("vnp_BankCode=VNPAYQR");
+        assertThat(paymentUrl).contains("vnp_SecureHash=");
     }
 
     @Test

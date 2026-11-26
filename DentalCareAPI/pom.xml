@@ -126,6 +126,13 @@
             <version>1.39.0</version>
 		</dependency>
 
+		<!-- ZXing: sinh ảnh QR thanh toán VNPay ngay tại backend, không gửi URL đã ký ra dịch vụ ngoài -->
+		<dependency>
+			<groupId>com.google.zxing</groupId>
+			<artifactId>core</artifactId>
+			<version>3.5.3</version>
+		</dependency>
+
 		<!-- Testcontainers: spin up PostgreSQL thật khi chạy Repository test -->
 		<!-- Exclude testcontainers core 2.0.5 từ spring-boot-testcontainers, pin lại 1.20.4 cho đồng nhất -->
 		<dependency>

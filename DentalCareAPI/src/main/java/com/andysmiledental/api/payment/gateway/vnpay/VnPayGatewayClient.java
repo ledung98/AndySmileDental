@@ -25,8 +25,9 @@ public class VnPayGatewayClient implements PaymentGatewayClient {
     private final VnPaySignatureVerifier signatureVerifier;
 
     // Tạo URL PAY 2.1.0 từ snapshot PaymentTransaction, không nhận amount từ client.
+    // bankCode = VNPAYQR đưa khách thẳng tới mã QR quét bằng app ngân hàng; null để khách tự chọn.
     @Override
-    public String createPaymentUrl(PaymentTransaction transaction, String clientIpAddress) {
+    public String createPaymentUrl(PaymentTransaction transaction, String clientIpAddress, String bankCode) {
         validatePaymentConfiguration();
         validateTransaction(transaction);
 
@@ -46,6 +47,9 @@ public class VnPayGatewayClient implements PaymentGatewayClient {
                 .atZone(VIETNAM_ZONE).format(VNPAY_DATE_FORMAT));
         parameters.put("vnp_ExpireDate", transaction.getExpiresAt()
                 .atZone(VIETNAM_ZONE).format(VNPAY_DATE_FORMAT));
+        if (!isBlank(bankCode)) {
+            parameters.put("vnp_BankCode", bankCode.trim());
+        }
 
         String canonicalData = signatureVerifier.buildCanonicalData(parameters);
         String signature = signatureVerifier.sign(parameters);

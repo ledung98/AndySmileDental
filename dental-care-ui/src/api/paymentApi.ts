@@ -3,10 +3,17 @@ import type { ApiResponse } from "../types/common";
 
 export type VnPayStatus = "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "EXPIRED";
 
+// APP_QR: trang VNPay hiện mã quét bằng app ngân hàng. LINK: QR do BE vẽ chứa URL thanh toán.
+export type VnPayChannel = "APP_QR" | "LINK";
+
 export interface PaymentStartResponse {
   paymentTransactionId: string;
   requestReference: string;
   paymentUrl: string;
+  channel: VnPayChannel;
+  expiresAt: string;
+  // Ảnh PNG data URI, chỉ có ở kênh LINK tại quầy.
+  qrImage: string | null;
 }
 
 export interface PaymentStatusResponse {
@@ -22,9 +29,12 @@ export interface PaymentStatusResponse {
 export const startPatientVnPay = (invoiceId: string) =>
   api.post<ApiResponse<PaymentStartResponse>>(`/patient/payments/vnpay/invoices/${invoiceId}`);
 
-// Thu ngân tạo link thanh toán cho hóa đơn đã chọn tại quầy.
-export const startCashierVnPay = (invoiceId: string) =>
-  api.post<ApiResponse<PaymentStartResponse>>(`/admin/cashier/payments/vnpay/invoices/${invoiceId}`);
+// Thu ngân tạo giao dịch VNPay theo kênh; renew khi đổi kênh để bỏ mã đang chờ.
+export const startCashierVnPay = (invoiceId: string, channel: VnPayChannel, renew = false) =>
+  api.post<ApiResponse<PaymentStartResponse>>(
+    `/admin/cashier/payments/vnpay/invoices/${invoiceId}`,
+    { channel, renew },
+  );
 
 // Đọc trạng thái do BE xác nhận, không tin dữ liệu Return URL.
 export const getVnPayStatus = (reference: string, cashier: boolean) =>
