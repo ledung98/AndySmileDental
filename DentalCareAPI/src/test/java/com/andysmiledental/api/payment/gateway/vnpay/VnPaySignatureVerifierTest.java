@@ -20,9 +20,12 @@ class VnPaySignatureVerifierTest {
 
         String signature = verifier.sign(parameters);
 
+        assertThat(verifier.buildCanonicalData(parameters)).isEqualTo(
+                "vnp_Amount=10000000&vnp_OrderInfo=Thanh+toan+hoa+don&vnp_TmnCode=TESTCODE"
+        );
         assertThat(signature).isEqualTo(
-                "7b1b80de9238bcf3b71739814cb6bd2576c00ef5143da2cfc00a44dbbac6fe0c"
-                        + "cb769c816ece0d6e2b8992edf44cf12d7ecf3d360fd5dfac0803e8b9188ac2fc"
+                "128865a4a93a5be1d69f617b7f21215cb408dd4249f0dbf5ecf9c22efadc5788"
+                        + "22caa632d2f37a39b477304ef33a1f9ce211e0e69af99ba9e2497ecccfd2d5f4"
         );
     }
 

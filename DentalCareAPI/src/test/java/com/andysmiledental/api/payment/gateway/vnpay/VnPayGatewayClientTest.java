@@ -33,7 +33,7 @@ class VnPayGatewayClientTest {
         assertThat(paymentUrl).startsWith(properties.paymentUrl() + "?");
         assertThat(paymentUrl).contains("vnp_Amount=10000000");
         assertThat(paymentUrl).contains("vnp_TxnRef=PAY-001");
-        assertThat(paymentUrl).contains("vnp_OrderInfo=Thanh%20toan%20hoa%20don%20INV-001");
+        assertThat(paymentUrl).contains("vnp_OrderInfo=Thanh+toan+hoa+don+INV-001");
         assertThat(paymentUrl).contains("vnp_CreateDate=20261112101530");
         assertThat(paymentUrl).contains("vnp_ExpireDate=20261112103030");
         assertThat(paymentUrl).contains("vnp_SecureHash=");

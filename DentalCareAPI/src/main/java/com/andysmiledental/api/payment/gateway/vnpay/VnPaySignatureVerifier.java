@@ -62,9 +62,9 @@ public class VnPaySignatureVerifier {
                 .collect(Collectors.joining("&"));
     }
 
-    // Mã hóa tham số theo UTF-8 và dùng %20 cho dấu cách theo định dạng URL VNPay.
+    // Dùng dấu + cho khoảng trắng để chuỗi ký khớp cách mã hóa của VNPay.
     public String encode(String value) {
-        return URLEncoder.encode(value, StandardCharsets.UTF_8).replace("+", "%20");
+        return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
     // Chuyển byte chữ ký thành chuỗi hexadecimal chữ thường.
