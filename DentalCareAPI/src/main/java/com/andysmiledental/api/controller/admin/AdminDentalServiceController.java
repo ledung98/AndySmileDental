@@ -46,6 +46,7 @@ public class AdminDentalServiceController {
     }
 
     // Tạo dịch vụ mới
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<ApiResponse<DentalServiceResponse>> create(
             @Valid @RequestBody CreateDentalServiceRequest request) {
@@ -54,6 +55,7 @@ public class AdminDentalServiceController {
     }
 
     // Cập nhật thông tin dịch vụ
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{serviceId}")
     public ResponseEntity<ApiResponse<DentalServiceResponse>> update(
             @PathVariable Integer serviceId,
@@ -63,6 +65,7 @@ public class AdminDentalServiceController {
     }
 
     // Xoá mềm dịch vụ
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{serviceId}")
     public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Integer serviceId) {
         dentalServiceService.delete(serviceId);
@@ -70,6 +73,7 @@ public class AdminDentalServiceController {
     }
 
     // Kích hoạt hoặc vô hiệu hoá dịch vụ
+    @PreAuthorize("hasRole('ADMIN')")
     @PatchMapping("/{serviceId}/toggle-active")
     public ResponseEntity<ApiResponse<DentalServiceResponse>> toggleActive(@PathVariable Integer serviceId) {
         return ResponseEntity.ok(ApiResponse.success("Cập nhật trạng thái dịch vụ thành công",
