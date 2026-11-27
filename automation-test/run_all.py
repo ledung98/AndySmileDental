@@ -1,137 +1,174 @@
-"""
-Runner tổng - chạy toàn bộ bộ automation test một lần.
-Cách dùng:
-    cd D:\\Tieu-luan-chuyen-nganh\\AndySmileDental\\automation-test
-    python run_all.py
+"""Chạy toàn bộ bộ kiểm thử API và lưu kết quả để đưa vào báo cáo.
 
-Tùy chọn:
-    python run_all.py --skip 13    -> bỏ qua file số 13
-    python run_all.py --only 7 8   -> chỉ chạy file 7 và 8
+Cách dùng (từ thư mục gốc workspace):
+    python .\\automation-test\\run_all.py                      chạy mọi file trong api
+    python .\\automation-test\\run_all.py --only 01 05 08      chỉ chạy các file có tiền tố này
+    python .\\automation-test\\run_all.py --skip 14            bỏ qua file 14 (chạy lâu)
+    python .\\automation-test\\run_all.py --base-url https://ten-mien-staging
+    python .\\automation-test\\run_all.py --concurrency        chạy thêm các script đồng thời trong doc/tests
+    python .\\automation-test\\run_all.py --ui                 chạy thêm 3 script Selenium trong ui
+
+Kết quả lưu ở automation-test/test-results/<thời điểm>/:
+    <tên script>.log   toàn bộ output của từng script
+    summary.md         bảng tổng hợp PASS, FAIL, SKIP, KNOWN theo script và danh sách testcase FAIL
+    summary.json       cùng nội dung ở dạng máy đọc được
+Exit code bằng số script có FAIL (0 là tất cả đạt).
 """
+
+import argparse
+import json
+import os
 import subprocess
 import sys
-import os
 import time
+from datetime import datetime
+
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+API_DIR = os.path.join(BASE_DIR, "api")
+UI_DIR = os.path.join(BASE_DIR, "ui")
+WORKSPACE = os.path.dirname(BASE_DIR)
+CONCURRENCY_DIR = os.path.join(WORKSPACE, "doc", "tests")
+MARKER = "##RESULT##"
 
-# Danh sach tat ca test theo thu tu nghiep vu.
-# 14_DOCTOR_SCHEDULE_FLOW.py tu tao slot, duyet slot va dat lich nen chay doc lap duoc.
-# 11_BOOKING_FLOW.py da bi thay the hoan toan boi file 14 nen khong con trong danh sach.
-ALL_SCRIPTS = [
-    "1_DANGNHAP.py",
-    "2_QUANLY_BENHNHAN.py",
-    "3_DAT_LICH.py",
-    "4_KHAMBENH_BACSI.py",
-    "5_ADMIN_DASHBOARD.py",
-    "6_RECEPTIONIST.py",
-    "7_CHECKIN_FLOW.py",
-    "8_DOCTOR_WORKFLOW.py",
-    "9_INVOICE_THANHTOAN.py",
-    "10_PATIENT_PROFILE.py",
-    "14_DOCTOR_SCHEDULE_FLOW.py",
-    "12_QUANLY_BACSI.py",
-    "13_PHAN_QUYEN.py",
+# Các script đồng thời cũ tự chuẩn bị dữ liệu, không cần tham số dòng lệnh
+CONCURRENCY_SCRIPTS = [
+    "test_walk_in_idempotency_concurrency.py",
+    "test_transfer_doctor_concurrency.py",
+    "run_cancel_after_checkin_full.py",
 ]
 
+
 def parse_args():
-    args = sys.argv[1:]
-    skip_indices = set()
-    only_indices = set()
+    """Đọc tham số dòng lệnh."""
+    parser = argparse.ArgumentParser(description="Chạy bộ kiểm thử AndySmileDental")
+    parser.add_argument("--only", nargs="*", default=[], help="Tiền tố số của file cần chạy")
+    parser.add_argument("--skip", nargs="*", default=[], help="Tiền tố số của file bỏ qua")
+    parser.add_argument("--base-url", default=None, help="URL Backend, mặc định localhost:8080")
+    parser.add_argument("--fe-url", default=None, help="URL Frontend cho script Selenium")
+    parser.add_argument("--concurrency", action="store_true", help="Chạy thêm script đồng thời")
+    parser.add_argument("--ui", action="store_true", help="Chạy thêm script Selenium")
+    return parser.parse_args()
 
-    i = 0
-    while i < len(args):
-        if args[i] == "--skip":
-            i += 1
-            while i < len(args) and not args[i].startswith("--"):
-                try:
-                    skip_indices.add(int(args[i]))
-                except ValueError:
-                    pass
-                i += 1
-        elif args[i] == "--only":
-            i += 1
-            while i < len(args) and not args[i].startswith("--"):
-                try:
-                    only_indices.add(int(args[i]))
-                except ValueError:
-                    pass
-                i += 1
-        else:
-            i += 1
 
-    return skip_indices, only_indices
+def select_scripts(args):
+    """Lập danh sách script theo thứ tự tên file và bộ lọc --only, --skip."""
+    scripts = [os.path.join(API_DIR, name) for name in sorted(os.listdir(API_DIR))
+               if name.endswith(".py") and name[:2].isdigit()]
+    if args.ui:
+        scripts += [os.path.join(UI_DIR, name) for name in sorted(os.listdir(UI_DIR))
+                    if name.startswith("ui_0") and name.endswith(".py")]
 
-def get_script_number(script_name):
-    """Lấy số thứ tự từ tên file, ví dụ '7_CHECKIN.py' -> 7"""
-    try:
-        return int(script_name.split("_")[0])
-    except (ValueError, IndexError):
-        return -1
+    def prefix(path):
+        name = os.path.basename(path)
+        return name.split("_")[1] if name.startswith("ui_") else name.split("_")[0]
+
+    if args.only:
+        scripts = [s for s in scripts if prefix(s) in args.only or os.path.basename(s) in args.only]
+    if args.skip:
+        scripts = [s for s in scripts if prefix(s) not in args.skip]
+    if args.concurrency:
+        scripts += [os.path.join(CONCURRENCY_DIR, name) for name in CONCURRENCY_SCRIPTS]
+    return scripts
+
+
+def run_script(path, env, out_dir):
+    """Chạy một script trong process riêng, lưu log và đọc dòng kết quả."""
+    name = os.path.basename(path)
+    print(f"\n=== Đang chạy {name} ===")
+    started = time.time()
+    process = subprocess.run([sys.executable, path], cwd=os.path.dirname(path), env=env,
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+    elapsed = round(time.time() - started, 1)
+    output = (process.stdout or "") + (process.stderr or "")
+    with open(os.path.join(out_dir, name.replace(".py", ".log")), "w", encoding="utf-8") as log:
+        log.write(output)
+
+    result = None
+    for line in output.splitlines():
+        if line.startswith(MARKER):
+            result = json.loads(line[len(MARKER):])
+    if result is None:
+        # Script cũ không dùng Reporter: quy đổi theo exit code
+        status = "PASS" if process.returncode == 0 else "FAIL"
+        result = {"script": name, "counts": {"PASS": int(status == "PASS"),
+                                             "FAIL": int(status == "FAIL"), "SKIP": 0, "KNOWN": 0},
+                  "cases": [{"label": "Toàn bộ kịch bản", "status": status,
+                             "detail": f"exit code {process.returncode}"}]}
+    result["seconds"] = elapsed
+    result["exit_code"] = process.returncode
+    counts = result["counts"]
+    print(f"    {counts['PASS']} PASS, {counts['FAIL']} FAIL, {counts['SKIP']} SKIP, "
+          f"{counts['KNOWN']} KNOWN, {elapsed}s")
+    return result
+
+
+def write_summary(results, out_dir, base_url):
+    """Ghi summary.md và summary.json."""
+    total = {key: sum(r["counts"][key] for r in results) for key in ("PASS", "FAIL", "SKIP", "KNOWN")}
+    lines = [
+        "# Kết quả kiểm thử tự động AndySmileDental",
+        "",
+        f"- Thời điểm: {datetime.now().strftime('%d/%m/%Y %H:%M:%S')}",
+        f"- Backend: {base_url}",
+        f"- Tổng testcase: {sum(total.values())} | PASS {total['PASS']} | FAIL {total['FAIL']} | "
+        f"SKIP {total['SKIP']} | Lỗi đã biết {total['KNOWN']}",
+        "",
+        "| Script | PASS | FAIL | SKIP | KNOWN | Thời gian (giây) |",
+        "|---|---|---|---|---|---|",
+    ]
+    for r in results:
+        c = r["counts"]
+        lines.append(f"| {r['script']} | {c['PASS']} | {c['FAIL']} | {c['SKIP']} | {c['KNOWN']} | {r['seconds']} |")
+    lines += ["", "## Testcase FAIL", ""]
+    failed = [(r["script"], case) for r in results for case in r["cases"] if case["status"] == "FAIL"]
+    if not failed:
+        lines.append("Không có testcase FAIL.")
+    for script, case in failed:
+        lines.append(f"- `{script}`: {case['label']}. {case['detail']}")
+    lines += ["", "## Testcase SKIP và lỗi đã biết", ""]
+    for r in results:
+        for case in r["cases"]:
+            if case["status"] in ("SKIP", "KNOWN"):
+                lines.append(f"- `{r['script']}` [{case['status']}] {case['label']}. {case['detail']}")
+    with open(os.path.join(out_dir, "summary.md"), "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+    with open(os.path.join(out_dir, "summary.json"), "w", encoding="utf-8") as fh:
+        json.dump({"base_url": base_url, "total": total, "results": results}, fh,
+                  ensure_ascii=False, indent=2)
+    return total
+
 
 def main():
-    os.chdir(BASE_DIR)
-    skip_indices, only_indices = parse_args()
+    """Chạy lần lượt các script đã chọn rồi ghi tổng kết."""
+    args = parse_args()
+    env = dict(os.environ)
+    env["PYTHONIOENCODING"] = "utf-8"
+    if args.base_url:
+        env["ANDY_BASE_URL"] = args.base_url
+    if args.fe_url:
+        env["ANDY_FE_URL"] = args.fe_url
+    # Script trong api và ui import config, api_client từ thư mục automation-test
+    env["PYTHONPATH"] = BASE_DIR + os.pathsep + env.get("PYTHONPATH", "")
+    base_url = env.get("ANDY_BASE_URL", "http://localhost:8080")
 
-    scripts_to_run = []
-    for script in ALL_SCRIPTS:
-        num = get_script_number(script)
-        if only_indices and num not in only_indices:
-            continue
-        if num in skip_indices:
-            continue
-        scripts_to_run.append(script)
+    out_dir = os.path.join(BASE_DIR, "test-results", datetime.now().strftime("%Y%m%d-%H%M%S"))
+    os.makedirs(out_dir, exist_ok=True)
 
-    total = len(scripts_to_run)
-    passed_scripts = []
-    failed_scripts = []
+    scripts = select_scripts(args)
+    if not scripts:
+        print("Không có script nào khớp bộ lọc.")
+        return 0
+    results = [run_script(path, env, out_dir) for path in scripts]
+    total = write_summary(results, out_dir, base_url)
 
-    print(f"\n{'='*60}")
-    print(f"  ANDYSMILEDENTAL AUTOMATION TEST RUNNER")
-    print(f"  Tong so file: {total}")
-    print(f"{'='*60}\n")
+    print(f"\nTỔNG: {total['PASS']} PASS, {total['FAIL']} FAIL, {total['SKIP']} SKIP, "
+          f"{total['KNOWN']} lỗi đã biết")
+    print(f"Kết quả lưu tại: {out_dir}")
+    return sum(1 for r in results if r["counts"]["FAIL"] > 0)
 
-    start_time = time.time()
-
-    for idx, script in enumerate(scripts_to_run, 1):
-        print(f"\n[{idx}/{total}] {'='*50}")
-        print(f"  CHAY: {script}")
-        print(f"{'='*50}")
-
-        script_start = time.time()
-        result = subprocess.run(
-            [sys.executable, script],
-            cwd=BASE_DIR,
-            capture_output=False
-        )
-        elapsed = round(time.time() - script_start, 1)
-
-        if result.returncode == 0:
-            passed_scripts.append(script)
-            print(f"\n  \033[92m[OK] {script} - XONG ({elapsed}s)\033[0m")
-        else:
-            failed_scripts.append(script)
-            print(f"\n  \033[91m[FAIL] {script} - CO LOI (returncode={result.returncode}, {elapsed}s)\033[0m")
-
-    total_elapsed = round(time.time() - start_time, 1)
-
-    print(f"\n{'='*60}")
-    print(f"  KET QUA TONG HOP")
-    print(f"{'='*60}")
-    print(f"  Tong thoi gian : {total_elapsed}s")
-    print(f"  Tong file      : {total}")
-    print(f"  \033[92mOK             : {len(passed_scripts)}\033[0m")
-    print(f"  \033[91mFAIL           : {len(failed_scripts)}\033[0m")
-
-    if failed_scripts:
-        print(f"\n  File bi loi:")
-        for f in failed_scripts:
-            print(f"    - {f}")
-
-    print(f"\n{'='*60}\n")
-
-    # Exit code != 0 nếu có file lỗi (tiện dùng trong CI)
-    sys.exit(len(failed_scripts))
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
