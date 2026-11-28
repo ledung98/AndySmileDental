@@ -15,6 +15,7 @@ import {
   formatDate,
   getInitials,
 } from "./patientProfilesConstants";
+import { formatDoctorName } from "../../../utils/formatUtils";
 
 // Map trạng thái booking sang class màu chấm — dùng token thay hex
 function getStatusDotClass(status: number): string {
@@ -405,7 +406,7 @@ export default function PatientProfilesPage() {
                         <div>
                           <div className="text-sm font-medium text-neutral-800">{plan.planTitle}</div>
                           <div className="text-xs text-neutral-500">
-                            {PLAN_TYPE_LABEL[plan.planType]} · BS. {plan.doctorName}
+                            {PLAN_TYPE_LABEL[plan.planType]} · {formatDoctorName(plan.doctorName)}
                           </div>
                         </div>
                         <span className={`${st.cls} shrink-0 ml-2`}>{st.label}</span>

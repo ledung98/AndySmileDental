@@ -34,3 +34,13 @@ export function todayStr(): string {
 export function todayIso(): string {
   return new Date().toLocaleDateString("sv-SE");
 }
+
+// Tên bác sĩ trong dữ liệu có thể đã kèm học vị (ví dụ "BS. Dương Thị Quỳnh").
+// Chỉ gắn thêm danh xưng khi tên chưa có, tránh hiển thị lặp "BS. BS.".
+const DOCTOR_TITLE_PATTERN = /^(BS|BSCKI{0,2}|CKI{1,2}|ThS|TS|PGS|GS)\.?\s|^Bác sĩ\s/i;
+
+export function formatDoctorName(name: string | null | undefined, title = "BS."): string {
+  if (!name) return "";
+  const trimmed = name.trim();
+  return DOCTOR_TITLE_PATTERN.test(trimmed) ? trimmed : `${title} ${trimmed}`;
+}

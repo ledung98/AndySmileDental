@@ -39,6 +39,7 @@ export default function AppHeader({
   address,
   profilePath,
   avatarUrl,
+  onOpenSidebar,
 }: AppHeaderProps) {
   const navigate = useNavigate();
   const { clearAuth } = useAuthStore();
@@ -94,6 +95,17 @@ export default function AppHeader({
   return (
     <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-neutral-200/60 bg-surface-raised px-4 shadow-xs dark:border-neutral-800 md:px-6">
       <div className="flex min-w-0 items-center gap-3">
+        {/* Nút mở menu điều hướng trên màn hình hẹp, sidebar đã trượt ra ngoài nên cần nút này */}
+        {onOpenSidebar && (
+          <button
+            type="button"
+            onClick={onOpenSidebar}
+            className="btn-icon h-11 w-11 shrink-0 md:hidden"
+            aria-label="Mở menu điều hướng"
+          >
+            <i className="ph-bold ph-list text-xl" aria-hidden="true" />
+          </button>
+        )}
         <div className="min-w-0">
           <h1 className="truncate text-base font-bold tracking-tight text-neutral-900 dark:text-white sm:text-lg">
             AndySmile Dental Clinic

@@ -42,6 +42,13 @@ export function DaySlotPanel({
   const weekdays = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
   const dayOfWeek = weekdays[(selectedDate.getDay() + 6) % 7];
 
+  // Mô tả cụ thể khung giờ đang được xác nhận, để hộp thoại nêu rõ đối tượng bị tác động
+  const describeSlot = (id: string | null): string => {
+    const slot = daySlots.find((s) => s.doctorScheduleId === id);
+    if (!slot) return "này";
+    return `${slot.startTime.slice(0, 5)}–${slot.endTime.slice(0, 5)} ngày ${selectedDate.toLocaleDateString("vi-VN")}`;
+  };
+
   const handleDeleteConfirmed = async () => {
     if (!confirmDelete) return;
     const id = confirmDelete;
@@ -213,8 +220,8 @@ export function DaySlotPanel({
 
       <ConfirmModal
         open={confirmDelete !== null}
-        title="Xoá khung giờ"
-        message="Khung giờ này sẽ bị xoá vĩnh viễn và không thể hoàn tác."
+        title={`Xoá khung giờ ${describeSlot(confirmDelete)}?`}
+        message="Khung giờ sẽ bị xoá vĩnh viễn và không thể hoàn tác."
         confirmLabel="Xoá khung giờ"
         confirmVariant="danger"
         onConfirm={handleDeleteConfirmed}
@@ -223,7 +230,7 @@ export function DaySlotPanel({
 
       <ConfirmModal
         open={confirmLock !== null}
-        title="Khoá khung giờ"
+        title={`Khoá khung giờ ${describeSlot(confirmLock)}?`}
         message="Sau khi khoá, bệnh nhân sẽ không thể đặt lịch vào khung giờ này nữa."
         confirmLabel="Khoá khung giờ"
         confirmVariant="primary"

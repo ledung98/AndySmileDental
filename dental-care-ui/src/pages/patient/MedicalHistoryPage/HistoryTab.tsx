@@ -87,7 +87,7 @@ export default function HistoryTab() {
                 <td className="px-4 py-3 text-sm font-medium text-neutral-700 whitespace-nowrap">
                   {fmtDate(b.workDate)}
                   <div className="text-xs text-neutral-400">
-                    {fmtTime(b.startTime)} – {fmtTime(b.endTime)}
+                    {fmtTime(b.startTime)}
                   </div>
                 </td>
                 <td className="px-4 py-3 text-xs text-neutral-500 whitespace-nowrap">

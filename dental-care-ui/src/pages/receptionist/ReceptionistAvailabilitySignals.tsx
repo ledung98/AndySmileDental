@@ -1,5 +1,6 @@
 import { Radio, RefreshCw, UsersRound } from "lucide-react";
 import type { DoctorAvailabilitySignal } from "../../types/queue";
+import { formatDoctorName } from "../../utils/formatUtils";
 
 interface ReceptionistAvailabilitySignalsProps {
   signals: DoctorAvailabilitySignal[];
@@ -64,7 +65,7 @@ export default function ReceptionistAvailabilitySignals({
             <article key={signal.signalId} className="rounded-2xl border border-teal-200 bg-teal-50/40 p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-neutral-900">BS. {signal.doctorName}</p>
+                  <p className="truncate text-sm font-medium text-neutral-900">{formatDoctorName(signal.doctorName)}</p>
                   <p className="mt-1 text-xs text-neutral-500">
                     {signal.roomName ?? "Liên hệ bác sĩ để xác nhận phòng"}
                   </p>

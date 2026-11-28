@@ -15,6 +15,13 @@ export function formatTime(val: string | null | undefined): string {
   return val.slice(0, 5);
 }
 
+// Slot đã tới giờ bắt đầu (theo giờ máy người dùng) thì coi như đã qua, giao diện tô xám và không cho chọn
+export function isSlotStarted(workDate: string, startTime: string): boolean {
+  const start = new Date(`${workDate}T${startTime}`);
+  if (isNaN(start.getTime())) return false;
+  return start.getTime() <= Date.now();
+}
+
 // Map bookingStatus → BadgeVariant để truyền vào StatusBadge shared — không dùng className thủ công
 export function getBookingStatusVariant(status: number): BadgeVariant {
   switch (status) {

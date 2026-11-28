@@ -4,10 +4,12 @@ export default function FloatingBookingButton() {
   const navigate = useNavigate();
 
   return (
-    <div
+    // Dùng thẻ button để bấm được bằng bàn phím và trình đọc màn hình, hiệu ứng ping giữ nguyên
+    <button
+      type="button"
       onClick={() => navigate("/booking")}
-      className="group fixed right-5 bottom-7 z-50 cursor-pointer select-none flex flex-col items-center"
-      title="Đặt lịch hẹn"
+      className="group fixed right-5 bottom-7 z-50 cursor-pointer select-none flex flex-col items-center border-0 bg-transparent p-0"
+      aria-label="Đặt lịch hẹn"
     >
       <style>{`
         /* Rung nhanh: 2.5s/chu kỳ, bắt đầu rung từ 35% */
@@ -84,6 +86,6 @@ export default function FloatingBookingButton() {
           Đặt lịch hẹn
         </span>
       </div>
-    </div>
+    </button>
   );
 }

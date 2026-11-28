@@ -335,7 +335,7 @@ export default function BookingFlowPage() {
                 <span className="text-xs text-neutral-500 flex items-center gap-1">
                   <span className="text-neutral-400">Giờ:</span>
                   <span className="font-medium text-dental-700">
-                    {fmtTime(selectedSlot.startTime)} – {fmtTime(selectedSlot.endTime)}
+                    {fmtTime(selectedSlot.startTime)}
                   </span>
                 </span>
               )}

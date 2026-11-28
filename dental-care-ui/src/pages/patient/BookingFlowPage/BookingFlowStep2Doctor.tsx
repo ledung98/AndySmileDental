@@ -2,6 +2,7 @@ import { Search, User, ChevronLeft, Zap } from "lucide-react";
 import type { AvailableDoctorItem } from "../../../api/bookingPublicApi";
 import { DEGREE_LABELS, DOCTOR_AVATAR_BG, DOCTOR_AVATAR_TEXT, todayIso } from "./bookingFlowConstants";
 import BookingFlowReveal from "./BookingFlowReveal";
+import { formatDoctorName } from "../../../utils/formatUtils";
 import { BookingFlowCardSkeleton } from "./BookingFlowStepBar";
 
 interface Step2DoctorProps {
@@ -64,7 +65,7 @@ export default function BookingFlowStep2Doctor({
             />
             <input
               type="text"
-              className="form-input w-full text-sm pl-9"
+              className="form-input form-input-icon-left w-full text-sm"
               placeholder="Tìm theo tên..."
               value={doctorSearch}
               onChange={(e) => setDoctorSearch(e.target.value)}
@@ -108,8 +109,10 @@ export default function BookingFlowStep2Doctor({
           {/* Danh sách bác sĩ cụ thể */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {filteredDoctors.map((doc, i) => {
-              const degreeLabel = doc.degree != null ? DEGREE_LABELS[doc.degree] + ". " : "";
-              const displayName = degreeLabel + doc.fullName;
+              // Gắn học vị theo degree, nếu tên trong dữ liệu đã có học vị thì giữ nguyên để không lặp
+              const displayName = doc.degree != null
+                ? formatDoctorName(doc.fullName, DEGREE_LABELS[doc.degree] + ".")
+                : doc.fullName;
               return (
                 <BookingFlowReveal key={doc.staffId} delay={(i + 1) * 60}>
                   <button

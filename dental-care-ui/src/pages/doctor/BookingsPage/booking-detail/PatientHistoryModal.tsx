@@ -4,6 +4,7 @@ import {
   type MedicalRecordResponse,
 } from "../../../../api/medicalRecordApi";
 import { SERVICE_TYPE_LABEL } from "./bookingDetailConstants";
+import { formatDoctorName } from "../../../../utils/formatUtils";
 
 // Modal lịch sử khám bệnh nhân — chỉ đọc, bất kỳ bác sĩ nào xem được
 export function PatientHistoryModal({
@@ -68,7 +69,7 @@ export function PatientHistoryModal({
                     #{rec.bookingCode} · {SERVICE_TYPE_LABEL[rec.serviceType] ?? rec.serviceType}
                   </div>
                   <div className="text-xs text-neutral-400 mt-0.5">
-                    BS. {rec.doctorName} · {rec.entries.length} lần khám
+                    {formatDoctorName(rec.doctorName)} · {rec.entries.length} lần khám
                     {rec.reExaminationDate ? ` · Tái khám: ${rec.reExaminationDate}` : ""}
                   </div>
                 </div>

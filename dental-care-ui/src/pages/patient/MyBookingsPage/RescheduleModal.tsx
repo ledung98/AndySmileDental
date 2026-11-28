@@ -4,6 +4,7 @@ import { AlertCircle } from "lucide-react";
 import { getRescheduleSlots } from "../../../api/bookingApi";
 import type { BookingResult, AvailableSlotItem } from "../../../api/bookingPublicApi";
 import { getErrorMessage } from "../../../utils/errorUtils";
+import { isSlotStarted } from "../../../utils/bookingUtils";
 
 // Tính min/max date cho input dời lịch.
 // Nếu có suggestedDate (booking tái khám): cho phép chọn trong suggested +/- 7 ngày.
@@ -124,26 +125,36 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
           )}
           {!loadingSlots && slots.length > 0 && (
             <div className="grid grid-cols-2 gap-2">
-              {slots.map(slot => (
+              {slots.map(slot => {
+                // Slot đã qua giờ tô xám, không cho chọn
+                const isPast = isSlotStarted(slot.workDate, slot.startTime);
+                return (
                 <button
                   key={slot.doctorScheduleId}
-                  onClick={() => setSelectedSlotId(slot.doctorScheduleId)}
+                  type="button"
+                  disabled={isPast}
+                  onClick={() => !isPast && setSelectedSlotId(slot.doctorScheduleId)}
                   className={[
                     "rounded-xl border px-3 py-2 text-left transition-colors",
-                    selectedSlotId === slot.doctorScheduleId
-                      ? "border-teal-500 bg-teal-50"
-                      : "border-neutral-200 hover:border-teal-300",
+                    isPast
+                      ? "border-neutral-200 bg-neutral-50 opacity-50 cursor-not-allowed"
+                      : selectedSlotId === slot.doctorScheduleId
+                        ? "border-teal-500 bg-teal-50"
+                        : "border-neutral-200 hover:border-teal-300",
                   ].join(" ")}
                 >
                   <p className="text-xs font-medium text-neutral-700">
-                    {fmtTime(slot.startTime)} – {fmtTime(slot.endTime)}
+                    {fmtTime(slot.startTime)}
                   </p>
-                  <p className="text-xs text-neutral-400 mt-0.5">{slot.remainingSlots} chỗ còn trống</p>
+                  <p className="text-xs text-neutral-400 mt-0.5">
+                    {isPast ? "Đã qua giờ" : `${slot.remainingSlots} chỗ còn trống`}
+                  </p>
                   {slot.roomName && (
                     <p className="text-xs text-neutral-400">{slot.roomName}</p>
                   )}
                 </button>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

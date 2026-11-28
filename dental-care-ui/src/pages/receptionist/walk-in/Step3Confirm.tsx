@@ -4,6 +4,7 @@ import type {
   WalkInAvailableSlotResponse,
 } from "../../../api/receptionistApi";
 import { fmtTime } from "./walkInHelpers";
+import { formatDoctorName } from "../../../utils/formatUtils";
 
 export interface BookingResult {
   bookingCode: string;
@@ -113,7 +114,7 @@ export default function Step3Confirm({
                   : ""}
               </span>
             </p>
-            <p className="text-neutral-500">BS. {selectedSlot?.doctorName}</p>
+            <p className="text-neutral-500">{formatDoctorName(selectedSlot?.doctorName)}</p>
             <p className="text-neutral-500">{selectedSlot?.serviceName}</p>
             {selectedSlot?.roomName && (
               <p className="text-neutral-500">Phòng: {selectedSlot.roomName}</p>

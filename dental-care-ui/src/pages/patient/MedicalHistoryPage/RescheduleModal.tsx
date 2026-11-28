@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { CalendarRange, X } from "lucide-react";
 import { getRescheduleSlots, rescheduleBooking } from "../../../api/bookingApi";
 import type { BookingResult, AvailableSlotItem } from "../../../api/bookingPublicApi";
+import { isSlotStarted } from "../../../utils/bookingUtils";
 
 const fmtDate = (iso: string | null | undefined): string => {
   if (!iso) return "—";
@@ -123,25 +124,33 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
                 Không có slot khả dụng vào ngày này
               </p>
             )}
-            {!loadingSlots && slots.map(slot => (
+            {!loadingSlots && slots.map(slot => {
+              // Slot đã qua giờ tô xám, không cho chọn
+              const isPast = isSlotStarted(slot.workDate, slot.startTime);
+              return (
               <button
                 key={slot.doctorScheduleId}
-                onClick={() => setSelectedSlotId(slot.doctorScheduleId)}
+                type="button"
+                disabled={isPast}
+                onClick={() => !isPast && setSelectedSlotId(slot.doctorScheduleId)}
                 className={[
                   "w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-sm transition-colors",
-                  selectedSlotId === slot.doctorScheduleId
-                    ? "border-teal-400 bg-teal-50 text-teal-700"
-                    : "border-neutral-200 hover:border-teal-300 text-neutral-700",
+                  isPast
+                    ? "border-neutral-200 bg-neutral-50 text-neutral-400 opacity-50 cursor-not-allowed"
+                    : selectedSlotId === slot.doctorScheduleId
+                      ? "border-teal-400 bg-teal-50 text-teal-700"
+                      : "border-neutral-200 hover:border-teal-300 text-neutral-700",
                 ].join(" ")}
               >
                 <span className="font-medium">
-                  {fmtTime(slot.startTime)} &ndash; {fmtTime(slot.endTime)}
+                  {fmtTime(slot.startTime)}
                 </span>
                 <span className="text-xs text-neutral-500">
-                  {slot.doctorName} &middot; Còn {slot.remainingSlots} chỗ
+                  {isPast ? "Đã qua giờ" : <>{slot.doctorName} &middot; Còn {slot.remainingSlots} chỗ</>}
                 </span>
               </button>
-            ))}
+              );
+            })}
           </div>
         )}
 

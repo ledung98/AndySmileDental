@@ -2,6 +2,7 @@ import { AlertTriangle, CalendarCheck, CircleDollarSign, Stethoscope, UserRoundP
 import { useNavigate } from "react-router-dom";
 import type { ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistTodayTimeline } from "../../../types/dashboard";
 import { formatCurrency, formatTime } from "./dashboardUtils";
+import { formatDoctorName } from "../../../utils/formatUtils";
 
 export function DashboardStatCards({ queue, cashier }: { queue: ReceptionistCheckinQueue; cashier: ReceptionistCashierSummary }) {
   const cards = [
@@ -26,7 +27,7 @@ export function TimelineAndActions({ data }: { data: ReceptionistTodayTimeline }
         const hour = Number(slot.startTime.slice(0, 2)); const active = hour === currentHour; const overdue = slot.bookings.some(item => item.overdue);
         return <button key={slot.startTime} onClick={() => navigate(`/receptionist/checkin?time=${formatTime(slot.startTime)}`)} className={`w-full rounded-2xl border p-4 text-left transition-colors ${overdue ? "border-red-200 bg-red-50/60 dark:border-red-900/40 dark:bg-red-950/20" : active ? "border-teal-400 bg-teal-50/60 dark:bg-teal-950/20" : "border-neutral-200 hover:border-dental-300"}`}>
           <div className="mb-2 flex items-center justify-between"><span className="font-medium text-neutral-800 dark:text-neutral-100">{formatTime(slot.startTime)} - {formatTime(slot.endTime)}</span><span className={overdue ? "badge badge-danger" : "badge badge-info"}>{slot.bookingCount} lịch</span></div>
-          <div className="space-y-1">{slot.bookings.map(item => <p key={item.bookingId} className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300">{item.overdue && <AlertTriangle size={14} className="shrink-0 text-red-500"/>}<span className="font-medium">{item.patientName}</span><span className="text-neutral-400">{item.serviceName}, BS. {item.doctorName}</span></p>)}</div>
+          <div className="space-y-1">{slot.bookings.map(item => <p key={item.bookingId} className="flex items-center gap-2 text-xs text-neutral-600 dark:text-neutral-300">{item.overdue && <AlertTriangle size={14} className="shrink-0 text-red-500"/>}<span className="font-medium">{item.patientName}</span><span className="text-neutral-400">{item.serviceName}, {formatDoctorName(item.doctorName)}</span></p>)}</div>
         </button>;
       })}</div>}
     </section>

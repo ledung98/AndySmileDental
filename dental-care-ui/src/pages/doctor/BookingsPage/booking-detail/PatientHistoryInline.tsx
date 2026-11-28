@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { getDoctorPatientHistory, type MedicalRecordResponse } from "../../../../api/medicalRecordApi";
 import { SERVICE_TYPE_LABEL } from "./bookingDetailConstants";
+import { formatDoctorName } from "../../../../utils/formatUtils";
 
 interface PatientHistoryInlineProps {
   patientId: string;
@@ -45,7 +46,7 @@ export default function PatientHistoryInline({ patientId }: PatientHistoryInline
               <div className="text-xs font-medium text-neutral-700">
                 #{rec.bookingCode} · {SERVICE_TYPE_LABEL[rec.serviceType] ?? ""}
               </div>
-              <div className="text-xs text-neutral-400 mt-0.5">BS. {rec.doctorName}</div>
+              <div className="text-xs text-neutral-400 mt-0.5">{formatDoctorName(rec.doctorName)}</div>
             </div>
             <span className="text-neutral-400 text-sm mt-0.5">
               {expanded === rec.medicalRecordId ? "−" : "+"}

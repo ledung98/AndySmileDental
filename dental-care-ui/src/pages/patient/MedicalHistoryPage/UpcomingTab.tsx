@@ -116,7 +116,7 @@ export default function UpcomingTab({ onChanged }: UpcomingTabProps) {
                 </span>
                 <span className="flex items-center gap-1">
                   <Clock size={12} />
-                  {fmtTime(b.startTime)} &ndash; {fmtTime(b.endTime)}
+                  {fmtTime(b.startTime)}
                 </span>
                 {b.doctorName && <span>Bác sĩ: {b.doctorName}</span>}
               </div>

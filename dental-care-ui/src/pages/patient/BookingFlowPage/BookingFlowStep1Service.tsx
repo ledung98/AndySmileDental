@@ -123,7 +123,7 @@ export default function BookingFlowStep1Service({
           />
           <input
             type="text"
-            className="form-input text-sm pl-9"
+            className="form-input form-input-icon-left text-sm"
             placeholder="Tìm dịch vụ theo tên..."
             value={serviceSearch}
             onChange={(e) => setServiceSearch(e.target.value)}

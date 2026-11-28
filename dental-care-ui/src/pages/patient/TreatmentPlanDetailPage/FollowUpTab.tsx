@@ -51,7 +51,7 @@ export default function FollowUpTab({ followUps }: FollowUpTabProps) {
           <div className="text-xs text-neutral-500 space-y-1">
             <p className="flex items-center gap-1">
               <CalendarDays size={11} />
-              {fmtDate(b.workDate)} — {fmtTime(b.startTime)} đến {fmtTime(b.endTime)}
+              {fmtDate(b.workDate)} &middot; {fmtTime(b.startTime)}
             </p>
             <p>Bác sĩ: {b.doctorName ?? "Chưa phân công"}</p>
             <p>Dịch vụ: {b.serviceName}</p>

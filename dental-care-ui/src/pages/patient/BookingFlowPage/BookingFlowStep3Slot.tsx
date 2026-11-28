@@ -1,6 +1,7 @@
 import { Clock, ChevronLeft } from "lucide-react";
 import type { AvailableSlotItem } from "../../../api/bookingPublicApi";
 import { fmtTime } from "./bookingFlowConstants";
+import { isSlotStarted } from "../../../utils/bookingUtils";
 import BookingFlowReveal from "./BookingFlowReveal";
 import { BookingFlowCardSkeleton } from "./BookingFlowStepBar";
 
@@ -41,7 +42,7 @@ export default function BookingFlowStep3Slot({
     if (slotSessionFilter === "morning"   && hour >= 12)         return false;
     if (slotSessionFilter === "afternoon" && (hour < 12 || hour >= 17)) return false;
     if (slotSessionFilter === "evening"   && hour < 17)          return false;
-    if (slotAvailableOnly && slot.remainingSlots === 0)          return false;
+    if (slotAvailableOnly && (slot.remainingSlots === 0 || isSlotStarted(slot.workDate, slot.startTime))) return false;
     return true;
   });
 
@@ -62,16 +63,18 @@ export default function BookingFlowStep3Slot({
             return (
               <button
                 key={tab.value}
+                type="button"
+                aria-pressed={active}
                 onClick={() => setSlotSessionFilter(tab.value)}
                 className={[
-                  "flex-1 flex items-center justify-center gap-1 py-1.5 text-xs font-medium rounded-lg transition-all duration-200",
+                  "flex-1 min-h-11 flex items-center justify-center gap-1 py-1.5 text-xs font-medium rounded-lg transition-colors duration-200",
                   active
                     ? "bg-white text-dental-700 shadow-sm"
                     : "text-neutral-500 hover:text-neutral-700",
                 ].join(" ")}
               >
-                <span>{tab.icon}</span>
-                <span className="hidden sm:inline">{tab.label}</span>
+                <span aria-hidden="true">{tab.icon}</span>
+                <span>{tab.label}</span>
               </button>
             );
           })}
@@ -124,16 +127,20 @@ export default function BookingFlowStep3Slot({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {filteredSlots.map((slot, i) => {
+            const isPast = isSlotStarted(slot.workDate, slot.startTime);
             const isFull = slot.remainingSlots === 0;
+            // Slot đã qua giờ hoặc hết chỗ đều không cho chọn
+            const isDisabled = isPast || isFull;
             const isLow = slot.remainingSlots > 0 && slot.remainingSlots <= 3;
             return (
               <BookingFlowReveal key={slot.doctorScheduleId} delay={i * 50}>
                 <button
-                  onClick={() => !isFull && onSelectSlot(slot)}
-                  disabled={isFull}
+                  type="button"
+                  onClick={() => !isDisabled && onSelectSlot(slot)}
+                  disabled={isDisabled}
                   className={[
                     "card w-full text-left transition-all group",
-                    isFull
+                    isDisabled
                       ? "opacity-50 cursor-not-allowed bg-neutral-50 border-neutral-200"
                       : "hover:border-dental-300 hover:bg-dental-50/50 hover:shadow-sm cursor-pointer",
                   ].join(" ")}
@@ -143,18 +150,18 @@ export default function BookingFlowStep3Slot({
                       <div
                         className={[
                           "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
-                          isFull ? "bg-neutral-100" : "bg-dental-50 group-hover:bg-dental-100",
+                          isDisabled ? "bg-neutral-100" : "bg-dental-50 group-hover:bg-dental-100",
                         ].join(" ")}
                       >
                         <Clock
                           size={14}
-                          className={isFull ? "text-neutral-400" : "text-dental-500"}
+                          className={isDisabled ? "text-neutral-400" : "text-dental-500"}
                         />
                       </div>
                       <span
                         className={[
                           "font-medium text-sm",
-                          isFull ? "text-neutral-400" : "text-dental-700",
+                          isDisabled ? "text-neutral-400" : "text-dental-700",
                         ].join(" ")}
                       >
                         {fmtTime(slot.startTime)}
@@ -162,7 +169,9 @@ export default function BookingFlowStep3Slot({
                     </div>
 
                     {/* Badge trạng thái — pulse khi còn ít chỗ */}
-                    {isFull ? (
+                    {isPast ? (
+                      <span className="badge badge-neutral">Đã qua giờ</span>
+                    ) : isFull ? (
                       <span className="badge badge-neutral">Hết chỗ</span>
                     ) : isLow ? (
                       <span className="badge badge-warning animate-pulse">

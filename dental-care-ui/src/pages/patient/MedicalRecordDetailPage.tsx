@@ -6,6 +6,7 @@ import { ArrowLeft, FileText } from "lucide-react";
 import { getMedicalRecordByBookingForPatient } from "../../api/medicalRecordApi";
 import type { MedicalRecordResponse } from "../../api/medicalRecordApi";
 import { getErrorMessage } from "../../utils/errorUtils";
+import { formatDoctorName } from "../../utils/formatUtils";
 import EntryDetailFields from "./MedicalRecordDetailPage/EntryDetailFields";
 import InvoicePdfActions from "./MedicalRecordDetailPage/InvoicePdfActions";
 import XRayGallery from "../../components/dental/XRayGallery";
@@ -87,8 +88,8 @@ export default function MedicalRecordDetailPage() {
           <div className="card space-y-2">
             <h1 className="page-title">Phiếu khám — {record.bookingCode}</h1>
             <p className="page-subtitle">
-              {SERVICE_TYPE_LABEL[record.serviceType] ?? "—"} · BS.{" "}
-              {record.doctorName}
+              {SERVICE_TYPE_LABEL[record.serviceType] ?? "—"} ·{" "}
+              {formatDoctorName(record.doctorName)}
             </p>
             {record.editedAfterDone && (
               <span className="badge badge-warning">

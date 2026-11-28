@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -37,6 +38,15 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class PatientBookingServiceImpl implements IPatientBookingService {
+
+    // Múi giờ phòng khám, dùng để so giờ bắt đầu slot với giờ hiện tại
+    private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+
+    // Slot đã tới hoặc đã qua giờ bắt đầu thì không cho đặt mới hay dời lịch vào nữa
+    private boolean isSlotStarted(DoctorSchedule schedule) {
+        LocalDateTime slotStart = LocalDateTime.of(schedule.getWorkDate(), schedule.getStartTime());
+        return !slotStart.isAfter(LocalDateTime.now(CLINIC_ZONE));
+    }
 
     private final DentalServiceRepository dentalServiceRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
@@ -178,8 +188,12 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 throw new BadRequestException("Ngày hẹn tư vấn không được trong quá khứ");
             }
 
+            // Bỏ các slot tư vấn đã qua giờ để không tự gán bệnh nhân vào khung giờ đã trôi qua
             List<DoctorSchedule> consultSlots = doctorScheduleRepository
-                    .findConsultationSlotsForAutoAssign(workDate);
+                    .findConsultationSlotsForAutoAssign(workDate)
+                    .stream()
+                    .filter(slot -> !isSlotStarted(slot))
+                    .collect(Collectors.toList());
 
             if (consultSlots.isEmpty()) {
                 throw new NotFoundException("Hiện không có slot tư vấn nào khả dụng trong ngày " + workDate +
@@ -215,6 +229,10 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         }
         if (!schedule.isActive()) {
             throw new BadRequestException("Slot đặt lịch này đã bị vô hiệu hoá trên hệ thống");
+        }
+        // Chặn cả trường hợp gọi API trực tiếp với slot đã qua giờ, giao diện chỉ tô xám
+        if (isSlotStarted(schedule)) {
+            throw new BadRequestException("Khung giờ này đã qua, vui lòng chọn khung giờ khác");
         }
 
         // 7. Khởi tạo thực thể Booking
@@ -532,7 +550,7 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             throw new AccessDeniedException("Bạn không có quyền dời lịch booking này");
         }
 
-        // Chỉ cho dời khi booking đang PENDING(0) hoặc CONFIRMED(1)
+        // Chỉ cho dời khi booking đang PENDING(0) hoặc BOOKED(1)
         int status = booking.getBookingStatus();
         if (status != 0 && status != 1) {
             throw new BadRequestException("Chỉ có thể dời lịch khi booking đang chờ xác nhận hoặc đã xác nhận");
@@ -581,6 +599,9 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         }
         if (newSlot.getConfirmStatus() != 2 || newSlot.getStatus() != 0 || !newSlot.isActive()) {
             throw new BadRequestException("Slot được chọn không khả dụng");
+        }
+        if (isSlotStarted(newSlot)) {
+            throw new BadRequestException("Khung giờ này đã qua, vui lòng chọn khung giờ khác");
         }
 
         // Giảm current_slots của slot cũ nếu có

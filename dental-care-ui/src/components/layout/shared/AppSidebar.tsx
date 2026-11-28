@@ -1,5 +1,6 @@
 // Component sidebar dùng chung cho tất cả layout (Admin, Doctor, Patient, Receptionist)
 // Mỗi layout chỉ cần truyền navGroups và thông tin người dùng — không tự viết sidebar riêng
+import { useEffect } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import useAuthStore from "../../../store/authStore";
@@ -36,11 +37,23 @@ export default function AppSidebar({
   navGroups,
   onClose,
   open,
-  collapsed,
+  collapsed: collapsedProp,
   onCollapsedChange,
 }: AppSidebarProps) {
+  // Khi mở dạng drawer trên mobile luôn hiện đầy đủ nhãn, chỉ thu gọn trên desktop
+  const collapsed = collapsedProp && !open;
   const navigate = useNavigate();
   const { clearAuth } = useAuthStore();
+
+  // Khi sidebar mobile đang mở, bấm Esc để đóng
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [open, onClose]);
 
   function handleLogout() {
     clearAuth();

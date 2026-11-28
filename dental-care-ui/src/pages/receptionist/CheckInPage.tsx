@@ -39,7 +39,7 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
         subtitle="Chọn tác vụ để xem đúng thông tin cần xử lý"
       />
 
-      <nav aria-label="Tác vụ trong ngày" className="overflow-x-auto border-b border-neutral-300">
+      <nav aria-label="Tác vụ trong ngày" className="overflow-x-auto overflow-y-hidden border-b border-neutral-300">
         <div className="flex w-max items-end gap-1 px-1">
           {TABS.map(({ key, label, icon: Icon }) => (
             <button

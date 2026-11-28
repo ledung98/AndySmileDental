@@ -57,7 +57,7 @@ export default function CancelModal({ booking, onClose, onSuccess }: CancelModal
         <div className="bg-neutral-50 rounded-xl border border-neutral-200 px-4 py-3 space-y-1">
           <p className="text-sm font-medium text-neutral-700">{booking.bookingCode}</p>
           <p className="text-xs text-neutral-500">
-            {fmtDate(booking.workDate)} &middot; {fmtTime(booking.startTime)} &ndash; {fmtTime(booking.endTime)}
+            {fmtDate(booking.workDate)} &middot; {fmtTime(booking.startTime)}
           </p>
           <p className="text-xs text-neutral-500">{booking.serviceName}</p>
         </div>

@@ -12,10 +12,9 @@
   border-color: var(--color-neutral-200);
 }
 
+/* Màu chữ và viền dùng token neutral đã tự đảo trong .dark, chỉ đổi nền ở đây */
 .data-table th:is(.dark *) {
   background: rgba(30, 41, 59, 0.45);
-  color: var(--color-neutral-400);
-  border-color: var(--color-neutral-700);
 }
 
 .data-table td {
@@ -26,7 +25,6 @@
 }
 
 .data-table td:is(.dark *) {
-  color: var(--color-neutral-300);
   border-color: rgba(30, 41, 59, 0.7);
 }
 
