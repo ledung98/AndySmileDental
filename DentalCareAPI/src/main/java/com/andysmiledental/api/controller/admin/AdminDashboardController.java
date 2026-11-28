@@ -14,6 +14,13 @@ import com.andysmiledental.api.dto.response.admin.AdminBookingTypeDistributionRe
 import com.andysmiledental.api.dto.response.admin.AdminTopDoctorsResponse;
 import com.andysmiledental.api.dto.response.admin.AdminPendingInvoicesResponse;
 import com.andysmiledental.api.dto.response.admin.AdminRecentActivityResponse;
+import com.andysmiledental.api.dto.response.admin.AdminActionItemsResponse;
+import com.andysmiledental.api.dto.response.admin.AdminOperationsTodayResponse;
+import com.andysmiledental.api.dto.response.admin.AdminPeakHoursResponse;
+import com.andysmiledental.api.dto.response.admin.AdminPendingSummaryResponse;
+import com.andysmiledental.api.dto.response.admin.AdminServiceRevenueResponse;
+import com.andysmiledental.api.dto.response.admin.AdminTreatmentSummaryResponse;
+import com.andysmiledental.api.service.interfaces.admin.IAdminDashboardInsightService;
 import com.andysmiledental.api.service.interfaces.admin.IAdminDashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +41,7 @@ import jakarta.validation.constraints.Min;
 public class AdminDashboardController {
 
     private final IAdminDashboardService dashboardService;
+    private final IAdminDashboardInsightService insightService;
 
     // Lấy toàn bộ dữ liệu dashboard: thống kê tổng quan, biểu đồ 7 ngày, top khoa, top bác sĩ
     @GetMapping
@@ -134,5 +142,48 @@ public class AdminDashboardController {
                 dashboardService.getRecentActivity(limit)));
     }
 
-}
+    // Lấy tình hình vận hành hôm nay: lịch theo trạng thái và phòng đang có ca khám.
+    @GetMapping("/operations-today")
+    public ResponseEntity<ApiResponse<AdminOperationsTodayResponse>> getOperationsToday() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy tình hình vận hành hôm nay thành công",
+                insightService.getOperationsToday()));
+    }
 
+    // Lấy tổng hoá đơn đang chờ thu và số hoá đơn chờ quá ngưỡng giờ.
+    @GetMapping("/pending-summary")
+    public ResponseEntity<ApiResponse<AdminPendingSummaryResponse>> getPendingSummary() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy tổng hoá đơn chờ thu thành công",
+                insightService.getPendingSummary()));
+    }
+
+    // Lấy số lịch hẹn theo thứ và giờ trong số tuần gần nhất cho heatmap giờ cao điểm.
+    @GetMapping("/peak-hours")
+    public ResponseEntity<ApiResponse<AdminPeakHoursResponse>> getPeakHours(
+            @RequestParam(defaultValue = "4") @Min(1) @Max(12) int weeks) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy giờ cao điểm thành công",
+                insightService.getPeakHours(weeks)));
+    }
+
+    // Lấy doanh thu đã thu theo dịch vụ trong tháng hiện tại.
+    @GetMapping("/service-revenue")
+    public ResponseEntity<ApiResponse<AdminServiceRevenueResponse>> getServiceRevenue(
+            @RequestParam(defaultValue = "6") @Min(1) @Max(20) int limit) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy doanh thu theo dịch vụ thành công",
+                insightService.getServiceRevenue(limit)));
+    }
+
+    // Lấy tổng quan kế hoạch điều trị dài hạn và các buổi tái khám sắp tới.
+    @GetMapping("/treatment-summary")
+    public ResponseEntity<ApiResponse<AdminTreatmentSummaryResponse>> getTreatmentSummary(
+            @RequestParam(defaultValue = "3") @Min(1) @Max(10) int limit) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy tổng quan điều trị dài hạn thành công",
+                insightService.getTreatmentSummary(limit)));
+    }
+
+    // Lấy các đầu việc Admin cần xử lý ngay.
+    @GetMapping("/action-items")
+    public ResponseEntity<ApiResponse<AdminActionItemsResponse>> getActionItems() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy danh sách việc cần xử lý thành công",
+                insightService.getActionItems()));
+    }
+}

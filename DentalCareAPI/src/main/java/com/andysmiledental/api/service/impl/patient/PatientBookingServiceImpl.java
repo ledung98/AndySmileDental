@@ -43,6 +43,13 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     // Slot đã tới hoặc đã qua giờ bắt đầu thì không cho đặt mới hay dời lịch vào nữa
+    // Thêm "BS." trước tên bác sĩ trong thông báo, bỏ qua khi tên đã có sẵn học hàm hoặc chức danh.
+    private static String withDoctorTitle(String fullName) {
+        if (fullName == null || fullName.isBlank()) return "bác sĩ";
+        String name = fullName.trim();
+        return name.matches("(?i)^(BS|BSCKI{0,2}|CKI{1,2}|ThS|TS|PGS|GS)\\.?\\s.*|^Bác sĩ\\s.*") ? name : "BS. " + name;
+    }
+
     private boolean isSlotStarted(DoctorSchedule schedule) {
         LocalDateTime slotStart = LocalDateTime.of(schedule.getWorkDate(), schedule.getStartTime());
         return !slotStart.isAfter(LocalDateTime.now(CLINIC_ZONE));
@@ -298,8 +305,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .notificationId(UUID.randomUUID().toString())
                 .account(account)
                 .title("Đặt lịch hẹn thành công")
-                .content(String.format("Lịch hẹn %s với BS. %s vào ngày %s (%s) đã được xác nhận. Mã lịch hẹn của bạn là: %s",
-                        serviceName, doctorName, workDateStr, timeStr, booking.getBookingCode()))
+                .content(String.format("Lịch hẹn %s với %s vào ngày %s (%s) đã được xác nhận. Mã lịch hẹn của bạn là: %s",
+                        serviceName, withDoctorTitle(doctorName), workDateStr, timeStr, booking.getBookingCode()))
                 .notificationType(0)        // BOOKING TYPE
                 .referenceId(booking.getBookingId())
                 .read(false)
@@ -633,10 +640,10 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .account(account)
                 .title("Dời lịch tái khám thành công")
                 .content(String.format(
-                        "Lịch tái khám mã %s đã được dời sang ngày %s (%s). BS. %s.",
+                        "Lịch tái khám mã %s đã được dời sang ngày %s (%s). %s.",
                         booking.getBookingCode(), newDateStr,
                         newSlot.getStartTime(),
-                        newSlot.getDoctor().getFullName()))
+                        withDoctorTitle(newSlot.getDoctor().getFullName())))
                 .notificationType(0)
                 .referenceId(booking.getBookingId())
                 .read(false)

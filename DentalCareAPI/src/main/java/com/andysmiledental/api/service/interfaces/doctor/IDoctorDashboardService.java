@@ -20,4 +20,7 @@ public interface IDoctorDashboardService {
 
     // Lấy các buổi tái khám có lịch gần nhất trong số ngày được yêu cầu.
     DoctorUpcomingSessionsResponse getUpcomingSessions(String staffId, int days, int limit);
+
+    // Lấy khung giờ hôm nay, việc còn dở và chỉ số cá nhân trong tháng của bác sĩ.
+    DoctorInsightsResponse getInsights(String staffId);
 }

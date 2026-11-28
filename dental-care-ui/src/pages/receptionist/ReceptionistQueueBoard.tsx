@@ -4,14 +4,28 @@ import { toast } from 'sonner'
 import { cancelAfterCheckIn, transferDoctor, updateQueuePriority } from '../../api/queueApi'
 import { getWalkInAvailableSlots, type WalkInAvailableSlotResponse } from '../../api/receptionistApi'
 import { getCommandErrorMessage, getErrorMessage } from '../../utils/errorUtils'
-import type { QueueEntrySummary } from '../../types/queue'
+import type { DoctorAvailabilitySignal, QueueEntrySummary } from '../../types/queue'
 import { createIdempotencyKey } from '../../utils/idempotency'
+import DialogA11y from "../../components/shared/DialogA11y";
 
 interface ReceptionistQueueBoardProps {
   entries: QueueEntrySummary[]
   loading: boolean
   onQueueChanged: () => Promise<void>
+  // "lane": hiển thị gọn trong một cột của bảng luồng Vận hành trong ngày
+  variant?: 'card' | 'lane'
+  // Chỉ dùng ở chế độ lane: ca đang khám và tín hiệu bác sĩ rảnh để hiện ở đầu nhóm từng bác sĩ
+  calledPatients?: QueueEntrySummary[]
+  signals?: DoctorAvailabilitySignal[]
+  acknowledgingSignalId?: string | null
+  onAcknowledgeSignal?: (signalId: string) => void
 }
+
+// Số phút từ lúc vào hàng chờ đến hiện tại
+const minutesWaiting = (enteredAt: string) => Math.max(0, Math.floor((Date.now() - new Date(enteredAt).getTime()) / 60_000))
+
+// Chữ thời lượng chờ: phút, giờ, hoặc ngày khi quá 24 giờ
+const formatWaited = (minutes: number) => minutes >= 1440 ? `${Math.floor(minutes / 1440)} ngày` : minutes >= 60 ? `${Math.floor(minutes / 60)} giờ ${minutes % 60} phút` : `${minutes} phút`
 
 const fmtTime = (value: string | null): string => value?.slice(0, 5) ?? 'Không có giờ hẹn'
 
@@ -20,6 +34,11 @@ export default function ReceptionistQueueBoard({
   entries,
   loading,
   onQueueChanged,
+  variant = 'card',
+  calledPatients = [],
+  signals = [],
+  acknowledgingSignalId = null,
+  onAcknowledgeSignal,
 }: ReceptionistQueueBoardProps) {
   const [openActionEntryId, setOpenActionEntryId] = useState<string | null>(null)
   const [leavingEntryId, setLeavingEntryId] = useState<string | null>(null)
@@ -172,8 +191,140 @@ export default function ReceptionistQueueBoard({
     }
   }
 
+  // Danh sách bác sĩ của chế độ lane: gồm bác sĩ có người chờ, đang khám hoặc vừa báo rảnh
+  const laneDoctors = (() => {
+    const map = new Map<string, { doctorId: string; doctorName: string; rooms: string[]; waiting: QueueEntrySummary[]; current: QueueEntrySummary | null; signal: DoctorAvailabilitySignal | null }>()
+    const ensure = (doctorId: string, doctorName: string) => {
+      if (!map.has(doctorId)) map.set(doctorId, { doctorId, doctorName, rooms: [], waiting: [], current: null, signal: null })
+      return map.get(doctorId)!
+    }
+    const addRoom = (group: { rooms: string[] }, room: string | null) => {
+      const trimmed = room?.trim()
+      if (trimmed && !group.rooms.includes(trimmed)) group.rooms.push(trimmed)
+    }
+    entries.forEach((entry) => { const group = ensure(entry.doctorId, entry.doctorName); group.waiting.push(entry); addRoom(group, entry.roomName) })
+    calledPatients.forEach((entry) => { const group = ensure(entry.doctorId, entry.doctorName); group.current = entry; addRoom(group, entry.roomName) })
+    signals.forEach((signal) => { const group = ensure(signal.doctorStaffId, signal.doctorName); group.signal = signal; addRoom(group, signal.roomName) })
+    // Bác sĩ báo rảnh lên đầu để lễ tân xếp khách ngay, sau đó tới nhóm đông người chờ
+    return [...map.values()].sort((a, b) => Number(!!b.signal) - Number(!!a.signal) || b.waiting.length - a.waiting.length)
+  })()
+
+  // Một dòng bệnh nhân trong cột hàng chờ: số thứ tự, tên, thời gian đã chờ, menu thao tác
+  const renderLaneEntry = (entry: QueueEntrySummary) => {
+    const waited = minutesWaiting(entry.enteredAt)
+    return (
+      <li key={entry.queueEntryId} className="relative border-t border-neutral-100 px-3.5 py-2.5">
+        <div className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-dental-50 text-[13px] font-medium tabular-nums text-dental-700">{entry.queueNumber}</span>
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="truncate text-sm font-medium text-neutral-900">{entry.patientName}</span>
+              {entry.priority && <span className="badge badge-warning">Ưu tiên</span>}
+              {entry.late && <span className="badge badge-danger">Đến muộn</span>}
+              {entry.walkIn && <span className="badge badge-info">Vãng lai</span>}
+            </span>
+            <span className={`text-xs tabular-nums ${waited >= 20 ? 'font-medium text-red-700' : 'text-neutral-500'}`}>
+              Đã chờ {formatWaited(waited)} · hẹn {fmtTime(entry.appointmentTime)}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="min-h-9 rounded-lg border border-neutral-200 bg-surface-raised px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+            aria-expanded={openActionEntryId === entry.queueEntryId}
+            onClick={() => setOpenActionEntryId((current) => current === entry.queueEntryId ? null : entry.queueEntryId)}
+          >
+            Ưu tiên, chuyển…
+          </button>
+        </div>
+        {openActionEntryId === entry.queueEntryId && (
+          <div className="absolute right-3 top-12 z-20 w-48 rounded-xl border border-neutral-200 bg-surface-raised p-1.5 shadow-lg">
+            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-700 hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openTransferModal(entry) }}>
+              <ArrowRightLeft size={14} /> Chuyển bác sĩ
+            </button>
+            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-700 hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openPriorityModal(entry) }}>
+              <Star size={14} /> {entry.priority ? 'Gỡ ưu tiên' : 'Đặt ưu tiên'}
+            </button>
+            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50" onClick={() => { setOpenActionEntryId(null); setLeavingEntryId(entry.queueEntryId); setLeaveReason(''); cancelRequest.current = null }}>
+              <LogOut size={14} /> Bệnh nhân đã rời
+            </button>
+          </div>
+        )}
+        {leavingEntryId === entry.queueEntryId && (
+          <div className="mt-3 border-t border-neutral-200 pt-3">
+            <label className="form-label" htmlFor={`leave-${entry.queueEntryId}`}>Lý do rời hàng đợi</label>
+            <textarea
+              id={`leave-${entry.queueEntryId}`}
+              className="form-input"
+              rows={2}
+              value={leaveReason}
+              onChange={(event) => setLeaveReason(event.target.value)}
+              placeholder="Ví dụ: Không liên hệ được, bệnh nhân có việc về trước"
+            />
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className="btn btn-danger" disabled={submittingLeave} onClick={() => handleLeaveQueue(entry)}>
+                {submittingLeave ? 'Đang cập nhật...' : 'Xác nhận rời hàng đợi'}
+              </button>
+              <button type="button" className="btn btn-secondary" disabled={submittingLeave} onClick={() => { setLeavingEntryId(null); setLeaveReason(''); cancelRequest.current = null }}>
+                Giữ trong hàng đợi
+              </button>
+            </div>
+          </div>
+        )}
+      </li>
+    )
+  }
+
+  // Nội dung cột hàng chờ trong bảng luồng: mỗi bác sĩ một khối, đầu khối cho biết đang khám ai và có báo rảnh không
+  const renderLane = () => {
+    if (loading && laneDoctors.length === 0) {
+      return <div className="space-y-3">{[0, 1].map((item) => <div key={item} className="h-28 animate-pulse rounded-xl bg-surface-subtle" />)}</div>
+    }
+    if (laneDoctors.length === 0) {
+      return (
+        <div className="rounded-xl border border-dashed border-neutral-200 bg-surface-raised px-4 py-8 text-center">
+          <UsersRound size={22} className="mx-auto text-neutral-400" />
+          <p className="mt-2 text-sm font-medium text-neutral-700">Chưa có bệnh nhân trong hàng chờ</p>
+          <p className="mt-1 text-xs text-neutral-500">Bệnh nhân vào đây sau khi được xác nhận đến khám.</p>
+        </div>
+      )
+    }
+    return (
+      <div className="flex flex-col gap-3">
+        {laneDoctors.map((group) => (
+          <div key={group.doctorId} className="overflow-hidden rounded-xl border border-neutral-200 bg-surface-raised">
+            <div className="flex flex-col gap-1 border-b border-neutral-100 px-3.5 py-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-sm font-medium text-neutral-900">{group.doctorName}{group.rooms.length > 0 ? ` · ${group.rooms.join(', ')}` : ''}</span>
+                {group.signal
+                  ? <span className="badge badge-success shrink-0">Nhận thêm được {group.signal.availableSlots}</span>
+                  : group.current ? <span className="badge badge-info shrink-0">Đang bận</span> : null}
+              </div>
+              <span className="text-xs text-neutral-500">
+                {group.current ? `Đang khám: ${group.current.patientName}${group.current.calledAt ? `, từ ${group.current.calledAt.slice(11, 16)}` : ''}` : 'Không có ca đang khám'}
+              </span>
+              {group.signal && onAcknowledgeSignal && (
+                <button
+                  type="button"
+                  className="mt-1 self-start rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+                  disabled={acknowledgingSignalId === group.signal.signalId}
+                  onClick={() => onAcknowledgeSignal(group.signal!.signalId)}
+                >
+                  {acknowledgingSignalId === group.signal.signalId ? 'Đang cập nhật...' : 'Đã xếp bệnh nhân, tắt báo rảnh'}
+                </button>
+              )}
+            </div>
+            {group.waiting.length === 0
+              ? <p className="px-3.5 py-3 text-[13px] text-neutral-500">Chưa có ai chờ bác sĩ này.</p>
+              : <ol className="m-0 list-none p-0">{group.waiting.map(renderLaneEntry)}</ol>}
+          </div>
+        ))}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-4">
+      {variant === 'lane' ? renderLane() : (
       <section className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -287,9 +438,11 @@ export default function ReceptionistQueueBoard({
         </div>
       )}
       </section>
+      )}
 
       {priorityEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4">
+          <DialogA11y onClose={() => setPriorityEntry(null)} />
           <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface-raised p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -335,6 +488,7 @@ export default function ReceptionistQueueBoard({
 
       {transferEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4">
+          <DialogA11y onClose={() => setTransferEntry(null)} />
           <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface-raised p-5">
             <div className="flex items-start justify-between gap-3">
               <div>

@@ -1,0 +1,48 @@
+/* Màu biểu đồ riêng của dashboard Admin v2.
+   Bộ màu kết quả lịch hẹn đã kiểm tra bằng công cụ validate palette (độ sáng, độ tách màu cho người mù màu,
+   tương phản trên nền card) ở cả hai chế độ, nên đổi màu ở đây phải kiểm tra lại. */
+
+.adm-dash {
+  --ad-done: #0284c7;
+  --ad-cancel: #e07320;
+  --ad-noshow: #b4306a;
+  --ad-prev: #9aabb2;
+  /* Màu nhấn theo tông xanh dương dental của toàn app, dental-700 đủ tương phản cho chữ */
+  --ad-accent: var(--color-dental-700);
+  --ad-accent-soft: var(--color-dental-50);
+
+  /* Thang một màu xanh dương cho heatmap, từ ít đến nhiều */
+  --ad-h0: #eef6fe;
+  --ad-h1: #c8e4fa;
+  --ad-h2: #93c9f2;
+  --ad-h3: #4fa6e3;
+  --ad-h4: #0b7bc4;
+  --ad-h5: #075985;
+}
+
+.dark .adm-dash {
+  --ad-done: #0c9ee9;
+  --ad-cancel: #d9701f;
+  --ad-noshow: #c24a7e;
+  --ad-prev: #5c7680;
+  --ad-accent: #7cc8f9;
+  --ad-accent-soft: #0c3a5a;
+
+  --ad-h0: #172a3d;
+  --ad-h1: #123b5c;
+  --ad-h2: #145384;
+  --ad-h3: #1a6fad;
+  --ad-h4: #36a6e8;
+  --ad-h5: #9cd3fa;
+}
+
+.adm-heat-0 { background: var(--ad-h0); }
+.adm-heat-1 { background: var(--ad-h1); }
+.adm-heat-2 { background: var(--ad-h2); }
+.adm-heat-3 { background: var(--ad-h3); }
+.adm-heat-4 { background: var(--ad-h4); }
+.adm-heat-5 { background: var(--ad-h5); }
+
+.adm-num {
+  font-variant-numeric: tabular-nums;
+}

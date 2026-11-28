@@ -9,3 +9,18 @@ export const relativeTime = (value: string, now = Date.now()) => {
   return hours < 24 ? `${hours} giờ trước` : `${Math.floor(hours / 24)} ngày trước`
 }
 export const chartTooltipStyle = { borderRadius: 12, border: '1px solid var(--color-neutral-200)', backgroundColor: 'var(--color-surface-raised)', color: 'var(--color-neutral-800)', fontSize: 12 }
+
+// Đổi số tiền sang đơn vị triệu, một chữ số thập phân, ví dụ 367400000 thành "367,4"
+export const formatMillions = (value: number) => (value / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1, minimumFractionDigits: value % 1_000_000 === 0 ? 0 : 1 })
+// Chuỗi phần trăm có dấu, ví dụ "+4,7%" hoặc "-2%"
+export const formatSignedPercent = (current: number, previous: number) => {
+  if (previous === 0) return current > 0 ? 'Mới phát sinh' : 'Không đổi'
+  const change = ((current - previous) / previous) * 100
+  const text = Math.abs(change).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
+  return `${change >= 0 ? '+' : '-'}${text}%`
+}
+// Ngày dạng dd/MM từ chuỗi yyyy-MM-dd, không lệch múi giờ
+export const formatDayMonth = (isoDate: string) => {
+  const [, month, day] = isoDate.split('-')
+  return `${day}/${month}`
+}

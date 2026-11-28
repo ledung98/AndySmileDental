@@ -1,81 +1,111 @@
+// Trang Tổng quan bác sĩ bản v2: chỉ hiển thị thông tin trong ngày và hiệu suất cá nhân.
+// Tiếp nhận, khám và lưu phiếu nằm ở trang Hàng đợi hôm nay.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getDoctorCharts, getDoctorStatCards, getDoctorTodayPatients, getDoctorUpcomingSessions } from "../../../api/dashboardApi";
-import PageHeader from "../../../components/ui/PageHeader";
-import type { DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats } from "../../../types/dashboard";
-import DashboardCharts from "./DashboardCharts";
-import DashboardSchedulePanel from "./DashboardSchedulePanel";
-import { ErrorWidget, WidgetSkeleton } from "./DashboardSkeleton";
-import DashboardStatCards from "./DashboardStatCards";
-import DashboardTaskTable from "./DashboardTaskTable";
-import { POLLING_INTERVAL_MS } from "./dashboardUtils";
+import { getDoctorCharts, getDoctorInsights, getDoctorStatCards, getDoctorTodayPatients, getDoctorUpcomingSessions } from "../../../api/dashboardApi";
+import { getDoctorQueue } from "../../../api/queueApi";
+import { getMyDoctorProfile } from "../../../api/doctorApi";
+import type { DoctorInsights, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats } from "../../../types/dashboard";
+import type { QueueEntrySummary } from "../../../types/queue";
 import { useSseStream } from "../../../hooks/useSseStream";
+import { formatDoctorName } from "../../../utils/formatUtils";
+import { ErrorWidget, WidgetSkeleton } from "./DashboardSkeleton";
+import { POLLING_INTERVAL_MS, todayIso } from "./dashboardUtils";
+import { DoctorFocusPanel, DoctorLiveTiles, DoctorQueueList } from "./DoctorTodayPanels";
+import { DoctorDayTimeline, DoctorPendingWorkPanel, DoctorPerformancePanel, DoctorPlansPanel } from "./DoctorInsightPanels";
 
-type StatData = [DoctorTodayStats, DoctorTreatmentSummary];
-type ChartData = [DoctorWeeklyStats, DoctorServiceDistribution];
-type Section = "stats" | "patients" | "charts" | "sessions";
+type Section = "stats" | "patients" | "queue" | "insights" | "charts" | "sessions";
 
 export default function DoctorDashboardPage() {
-  const [stats, setStats] = useState<StatData | null>(null);
+  const [stats, setStats] = useState<[DoctorTodayStats, DoctorTreatmentSummary] | null>(null);
   const [patients, setPatients] = useState<DoctorTodayPatients | null>(null);
-  const [charts, setCharts] = useState<ChartData | null>(null);
+  const [queue, setQueue] = useState<QueueEntrySummary[] | null>(null);
+  const [insights, setInsights] = useState<DoctorInsights | null>(null);
+  const [weekly, setWeekly] = useState<DoctorWeeklyStats | null>(null);
   const [sessions, setSessions] = useState<DoctorUpcomingSessions | null>(null);
+  const [doctorName, setDoctorName] = useState<string | null>(null);
   const [errors, setErrors] = useState<Section[]>([]);
-  const patientsRequestVersion = useRef(0);
+  const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
+  const activeRef = useRef(true);
 
-  // Đọc lại bệnh nhân hôm nay khi Booking đổi và bỏ response của request cũ.
-  const loadPatients = useCallback((initial = false) => {
-    const version = ++patientsRequestVersion.current;
-    getDoctorTodayPatients().then(data => {
-      if (version === patientsRequestVersion.current) {
-        setPatients(data);
-        setErrors(current => current.filter(section => section !== "patients"));
-      }
-    }).catch(() => {
-      if (initial && version === patientsRequestVersion.current) {
-        setErrors(current => current.includes("patients") ? current : [...current, "patients"]);
-      }
-    });
+  const setError = (section: Section, failed: boolean) => {
+    if (!activeRef.current) return;
+    setErrors(current => failed ? (current.includes(section) ? current : [...current, section]) : current.filter(item => item !== section));
+  };
+
+  // Dữ liệu thay đổi trong ngày: bệnh nhân hôm nay, hàng chờ, khung giờ và việc còn dở; giữ dữ liệu cũ khi lỗi
+  const loadRealtime = useCallback(() => {
+    getDoctorTodayPatients().then(data => { if (activeRef.current) { setPatients(data); setError("patients", false); setUpdatedAt(new Date()); } }).catch(() => setError("patients", true));
+    getDoctorQueue(todayIso()).then(response => { if (activeRef.current) { setQueue(response.data.data.entries); setError("queue", false); } }).catch(() => setError("queue", true));
+    getDoctorInsights().then(data => { if (activeRef.current) { setInsights(data); setError("insights", false); } }).catch(() => setError("insights", true));
   }, []);
 
   useEffect(() => {
-    let active = true;
-    const fail = (section: Section) => active && setErrors(current => current.includes(section) ? current : [...current, section]);
-    getDoctorStatCards().then(data => active && setStats(data)).catch(() => fail("stats"));
-    getDoctorCharts().then(data => active && setCharts(data)).catch(() => fail("charts"));
-    getDoctorUpcomingSessions().then(data => active && setSessions(data)).catch(() => fail("sessions"));
-    loadPatients(true);
-    const refreshOnVisible = () => {
-      if (document.visibilityState === "visible") loadPatients(false);
-    };
-    const polling = window.setInterval(() => loadPatients(false), POLLING_INTERVAL_MS);
+    activeRef.current = true;
+    loadRealtime();
+    getDoctorStatCards().then(data => { if (activeRef.current) setStats(data); }).catch(() => setError("stats", true));
+    getDoctorCharts(4).then(data => { if (activeRef.current) setWeekly(data[0]); }).catch(() => setError("charts", true));
+    getDoctorUpcomingSessions(14, 6).then(data => { if (activeRef.current) setSessions(data); }).catch(() => setError("sessions", true));
+    getMyDoctorProfile().then(response => { if (activeRef.current) setDoctorName(response.data.data?.fullName ?? null); }).catch(() => undefined);
+    const refreshOnVisible = () => { if (document.visibilityState === "visible") loadRealtime(); };
+    const polling = window.setInterval(loadRealtime, POLLING_INTERVAL_MS);
     document.addEventListener("visibilitychange", refreshOnVisible);
     return () => {
-      active = false;
-      patientsRequestVersion.current++;
+      activeRef.current = false;
       window.clearInterval(polling);
       document.removeEventListener("visibilitychange", refreshOnVisible);
     };
-  }, [loadPatients]);
+  }, [loadRealtime]);
 
-  // Event sau commit và reconnect yêu cầu đọc lại API của chính bác sĩ.
+  // Lịch hoặc hàng chờ đổi thì đọc lại phần dữ liệu trong ngày
   useSseStream({
-    onEvent: (event) => {
-      if (event.type !== "AVAILABILITY_SIGNAL_CHANGED") loadPatients(false);
-    },
-    onFirstOpen: () => { loadPatients(false); },
-    onReconnect: () => { loadPatients(false); },
+    onEvent: (event) => { if (event.type !== "AVAILABILITY_SIGNAL_CHANGED") loadRealtime(); },
+    onFirstOpen: () => { loadRealtime(); },
+    onReconnect: () => { loadRealtime(); },
   });
 
   const hasError = (section: Section) => errors.includes(section);
-  return <div className="space-y-6 animate-fadeIn">
-    <PageHeader breadcrumb={[{ label: "Bác sĩ" }]} title="Tổng quan công việc" subtitle={new Date().toLocaleDateString("vi-VN", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}/>
+  const todayPatients = patients?.patients ?? [];
+  const activeCount = todayPatients.filter(patient => patient.bookingStatus !== 6).length;
 
-    {stats ? <DashboardStatCards stats={stats[0]} treatment={stats[1]}/> : hasError("stats") ? <ErrorWidget message="Không thể tải số liệu tổng quan. Vui lòng tải lại trang."/> : <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <WidgetSkeleton key={index} height="h-36"/>)}</div>}
+  return (
+    <div className="space-y-5 animate-fadeIn">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-[13px] font-medium text-neutral-500">
+            {new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
+            {updatedAt && <span className="text-green-700"> · cập nhật {updatedAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}, tự làm mới 30 giây/lần</span>}
+          </p>
+          <h1 className="mt-1 text-2xl font-medium tracking-tight text-neutral-900">
+            {doctorName ? `Chào ${formatDoctorName(doctorName)}` : "Tổng quan công việc"}
+            {patients && `, hôm nay có ${activeCount} bệnh nhân`}
+          </h1>
+        </div>
+        <p className="text-[13px] text-neutral-500">Trang này chỉ để theo dõi. Tiếp nhận và khám ở Hàng đợi hôm nay.</p>
+      </header>
 
-    {patients ? <DashboardTaskTable patients={patients.patients}/> : hasError("patients") ? <ErrorWidget message="Không thể tải danh sách bệnh nhân hôm nay."/> : <WidgetSkeleton height="h-80"/>}
+      {patients && queue && stats
+        ? <DoctorLiveTiles patients={todayPatients} queue={queue} stats={stats[0]} treatment={stats[1]} />
+        : hasError("patients") || hasError("stats")
+          ? <ErrorWidget message="Không thể tải số liệu hôm nay. Trang sẽ tự thử lại sau 30 giây." />
+          : <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">{Array.from({ length: 5 }, (_, index) => <WidgetSkeleton key={index} height="h-28" />)}</div>}
 
-    {charts ? <DashboardCharts weekly={charts[0]} distribution={charts[1]}/> : hasError("charts") ? <ErrorWidget message="Không thể tải biểu đồ hiệu suất cá nhân."/> : <div className="grid grid-cols-1 gap-4 xl:grid-cols-2"><WidgetSkeleton height="h-80"/><WidgetSkeleton height="h-80"/></div>}
+      <section className="flex flex-wrap items-start gap-4">
+        {patients ? <DoctorFocusPanel patients={todayPatients} /> : <div className="min-w-0 flex-[999_1_560px]">{hasError("patients") ? <ErrorWidget message="Không thể tải danh sách bệnh nhân hôm nay." /> : <WidgetSkeleton height="h-96" />}</div>}
+        {queue ? <DoctorQueueList queue={queue} /> : <div className="min-w-0 flex-[1_1_320px]">{hasError("queue") ? <ErrorWidget message="Không thể tải hàng chờ." /> : <WidgetSkeleton height="h-96" />}</div>}
+      </section>
 
-    {sessions ? <DashboardSchedulePanel data={sessions}/> : hasError("sessions") ? <ErrorWidget message="Không thể tải danh sách tái khám sắp tới."/> : <WidgetSkeleton height="h-64"/>}
-  </div>;
+      {insights && patients
+        ? <DoctorDayTimeline slots={insights.slots} patients={todayPatients} />
+        : hasError("insights") ? <ErrorWidget message="Không thể tải lịch theo khung giờ." /> : <WidgetSkeleton height="h-40" />}
+
+      <section className="grid grid-cols-1 items-start gap-4 xl:grid-cols-2">
+        {stats && sessions ? <DoctorPlansPanel summary={stats[1]} sessions={sessions} /> : hasError("sessions") ? <ErrorWidget message="Không thể tải tái khám sắp tới." /> : <WidgetSkeleton height="h-72" />}
+        {insights ? <DoctorPendingWorkPanel items={insights.pendingWork} /> : hasError("insights") ? <ErrorWidget message="Không thể tải việc còn dở." /> : <WidgetSkeleton height="h-72" />}
+      </section>
+
+      {weekly && stats
+        ? <DoctorPerformancePanel weekly={weekly} stats={stats[0]} insights={insights} />
+        : hasError("charts") ? <ErrorWidget message="Không thể tải hiệu suất cá nhân." /> : <WidgetSkeleton height="h-72" />}
+    </div>
+  );
 }

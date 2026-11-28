@@ -11,4 +11,7 @@ public interface IPatientDashboardService {
 
     // Lấy các lịch khám DONE gần nhất thuộc mọi hồ sơ của account bệnh nhân.
     PatientRecentHistoryResponse getRecentHistory(String accountId, int limit);
+
+    // Lấy việc cần làm, lời dặn bác sĩ gần nhất và lịch sắp tới của từng hồ sơ trong account.
+    PatientDashboardInsightsResponse getInsights(String accountId);
 }

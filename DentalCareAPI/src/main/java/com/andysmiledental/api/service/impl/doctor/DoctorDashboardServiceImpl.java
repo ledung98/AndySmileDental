@@ -4,6 +4,7 @@ import com.andysmiledental.api.dto.response.doctor.*;
 import com.andysmiledental.api.entity.Booking;
 import com.andysmiledental.api.entity.TreatmentSession;
 import com.andysmiledental.api.repository.BookingRepository;
+import com.andysmiledental.api.repository.DoctorDashboardInsightRepository;
 import com.andysmiledental.api.repository.InvoiceRepository;
 import com.andysmiledental.api.repository.TreatmentPlanRepository;
 import com.andysmiledental.api.repository.TreatmentSessionRepository;
@@ -14,7 +15,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +32,7 @@ public class DoctorDashboardServiceImpl implements IDoctorDashboardService {
     private final InvoiceRepository invoiceRepository;
     private final TreatmentPlanRepository treatmentPlanRepository;
     private final TreatmentSessionRepository treatmentSessionRepository;
+    private final DoctorDashboardInsightRepository insightRepository;
 
     // Lấy các chỉ số hôm nay, số buổi DONE và doanh thu PAID theo bác sĩ hiện tại.
     @Override
@@ -56,7 +62,8 @@ public class DoctorDashboardServiceImpl implements IDoctorDashboardService {
     public DoctorTodayPatientsResponse getTodayPatients(String staffId) {
         List<DoctorTodayPatientsResponse.Patient> patients = bookingRepository
                 .findDoctorTaskList(staffId, LocalDate.now(), null, null, PageRequest.of(0, 1000))
-                .stream().filter(booking -> booking.getBookingStatus() != 5 && booking.getBookingStatus() != 6)
+                // Giữ lịch không đến (6) để dòng thời gian hiện đúng ô bị bỏ trống, chỉ bỏ lịch đã huỷ (5)
+                .stream().filter(booking -> booking.getBookingStatus() != 5)
                 .map(this::toTodayPatient).toList();
         return DoctorTodayPatientsResponse.builder().patients(patients).build();
     }
@@ -135,7 +142,15 @@ public class DoctorDashboardServiceImpl implements IDoctorDashboardService {
                 .startTime(booking.getDoctorSchedule().getStartTime())
                 .serviceName(booking.getDoctorSchedule().getService().getServiceName())
                 .roomName(booking.getDoctorSchedule().getRoom() == null ? null : booking.getDoctorSchedule().getRoom().getRoomName())
-                .bookingType(booking.getBookingType()).bookingStatus(booking.getBookingStatus()).build();
+                .bookingType(booking.getBookingType()).bookingStatus(booking.getBookingStatus())
+                .endTime(booking.getDoctorSchedule().getEndTime())
+                .dateOfBirth(booking.getPatientProfile().getPatient().getDateOfBirth())
+                .allergyNote(booking.getPatientProfile().getPatient().getAllergyNote())
+                .medicalHistory(booking.getPatientProfile().getPatient().getMedicalHistory())
+                .checkedInAt(booking.getCheckedInAt())
+                .inProgressAt(booking.getInProgressAt())
+                .completedAt(booking.getCompletedAt())
+                .build();
     }
 
     // Chuyển session kèm booking tái khám đã eager load sang dữ liệu tối giản cho dashboard.
@@ -164,5 +179,84 @@ public class DoctorDashboardServiceImpl implements IDoctorDashboardService {
             case 3 -> "CONSULTATION";
             default -> "UNKNOWN";
         };
+    }
+
+    // Gom dữ liệu bổ sung cho dashboard v2: khung giờ hôm nay, việc còn dở trong 7 ngày gần nhất
+    // và các chỉ số cá nhân của tháng (thời gian khám trung bình, đánh giá, tỉ lệ không đến).
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorInsightsResponse getInsights(String staffId) {
+        LocalDate today = LocalDate.now();
+        LocalDate firstDayThisMonth = today.withDayOfMonth(1);
+        LocalDateTime since = LocalDateTime.now().minusDays(7);
+
+        List<DoctorInsightsResponse.Slot> slots = insightRepository.findDoctorSlotsOnDate(staffId, today).stream()
+                .map(schedule -> DoctorInsightsResponse.Slot.builder()
+                        .startTime(schedule.getStartTime()).endTime(schedule.getEndTime())
+                        .maxSlots(schedule.getMaxSlots() == null ? 0 : schedule.getMaxSlots())
+                        .currentSlots(schedule.getCurrentSlots() == null ? 0 : schedule.getCurrentSlots())
+                        .build())
+                .toList();
+
+        // Việc còn dở: phiếu khám chưa kết luận, phiếu chỉ định nháp, ca đã thu trước thủ thuật nhưng chưa hoàn thành
+        List<DoctorInsightsResponse.PendingWork> pending = new ArrayList<>();
+        insightRepository.findRecordsWithoutConclusion(staffId, since).forEach(record -> pending.add(
+                DoctorInsightsResponse.PendingWork.builder().type("DRAFT_RECORD")
+                        .bookingId(record.getBooking().getBookingId()).bookingCode(record.getBooking().getBookingCode())
+                        .patientName(record.getBooking().getPatientProfile().getPatient().getFullName())
+                        .occurredAt(record.getUpdatedAt() != null ? record.getUpdatedAt() : record.getCreatedAt()).build()));
+        insightRepository.findDraftServiceOrders(staffId, since).forEach(order -> pending.add(
+                DoctorInsightsResponse.PendingWork.builder().type("DRAFT_SERVICE_ORDER")
+                        .bookingId(order.getBooking().getBookingId()).bookingCode(order.getBooking().getBookingCode())
+                        .patientName(order.getBooking().getPatientProfile().getPatient().getFullName())
+                        .occurredAt(order.getUpdatedAt()).build()));
+        insightRepository.findPaidButNotCompleted(staffId).forEach(booking -> pending.add(
+                DoctorInsightsResponse.PendingWork.builder().type("PAID_NOT_COMPLETED")
+                        .bookingId(booking.getBookingId()).bookingCode(booking.getBookingCode())
+                        .patientName(booking.getPatientProfile().getPatient().getFullName())
+                        .occurredAt(booking.getInProgressAt()).build()));
+        pending.sort(Comparator.comparing(DoctorInsightsResponse.PendingWork::getOccurredAt,
+                Comparator.nullsLast(Comparator.reverseOrder())));
+
+        // Thời gian khám trung bình: từ lúc tiếp nhận đến lúc hoàn tất chuyên môn, bỏ các mốc thiếu hoặc lệch
+        long totalMinutes = 0;
+        int examCount = 0;
+        for (Object[] row : insightRepository.findExamTimestamps(staffId, firstDayThisMonth, today.plusDays(1))) {
+            LocalDateTime start = (LocalDateTime) row[0];
+            LocalDateTime end = (LocalDateTime) row[1];
+            if (start == null || end == null || end.isBefore(start)) continue;
+            totalMinutes += Duration.between(start, end).toMinutes();
+            examCount++;
+        }
+
+        Double averageRating = null;
+        long ratingCount = 0;
+        List<Object[]> ratingRows = insightRepository.summarizeRatings(staffId,
+                firstDayThisMonth.atStartOfDay(), firstDayThisMonth.plusMonths(1).atStartOfDay());
+        if (!ratingRows.isEmpty() && ratingRows.get(0) != null) {
+            Object[] row = ratingRows.get(0);
+            averageRating = row[0] == null ? null : ((Number) row[0]).doubleValue();
+            ratingCount = row[1] == null ? 0 : ((Number) row[1]).longValue();
+        }
+
+        // Tỉ lệ không đến: số lịch NO_SHOW (6) trên các lịch đã chốt, bỏ PENDING (0) và CANCELLED (5)
+        long eligible = 0;
+        long noShow = 0;
+        for (Object[] row : insightRepository.countStatusesByWorkDateRange(staffId, firstDayThisMonth, today.plusDays(1))) {
+            int status = ((Number) row[0]).intValue();
+            long count = ((Number) row[1]).longValue();
+            if (status == 0 || status == 5) continue;
+            eligible += count;
+            if (status == 6) noShow += count;
+        }
+
+        return DoctorInsightsResponse.builder()
+                .slots(slots)
+                .pendingWork(pending)
+                .averageExamMinutes(examCount == 0 ? null : (double) totalMinutes / examCount)
+                .averageRating(averageRating)
+                .ratingCount(ratingCount)
+                .noShowRate(eligible == 0 ? 0D : noShow * 100D / eligible)
+                .build();
     }
 }

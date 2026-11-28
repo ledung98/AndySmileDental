@@ -26,6 +26,9 @@ public class AdminBookingTrendResponse {
         private LocalDate date;
         private long done;
         private long cancelledOrNoShow;
+        // Tách riêng huỷ (5) và không đến (6) cho biểu đồ cột chồng ba màu, giữ cancelledOrNoShow để tương thích
+        private long cancelled;
+        private long noShow;
         private long other;
     }
 }

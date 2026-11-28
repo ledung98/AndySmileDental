@@ -62,4 +62,11 @@ public class ReceptionistDashboardController {
         return ResponseEntity.ok(ApiResponse.success("Lấy danh sách chờ thanh toán thành công",
                 receptionistDashboardService.getPendingInvoices(limit)));
     }
+
+    // Lấy số lịch đã đặt trên tổng số chỗ theo từng giờ trong ngày.
+    @GetMapping("/hourly-capacity")
+    public ResponseEntity<ApiResponse<ReceptionistHourlyCapacityResponse>> getHourlyCapacity() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy công suất theo giờ thành công",
+                receptionistDashboardService.getHourlyCapacity()));
+    }
 }

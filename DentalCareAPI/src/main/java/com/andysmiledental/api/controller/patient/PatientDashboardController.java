@@ -46,4 +46,12 @@ public class PatientDashboardController {
         return ResponseEntity.ok(ApiResponse.success("Lấy lịch sử khám gần đây thành công",
                 patientDashboardService.getRecentHistory(userDetails.getAccountId(), limit)));
     }
+
+    // Lấy việc cần làm, lời dặn bác sĩ và lịch theo từng hồ sơ của account đang đăng nhập.
+    @GetMapping("/insights")
+    public ResponseEntity<ApiResponse<PatientDashboardInsightsResponse>> getInsights(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy dữ liệu bổ sung dashboard thành công",
+                patientDashboardService.getInsights(userDetails.getAccountId())));
+    }
 }

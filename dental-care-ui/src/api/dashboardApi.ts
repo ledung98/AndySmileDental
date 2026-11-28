@@ -1,5 +1,5 @@
 import axiosInstance from './axios'
-import type { AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, PatientActivePlans, PatientNextBookingSummary, PatientRecentHistory, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
+import type { PatientDashboardInsights, DoctorInsights, ReceptionistHourlyCapacity, AdminActionItems, AdminOperationsToday, AdminPeakHours, AdminPendingSummary, AdminServiceRevenue, AdminTreatmentSummary, AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, PatientActivePlans, PatientNextBookingSummary, PatientRecentHistory, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T }
 
@@ -7,6 +7,44 @@ const getData = async <T>(url: string, params?: Record<string, string | number>)
   const response = await axiosInstance.get<ApiResponse<T>>(url, { params })
   return response.data.data
 }
+
+// Lấy dải "Vận hành hôm nay" và tổng hoá đơn chờ thu của dashboard Admin v2.
+export const getAdminOperations = () => Promise.all([
+  getData<AdminOperationsToday>('/admin/dashboard/operations-today'),
+  getData<AdminPendingSummary>('/admin/dashboard/pending-summary'),
+])
+
+// Lấy heatmap giờ cao điểm theo số tuần gần nhất.
+export const getAdminPeakHours = (weeks = 4) =>
+  getData<AdminPeakHours>('/admin/dashboard/peak-hours', { weeks })
+
+// Lấy doanh thu đã thu theo dịch vụ trong tháng hiện tại.
+export const getAdminServiceRevenue = (limit = 6) =>
+  getData<AdminServiceRevenue>('/admin/dashboard/service-revenue', { limit })
+
+// Lấy tổng quan điều trị dài hạn và các buổi tái khám gần nhất.
+export const getAdminTreatmentSummary = (limit = 3) =>
+  getData<AdminTreatmentSummary>('/admin/dashboard/treatment-summary', { limit })
+
+// Lấy doanh thu 12 tháng của một năm.
+export const getAdminRevenueByMonth = (year: number) =>
+  getData<AdminRevenueByMonth>('/admin/dashboard/revenue-by-month', { year })
+
+// Lấy kết quả lịch hẹn theo ngày trong số ngày gần nhất.
+export const getAdminBookingTrend = (days: number) =>
+  getData<AdminBookingTrend>('/admin/dashboard/booking-trend', { days })
+
+// Lấy bác sĩ đóng góp doanh thu nhiều nhất trong tháng.
+export const getAdminTopDoctors = (limit = 5) =>
+  getData<AdminTopDoctors>('/admin/dashboard/top-doctors', { month: 'current', limit })
+
+// Lấy danh sách hoá đơn PENDING gần nhất.
+export const getAdminPendingInvoices = (limit = 10) =>
+  getData<AdminPendingInvoices>('/admin/dashboard/pending-invoices', { limit })
+
+// Lấy các đầu việc Admin cần xử lý ngay.
+export const getAdminActionItems = () =>
+  getData<AdminActionItems>('/admin/dashboard/action-items')
 
 // Lấy bốn nhóm số liệu nhẹ cho hàng stat card của dashboard Admin.
 export const getAdminStatCards = () => Promise.all([
@@ -51,6 +89,10 @@ export const getDoctorCharts = (weeks = 4) => Promise.all([
   getData<DoctorServiceDistribution>('/doctor/dashboard/service-distribution'),
 ])
 
+// Lấy khung giờ hôm nay, việc còn dở và chỉ số cá nhân trong tháng của bác sĩ.
+export const getDoctorInsights = () =>
+  getData<DoctorInsights>('/doctor/dashboard/insights')
+
 // Lấy tối đa năm buổi tái khám trong 14 ngày tới.
 export const getDoctorUpcomingSessions = (days = 14, limit = 5) =>
   getData<DoctorUpcomingSessions>('/doctor/dashboard/upcoming-sessions', { days, limit })
@@ -71,6 +113,10 @@ export const getReceptionistCharts = () => Promise.all([
   getData<ReceptionistPeakHours>('/receptionist/dashboard/peak-hours'),
 ])
 
+// Lấy số lịch đã đặt trên tổng số chỗ theo từng giờ hôm nay.
+export const getReceptionistHourlyCapacity = () =>
+  getData<ReceptionistHourlyCapacity>('/receptionist/dashboard/hourly-capacity')
+
 // Lấy tối đa năm hóa đơn chờ thu ở cuối dashboard.
 export const getReceptionistPendingInvoices = (limit = 5) =>
   getData<ReceptionistPendingInvoices>('/receptionist/dashboard/pending-invoices', { limit })
@@ -86,3 +132,11 @@ export const getPatientActivePlans = () =>
 // Lấy các lần khám đã hoàn thành gần nhất trên dashboard.
 export const getPatientRecentHistory = (limit = 3) =>
   getData<PatientRecentHistory>('/patient/dashboard/recent-history', { limit })
+
+// Lấy việc cần làm, lời dặn bác sĩ và lịch theo từng hồ sơ cho dashboard bệnh nhân v2.
+export const getPatientDashboardInsights = () =>
+  getData<PatientDashboardInsights>('/patient/dashboard/insights')
+
+// Gửi đánh giá bác sĩ cho một lần khám đã hoàn thành.
+export const createPatientRating = (data: { bookingId: string; ratingScore: number; comment?: string }) =>
+  axiosInstance.post<ApiResponse<unknown>>('/patient/ratings', data)

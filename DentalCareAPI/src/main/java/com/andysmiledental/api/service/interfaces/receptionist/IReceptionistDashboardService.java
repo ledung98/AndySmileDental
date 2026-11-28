@@ -20,4 +20,7 @@ public interface IReceptionistDashboardService {
 
     // Lấy danh sách invoice PENDING lâu nhất để lễ tân thu tiền.
     ReceptionistPendingInvoicesResponse getPendingInvoices(int limit);
+
+    // Lấy số lịch đã đặt và tổng số chỗ theo từng giờ của ngày hôm nay.
+    ReceptionistHourlyCapacityResponse getHourlyCapacity();
 }

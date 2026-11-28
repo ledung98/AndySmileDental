@@ -83,4 +83,12 @@ public class DoctorDashboardController {
         if (staffId == null) throw new AccessDeniedException("Tài khoản chưa được gắn với hồ sơ bác sĩ");
         return staffId;
     }
+
+    // Lấy khung giờ hôm nay, việc còn dở và chỉ số cá nhân của bác sĩ đang đăng nhập.
+    @GetMapping("/insights")
+    public ResponseEntity<ApiResponse<DoctorInsightsResponse>> getInsights(
+            @AuthenticationPrincipal CustomUserDetails userDetails) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy dữ liệu bổ sung dashboard thành công",
+                doctorDashboardService.getInsights(resolveStaffId(userDetails))));
+    }
 }

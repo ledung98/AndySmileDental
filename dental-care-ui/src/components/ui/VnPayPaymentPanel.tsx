@@ -135,9 +135,10 @@ export default function VnPayPaymentPanel({ invoiceId, channel, onPaid }: VnPayP
   const ended = status === "EXPIRED" || status === "FAILED" || status === "CANCELLED";
 
   return (
-    <div className="rounded-xl border border-teal-200 bg-teal-50 p-4 space-y-3">
+    <div className="rounded-xl border border-teal-200 bg-teal-50/60 p-4 space-y-3">
       <p className="text-xs text-teal-800">
-        Hệ thống tự xác nhận khi VNPay báo thành công, không bấm "Xác nhận đã nhận tiền" cho kênh này.
+        Hệ thống tự xác nhận khi VNPay báo thành công. Có thể bấm Đóng để phục vụ khách khác,
+        hóa đơn tự chuyển sang Đã thu khi khách trả xong.
       </p>
 
       {!active && (
@@ -152,7 +153,7 @@ export default function VnPayPaymentPanel({ invoiceId, channel, onPaid }: VnPayP
             <img
               src={active.payment.qrImage}
               alt="Mã QR thanh toán VNPay"
-              className="w-56 h-56 rounded-xl border border-neutral-200 bg-white p-2"
+              className="w-48 h-48 rounded-xl border border-neutral-200 bg-white p-2"
             />
           )}
           {channel === "LINK" && !ended && (

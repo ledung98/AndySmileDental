@@ -6,6 +6,7 @@ import com.andysmiledental.api.entity.Invoice;
 import com.andysmiledental.api.repository.BookingRepository;
 import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.InvoiceRepository;
+import com.andysmiledental.api.repository.ReceptionistDashboardInsightRepository;
 import com.andysmiledental.api.service.interfaces.receptionist.IReceptionistDashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -24,6 +25,7 @@ import java.util.stream.Collectors;
 public class ReceptionistDashboardServiceImpl implements IReceptionistDashboardService {
 
     private final BookingRepository bookingRepository;
+    private final ReceptionistDashboardInsightRepository insightRepository;
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final InvoiceRepository invoiceRepository;
 
@@ -183,5 +185,26 @@ public class ReceptionistDashboardServiceImpl implements IReceptionistDashboardS
                 .collectionFlow(invoice.getCollectionFlow())
                 .bookingStatus(invoice.getBooking().getBookingStatus())
                 .clinicalCompletedAt(invoice.getBooking().getClinicalCompletedAt()).build();
+    }
+
+    // Ghép công suất và số lịch đã đặt theo giờ của hôm nay, chỉ trả các giờ có lịch làm việc hoặc có lịch hẹn.
+    @Override
+    @Transactional(readOnly = true)
+    public ReceptionistHourlyCapacityResponse getHourlyCapacity() {
+        LocalDate today = LocalDate.now();
+        Map<Integer, long[]> byHour = new TreeMap<>();
+        for (Object[] row : insightRepository.sumCapacityByHour(today)) {
+            byHour.computeIfAbsent(((Number) row[0]).intValue(), ignored -> new long[2])[1] = ((Number) row[1]).longValue();
+        }
+        for (Object[] row : insightRepository.countBookedByHour(today)) {
+            byHour.computeIfAbsent(((Number) row[0]).intValue(), ignored -> new long[2])[0] = ((Number) row[1]).longValue();
+        }
+        List<ReceptionistHourlyCapacityResponse.HourCapacity> hours =
+                new ArrayList<>();
+        byHour.forEach((hour, values) -> hours.add(
+                ReceptionistHourlyCapacityResponse.HourCapacity.builder()
+                        .hour(hour).booked(values[0]).capacity(values[1]).build()));
+        return ReceptionistHourlyCapacityResponse.builder()
+                .workDate(today).hours(hours).build();
     }
 }

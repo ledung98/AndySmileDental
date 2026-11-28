@@ -4,7 +4,7 @@ export interface AdminPatientSummary { newPatientsThisMonth: number; newPatients
 export interface AdminCompletionRate { completedAppointmentsThisMonth: number; eligibleAppointmentsThisMonth: number; noShowAppointmentsThisMonth: number; completionRate: number }
 export interface MonthlyRevenue { month: number; revenue: number }
 export interface AdminRevenueByMonth { year: number; months: MonthlyRevenue[] }
-export interface DailyBookingTrend { date: string; done: number; cancelledOrNoShow: number; other: number }
+export interface DailyBookingTrend { date: string; done: number; cancelledOrNoShow: number; cancelled?: number; noShow?: number; other: number }
 export interface AdminBookingTrend { days: number; trends: DailyBookingTrend[] }
 export interface TopService { serviceName: string; departmentName: string; bookingCount: number }
 export interface BookingTypeCount { type: string; count: number }
@@ -17,9 +17,28 @@ export interface AdminTopDoctors { month: number; year: number; doctors: TopDoct
 export interface AdminPendingInvoices { invoices: PendingInvoice[] }
 export interface AdminRecentActivity { activities: DashboardActivity[] }
 
+// Dashboard Admin v2: vận hành hôm nay, hoá đơn chờ thu, giờ cao điểm, doanh thu dịch vụ, điều trị dài hạn, việc cần xử lý
+export interface AdminOperationsToday { totalAppointments: number; arrived: number; inProgress: number; waitingPayment: number; noShow: number; cancelled: number; roomsInUse: string[]; activeRooms: number }
+export interface AdminPendingSummary { pendingCount: number; pendingAmount: number; overdueCount: number; overdueThresholdHours: number }
+export interface PeakHourCell { dayOfWeek: number; hour: number; total: number; average: number }
+export interface AdminPeakHours { weeks: number; startDate: string; endDate: string; cells: PeakHourCell[] }
+export interface ServiceRevenue { serviceName: string; revenue: number; bookingCount: number }
+export interface AdminServiceRevenue { month: number; year: number; services: ServiceRevenue[] }
+export interface UpcomingTreatmentSession { treatmentPlanId: string; patientCode: string; planType: number | null; planTitle: string | null; completedSessions: number | null; totalSessions: number | null; plannedDate: string; overdue: boolean }
+export interface AdminTreatmentSummary { activeBraces: number; activeImplant: number; activeOther: number; dueNext7Days: number; overdue: number; sessions: UpcomingTreatmentSession[] }
+export interface AdminActionItems { pendingScheduleApprovals: number; noShowToday: number; overdueFollowUps: number; overduePendingInvoices: number }
+
 export interface DoctorTodayStats { totalBookingsToday: number; completedBookingsToday: number; waitingBookingsToday: number; completedSessionsThisMonth: number; completedSessionsLastMonth: number; contributedRevenueThisMonth: number; contributedRevenueLastMonth: number }
 export interface DoctorTreatmentSummary { activeTreatmentPlans: number; followUpsDueWithinSevenDays: number }
-export interface DoctorTodayPatient { bookingId: string; patientId: string; patientCode: string; patientName: string; startTime: string; serviceName: string; roomName: string; bookingType: number; bookingStatus: number }
+export interface DoctorTodayPatient {
+  bookingId: string; patientId: string; patientCode: string; patientName: string; startTime: string; serviceName: string; roomName: string; bookingType: number; bookingStatus: number
+  // Bổ sung cho dashboard v2: giờ kết thúc, ngày sinh, lưu ý lâm sàng và các mốc thời gian
+  endTime?: string | null; dateOfBirth?: string | null; allergyNote?: string | null; medicalHistory?: string | null
+  checkedInAt?: string | null; inProgressAt?: string | null; completedAt?: string | null
+}
+export interface DoctorDaySlot { startTime: string; endTime: string; maxSlots: number; currentSlots: number }
+export interface DoctorPendingWork { type: "DRAFT_RECORD" | "DRAFT_SERVICE_ORDER" | "PAID_NOT_COMPLETED"; bookingId: string; bookingCode: string; patientName: string; occurredAt: string | null }
+export interface DoctorInsights { slots: DoctorDaySlot[]; pendingWork: DoctorPendingWork[]; averageExamMinutes: number | null; averageRating: number | null; ratingCount: number; noShowRate: number }
 export interface DoctorTodayPatients { patients: DoctorTodayPatient[] }
 export interface DoctorWeeklyStat { startDate: string; endDate: string; done: number; cancelledOrNoShow: number }
 export interface DoctorWeeklyStats { weeks: number; data: DoctorWeeklyStat[] }
@@ -39,6 +58,9 @@ export interface ReceptionistPeakHoursDay { date: string; morning: number; after
 export interface ReceptionistPeakHours { data: ReceptionistPeakHoursDay[] }
 export interface ReceptionistPendingInvoice { invoiceId: string; bookingId: string; bookingCode: string; patientName: string; doctorName: string; serviceSummary: string; finalAmount: number; pendingSince: string; collectionFlow: "POST_EXAM" | "PRE_PROCEDURE" | "SCHEDULE_ONLY" | null; bookingStatus: number; clinicalCompletedAt: string | null }
 export interface ReceptionistPendingInvoices { invoices: ReceptionistPendingInvoice[] }
+// Số lịch đã đặt trên tổng số chỗ theo từng giờ trong ngày
+export interface ReceptionistHourCapacity { hour: number; booked: number; capacity: number }
+export interface ReceptionistHourlyCapacity { workDate: string; hours: ReceptionistHourCapacity[] }
 
 export interface PatientNextBooking {
   bookingId: string
@@ -59,3 +81,11 @@ export interface PatientActivePlan { treatmentPlanId: string; patientName: strin
 export interface PatientActivePlans { plans: PatientActivePlan[] }
 export interface PatientRecentHistoryItem { bookingId: string; bookingCode: string; patientName: string; workDate: string; startTime: string; doctorName: string; serviceName: string; bookingStatus: number }
 export interface PatientRecentHistory { bookings: PatientRecentHistoryItem[] }
+
+// Dữ liệu bổ sung dashboard bệnh nhân v2
+export interface PatientCurrentVisit { bookingId: string; bookingCode: string; patientName: string; serviceName: string; doctorName: string; roomName: string | null; startTime: string; bookingStatus: number; checkedInAt: string | null }
+export interface PatientPendingPayment { bookingId: string; bookingCode: string; patientName: string; serviceName: string; workDate: string; amount: number | null }
+export interface PatientUnratedVisit { bookingId: string; bookingCode: string; patientName: string; serviceName: string; doctorName: string; workDate: string }
+export interface PatientLatestAdvice { bookingId: string; patientName: string; doctorName: string; serviceName: string; workDate: string; conclusion: string | null; followUpNote: string | null; reExaminationDate: string | null; reExaminationBooked: boolean }
+export interface PatientProfileSchedule { patientProfileId: string; fullName: string; relationshipType: number | null; self: boolean; nextBookingId: string | null; nextWorkDate: string | null; nextStartTime: string | null; nextServiceName: string | null; nextBookingStatus: number | null; lastVisitDate: string | null }
+export interface PatientDashboardInsights { currentVisits: PatientCurrentVisit[]; pendingPayments: PatientPendingPayment[]; unratedVisits: PatientUnratedVisit[]; latestAdvice: PatientLatestAdvice | null; profiles: PatientProfileSchedule[] }

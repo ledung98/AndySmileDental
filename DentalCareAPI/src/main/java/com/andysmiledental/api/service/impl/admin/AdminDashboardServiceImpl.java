@@ -249,22 +249,26 @@ public class AdminDashboardServiceImpl implements IAdminDashboardService {
         for (Object[] row : bookingRepository.countBookingsByWorkDateAndStatus(startDate, today)) {
             LocalDate date = (LocalDate) row[0];
             int status = ((Number) row[1]).intValue();
-            long[] counts = countsByDate.computeIfAbsent(date, ignored -> new long[3]);
+            long[] counts = countsByDate.computeIfAbsent(date, ignored -> new long[5]);
+            long value = ((Number) row[2]).longValue();
             if (status == 4) {
-                counts[0] += ((Number) row[2]).longValue();
+                counts[0] += value;
             } else if (status == 5 || status == 6) {
-                counts[1] += ((Number) row[2]).longValue();
+                counts[1] += value;
+                // Ô 3 đếm riêng huỷ, ô 4 đếm riêng không đến
+                counts[status == 5 ? 3 : 4] += value;
             } else {
-                counts[2] += ((Number) row[2]).longValue();
+                counts[2] += value;
             }
         }
 
         List<AdminBookingTrendResponse.DailyTrend> trends = new ArrayList<>();
         for (int offset = 0; offset < days; offset++) {
             LocalDate date = startDate.plusDays(offset);
-            long[] counts = countsByDate.getOrDefault(date, new long[3]);
+            long[] counts = countsByDate.getOrDefault(date, new long[5]);
             trends.add(AdminBookingTrendResponse.DailyTrend.builder()
-                    .date(date).done(counts[0]).cancelledOrNoShow(counts[1]).other(counts[2]).build());
+                    .date(date).done(counts[0]).cancelledOrNoShow(counts[1])
+                    .cancelled(counts[3]).noShow(counts[4]).other(counts[2]).build());
         }
         return AdminBookingTrendResponse.builder().days(days).trends(trends).build();
     }
