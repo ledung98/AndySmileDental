@@ -4,6 +4,8 @@ import DialogA11y from "../../../components/shared/DialogA11y";
 
 interface CancelModalProps {
   bookingCode: string;
+  // Lịch tái khám chờ chọn giờ (trạng thái 8): bỏ một buổi, kế hoạch điều trị giữ nguyên
+  followUp?: boolean;
   submitting: boolean;
   onConfirm: (reason: string) => void;
   onClose: () => void;
@@ -20,7 +22,7 @@ const CANCEL_REASON_CHIPS = [
 ] as const;
 
 // Modal xác nhận hủy lịch hẹn — bệnh nhân chọn chip lý do gợi ý hoặc nhập tay
-export default function CancelModal({ bookingCode, submitting, onConfirm, onClose }: CancelModalProps) {
+export default function CancelModal({ bookingCode, followUp = false, submitting, onConfirm, onClose }: CancelModalProps) {
   const [selectedChip, setSelectedChip] = useState<string | null>(null);
   const [reason, setReason] = useState("");
 
@@ -43,11 +45,12 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 px-4">
       <DialogA11y onClose={onClose} />
       <div className="bg-surface-raised rounded-2xl border border-neutral-200 w-full max-w-md p-6 space-y-4">
-        <h2 className="text-base font-medium text-neutral-800">Xác nhận hủy lịch</h2>
+        <h2 className="text-base font-medium text-neutral-800">{followUp ? "Bỏ buổi tái khám" : "Xác nhận hủy lịch"}</h2>
         <p className="text-sm text-neutral-500">
-          Bạn sắp hủy lịch hẹn{" "}
+          {followUp ? "Bạn sắp bỏ buổi tái khám" : "Bạn sắp hủy lịch hẹn"}{" "}
           <span className="font-medium text-neutral-700">{bookingCode}</span>.
           Hành động này không thể hoàn tác.
+          {followUp && " Kế hoạch điều trị vẫn giữ nguyên; liên hệ phòng khám nếu muốn hẹn lại buổi này."}
         </p>
 
         <div className="space-y-3">
@@ -115,7 +118,7 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
             onClick={() => onConfirm(reason)}
             disabled={!canSubmit}
           >
-            {submitting ? "Đang hủy..." : "Xác nhận hủy"}
+            {submitting ? "Đang hủy..." : followUp ? "Bỏ buổi tái khám" : "Xác nhận hủy"}
           </button>
         </div>
       </div>

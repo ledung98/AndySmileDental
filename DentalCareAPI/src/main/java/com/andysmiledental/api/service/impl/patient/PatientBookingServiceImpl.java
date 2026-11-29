@@ -548,18 +548,20 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             throw new AccessDeniedException("Bạn không có quyền huỷ booking này");
         }
 
-        // Chỉ cho phép huỷ khi PENDING(0) hoặc BOOKED(1)
+        // Cho phép huỷ khi PENDING(0), BOOKED(1) hoặc chờ chọn giờ tái khám (8):
+        // bệnh nhân bỏ một buổi tái khám mà không cần huỷ cả kế hoạch điều trị
         int status = booking.getBookingStatus();
-        if (status != 0 && status != 1) {
-            throw new BadRequestException("Chỉ có thể huỷ booking đang PENDING hoặc BOOKED");
+        if (status != 0 && status != 1 && status != 8) {
+            throw new BadRequestException("Chỉ có thể huỷ lịch đang chờ, đã đặt hoặc đang chờ chọn giờ tái khám");
         }
 
         // Tìm account để tăng cancel_count nếu cần
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản"));
 
-        // Tăng cancel_count chỉ khi bookingType != CONSULTATION (0)
-        if (booking.getBookingType() != 0) {
+        // Tăng cancel_count chỉ khi bookingType != CONSULTATION (0) và lịch đã giữ chỗ;
+        // lịch trạng thái 8 chưa gắn slot nên huỷ không làm mất chỗ của ai
+        if (booking.getBookingType() != 0 && status != 8) {
             account.setCancelCount(account.getCancelCount() + 1);
             accountRepository.save(account);
         }

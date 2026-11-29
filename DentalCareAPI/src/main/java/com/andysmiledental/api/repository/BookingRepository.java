@@ -597,12 +597,16 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
 
     /**
      * Đếm booking chưa kết thúc của bệnh nhân trên mọi hồ sơ liên kết.
-     * Các trạng thái chưa kết thúc: BOOKED(1), CHECKED_IN(2), IN_PROGRESS(3), WAITING_PAYMENT(7).
+     * - BOOKED(1): chỉ tính lịch từ hôm nay trở đi; lịch đã qua ngày là vắng mặt, scheduler sẽ chuyển NO_SHOW.
+     * - CHECKED_IN(2), IN_PROGRESS(3): chỉ tính trong hôm nay; ca của ngày trước còn treo không chặn lượt khám mới.
+     * - WAITING_PAYMENT(7): luôn tính, vì hoá đơn chưa thu phải xử lý trước.
      */
-    @Query("SELECT COUNT(b) FROM Booking b " +
+    @Query("SELECT COUNT(b) FROM Booking b LEFT JOIN b.doctorSchedule ds " +
             "WHERE b.patientProfile.patient.patientId = :patientId " +
-            "AND b.bookingStatus IN (1, 2, 3, 7)")
-    long countActiveBookingByPatientStrict(@Param("patientId") String patientId);
+            "AND (b.bookingStatus = 7 " +
+            "  OR (b.bookingStatus = 1 AND (ds IS NULL OR ds.workDate >= :today)) " +
+            "  OR (b.bookingStatus IN (2, 3) AND (ds IS NULL OR ds.workDate = :today)))")
+    long countActiveBookingByPatientStrict(@Param("patientId") String patientId, @Param("today") LocalDate today);
 
     /**
      * Tìm booking đang BOOKED (1) mà ngày khám đã qua — dùng cho scheduler đánh NO_SHOW.

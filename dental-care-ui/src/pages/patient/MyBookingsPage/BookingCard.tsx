@@ -56,7 +56,8 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
   const overdue = past && (b.bookingStatus === 0 || b.bookingStatus === 1);
   const badge = getStatusBadge(b.bookingStatus, past);
 
-  const canCancel = !past && (b.bookingStatus === 0 || b.bookingStatus === 1);
+  // Lịch chờ chọn giờ (8) chưa có ngày khám nên luôn huỷ được: bệnh nhân bỏ buổi tái khám mà không huỷ cả kế hoạch
+  const canCancel = b.bookingStatus === 8 || (!past && (b.bookingStatus === 0 || b.bookingStatus === 1));
   // Lịch tái khám hệ thống tạo nhưng chưa có giờ: bệnh nhân cần tự chọn giờ
   const needsSlot = b.bookingStatus === 8 || (!!b.suggestedDate && !b.doctorScheduleId && b.bookingStatus === 0);
 
@@ -178,7 +179,7 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
               className="btn btn-danger text-xs py-1.5 px-3"
               onClick={() => onCancel(b)}
             >
-              Hủy lịch hẹn
+              {b.bookingStatus === 8 ? "Bỏ buổi tái khám" : "Hủy lịch hẹn"}
             </button>
           )}
         </div>

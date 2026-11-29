@@ -195,9 +195,10 @@ public class ReceptionistServiceImpl implements IReceptionistService {
         patientRepository.findByIdWithLock(patientId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy bệnh nhân"));
         // Kiểm tra bệnh nhân đang có lịch hẹn chưa hoàn tất không
-        // Các trạng thái chưa kết thúc: BOOKED(1), CHECKED_IN(2), IN_PROGRESS(3), WAITING_PAYMENT(7)
+        // Các trạng thái chưa kết thúc: BOOKED(1) từ hôm nay, CHECKED_IN(2) và IN_PROGRESS(3) trong hôm nay,
+        // WAITING_PAYMENT(7) mọi ngày. Lịch cũ đã qua ngày không chặn walk-in (xem BookingRepository).
         // Một bệnh nhân chỉ được có 1 lịch đang xử lý tại một thời điểm
-        long activeCount = bookingRepository.countActiveBookingByPatientStrict(patientId);
+        long activeCount = bookingRepository.countActiveBookingByPatientStrict(patientId, LocalDate.now());
         if (activeCount > 0) {
             throw new ConflictException(
                 "Bệnh nhân đang có lịch hẹn chưa hoàn tất. " +

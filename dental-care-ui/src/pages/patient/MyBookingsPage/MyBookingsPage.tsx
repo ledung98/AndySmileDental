@@ -165,7 +165,7 @@ export default function MyBookingsPage() {
   async function handleConfirmCancel(reason: string) {
     if (!cancelTarget) return;
     const current = allBookings.find(b => b.bookingId === cancelTarget.bookingId);
-    if (!current || (current.bookingStatus !== 0 && current.bookingStatus !== 1)) {
+    if (!current || ![0, 1, 8].includes(current.bookingStatus)) {
       setCancelTarget(null);
       toast.warning("Trạng thái lịch hẹn đã thay đổi. Vui lòng xem thông tin mới nhất.");
       return;
@@ -173,7 +173,7 @@ export default function MyBookingsPage() {
     setSubmitting(true);
     try {
       await patientCancelBooking(cancelTarget.bookingId, { cancelReason: reason });
-      toast.success("Đã hủy lịch hẹn thành công");
+      toast.success(current.bookingStatus === 8 ? "Đã bỏ buổi tái khám" : "Đã hủy lịch hẹn thành công");
       setCancelTarget(null);
       fetchBookings();
     } catch (err) {
@@ -214,6 +214,7 @@ export default function MyBookingsPage() {
       {cancelTarget && (
         <CancelModal
           bookingCode={cancelTarget.bookingCode}
+          followUp={cancelTarget.bookingStatus === 8}
           submitting={submitting}
           onConfirm={handleConfirmCancel}
           onClose={() => setCancelTarget(null)}
