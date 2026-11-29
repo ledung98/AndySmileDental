@@ -46,6 +46,7 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
     private final PatientProfileRepository patientProfileRepository;
     private final PatientBookingPreferenceRepository patientBookingPreferenceRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
+    private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final BookingSsePublisher bookingSsePublisher;
     private final NotificationSsePublisher notificationSsePublisher;
 
@@ -290,14 +291,20 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
         plan.setStatus(2); // CANCELLED
         treatmentPlanRepository.save(plan);
 
+        List<TreatmentSession> sessions = treatmentSessionRepository
+                .findByTreatmentPlanTreatmentPlanIdOrderBySessionOrderAsc(planId);
+        List<String> cancelledCodes = cancelPendingFollowUps(sessions, doctorAccountId, plan.getPlanTitle());
+
         // Gửi notification cho bệnh nhân nếu có account gắn với profile
         PatientProfile profile = plan.getPatientProfile();
         if (profile.getAccount() != null) {
+            String followUpNote = cancelledCodes.isEmpty() ? ""
+                    : " Lịch tái khám đi kèm (" + String.join(", ", cancelledCodes) + ") cũng đã được huỷ.";
             Notification notification = Notification.builder()
                     .notificationId(UUID.randomUUID().toString())
                     .account(profile.getAccount())
                     .title("Kế hoạch điều trị đã bị huỷ")
-                    .content("Kế hoạch điều trị \"" + plan.getPlanTitle() + "\" của bạn đã bị huỷ.")
+                    .content("Kế hoạch điều trị \"" + plan.getPlanTitle() + "\" của bạn đã bị huỷ." + followUpNote)
                     .notificationType(4) // SYSTEM
                     .referenceId(planId)
                     .read(false)
@@ -306,12 +313,60 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
             notificationSsePublisher.publish(profile.getAccount().getAccountId());
         }
 
-        List<TreatmentSession> sessions = treatmentSessionRepository
-                .findByTreatmentPlanTreatmentPlanIdOrderBySessionOrderAsc(planId);
         List<PaymentSchedule> schedules = paymentScheduleRepository
                 .findByTreatmentPlanTreatmentPlanIdOrderByDueDateAsc(planId);
 
         return buildPlanResponse(plan, sessions, schedules);
+    }
+
+    // Huỷ kế hoạch thì lịch tái khám chưa khám của các buổi (PENDING 0, BOOKED 1, chờ chọn giờ 8) không còn ý nghĩa:
+    // chuyển CANCELLED(5), trả chỗ slot, ghi lịch sử. Bệnh nhân không tự huỷ được lịch trạng thái 8 nên phải huỷ ở đây.
+    // Không cộng cancel_count của bệnh nhân vì bác sĩ là người huỷ. Trả về mã các booking đã huỷ.
+    private List<String> cancelPendingFollowUps(List<TreatmentSession> sessions, String doctorAccountId, String planTitle) {
+        List<String> codes = new ArrayList<>();
+        Account doctorAccount = accountRepository.findById(doctorAccountId).orElse(null);
+        for (TreatmentSession session : sessions) {
+            if (session.getScheduledBooking() == null) continue;
+            Booking booking = bookingRepository.findByIdWithLock(session.getScheduledBooking().getBookingId())
+                    .orElse(null);
+            if (booking == null) continue;
+            int oldStatus = booking.getBookingStatus();
+            if (oldStatus != 0 && oldStatus != 1 && oldStatus != 8) continue;
+
+            DoctorSchedule slot = booking.getDoctorSchedule();
+            if (oldStatus == 1 && slot != null) {
+                DoctorSchedule locked = doctorScheduleRepository.findByIdWithLock(slot.getDoctorScheduleId())
+                        .orElse(slot);
+                if (locked.getCurrentSlots() > 0) {
+                    locked.setCurrentSlots(locked.getCurrentSlots() - 1);
+                    if (locked.getStatus() == 1) locked.setStatus(0); // FULL -> AVAILABLE
+                    doctorScheduleRepository.save(locked);
+                }
+            }
+
+            String reason = "Kế hoạch điều trị \"" + planTitle + "\" đã bị huỷ";
+            booking.setBookingStatus(5);
+            booking.setCancelReason(reason);
+            booking.setCancelledBy(doctorAccount);
+            booking.setCancelledAt(java.time.LocalDateTime.now());
+            bookingRepository.save(booking);
+            bookingStatusHistoryRepository.save(BookingStatusHistory.builder()
+                    .id(UUID.randomUUID().toString())
+                    .booking(booking)
+                    .oldStatus(oldStatus)
+                    .newStatus(5)
+                    .changedBy(doctorAccount)
+                    .note("Huỷ theo kế hoạch điều trị: " + reason)
+                    .build());
+            codes.add(booking.getBookingCode());
+
+            // Lịch đã gắn slot có mặt trong danh sách lễ tân: báo màn hình cập nhật
+            if (slot != null) {
+                bookingSsePublisher.publishArrivalsChanged(booking.getBookingId(), 5,
+                        slot.getDoctor().getStaffId());
+            }
+        }
+        return codes;
     }
 
     // Tìm plan và kiểm tra quyền bác sĩ: plan phải thuộc bác sĩ đang đăng nhập

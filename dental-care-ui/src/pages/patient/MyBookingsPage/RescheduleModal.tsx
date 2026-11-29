@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { AlertCircle } from "lucide-react";
@@ -7,7 +7,7 @@ import type { BookingResult, AvailableSlotItem } from "../../../api/bookingPubli
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { isSlotStarted } from "../../../utils/bookingUtils";
 import { toLocalIso } from "../../../utils/formatUtils";
-import { addDays, dowShort, fmtDayMonth } from "../BookingFlowPage/bookingFlowDates";
+import { addDays, diffDays, dowShort, fmtDayMonth } from "../BookingFlowPage/bookingFlowDates";
 import DialogA11y from "../../../components/shared/DialogA11y";
 
 // Tính min/max date cho input dời lịch theo giờ địa phương (không dùng toISOString vì lệch 1 ngày ở UTC+7).
@@ -41,6 +41,12 @@ const fmtDateShort = (iso: string): string => {
 
 const fmtTime = (t?: string): string => t?.slice(0, 5) ?? "";
 
+// Khoảng ngày tối đa được đếm sẵn số khung (khoảng tái khám +/- 7 là 15 ngày); dài hơn thì chỉ tải ngày đang chọn
+const MAX_COUNT_DAYS = 15;
+
+const countOpen = (items: AvailableSlotItem[]) =>
+  items.filter((s) => s.remainingSlots > 0 && !isSlotStarted(s.workDate, s.startTime)).length;
+
 interface RescheduleModalProps {
   booking: BookingResult;
   submitting: boolean;
@@ -62,6 +68,39 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
   const [slots, setSlots] = useState<AvailableSlotItem[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
+  // Số khung còn trống từng ngày trong khoảng, để bệnh nhân không phải bấm thử từng ngày
+  const [dayCounts, setDayCounts] = useState<Record<string, number> | null>(null);
+  const userPickedRef = useRef(false);
+  const countable = windowDays.length <= MAX_COUNT_DAYS;
+  const windowKey = `${min}|${max}`;
+
+  useEffect(() => {
+    if (!countable) return;
+    let cancelled = false;
+    const [from, to] = windowKey.split("|");
+    const days: string[] = [];
+    for (let d = from; d <= to; d = addDays(d, 1)) days.push(d);
+    Promise.all(days.map((d) =>
+      getRescheduleSlots(booking.bookingId, d)
+        .then((res) => [d, countOpen(res.data.data)] as const)
+        .catch(() => [d, -1] as const),
+    )).then((pairs) => {
+      if (cancelled) return;
+      const counts = Object.fromEntries(pairs);
+      setDayCounts(counts);
+      // Ngày mặc định hết khung: chuyển sang ngày còn khung gần ngày bác sĩ hẹn nhất, trừ khi bệnh nhân đã tự chọn
+      if (!userPickedRef.current) {
+        setSelectedDate((current) => {
+          if (counts[current] !== 0) return current;
+          const anchor = booking.suggestedDate ?? current;
+          const open = days.filter((d) => counts[d] > 0)
+            .sort((a, b) => Math.abs(diffDays(anchor, a)) - Math.abs(diffDays(anchor, b)));
+          return open[0] ?? current;
+        });
+      }
+    });
+    return () => { cancelled = true; };
+  }, [countable, windowKey, booking.bookingId, booking.suggestedDate]);
 
   // Tải danh sách slot khả dụng mỗi khi bệnh nhân đổi ngày
   const loadSlots = useCallback(async (date: string) => {
@@ -112,30 +151,43 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
           </p>
         </div>
 
-        {/* Dải ngày trong khoảng cho phép (tối đa 15 ngày quanh ngày gợi ý), ngày gợi ý có đánh dấu */}
+        {/* Dải ngày trong khoảng cho phép (tối đa 15 ngày quanh ngày gợi ý): ghi số khung trống, ngày hết khung bị khoá */}
         <div role="group" aria-labelledby="reschedule-date-label">
           <p id="reschedule-date-label" className="form-label">Chọn ngày khám</p>
           <div className="grid grid-cols-5 sm:grid-cols-7 gap-1.5">
             {windowDays.map(iso => {
               const selected = iso === selectedDate;
               const suggested = iso === booking.suggestedDate;
+              // -1: không tải được số khung ngày đó, vẫn cho bấm để xem
+              const count = dayCounts ? dayCounts[iso] : undefined;
+              const empty = count === 0;
               return (
                 <button
                   key={iso}
                   type="button"
                   aria-pressed={selected}
-                  aria-label={`${fmtDateShort(iso)}${suggested ? ", ngày bác sĩ hẹn" : ""}`}
-                  onClick={() => setSelectedDate(iso)}
+                  aria-label={`${fmtDateShort(iso)}${suggested ? ", ngày bác sĩ hẹn" : ""}${
+                    count === undefined || count < 0 ? "" : empty ? ", hết khung" : `, ${count} khung trống`}`}
+                  disabled={empty && !selected}
+                  onClick={() => { userPickedRef.current = true; setSelectedDate(iso); }}
                   className={[
                     "rounded-xl border py-1.5 flex flex-col items-center min-h-14 transition-colors",
                     selected
                       ? "border-dental-500 bg-dental-50 text-dental-800 dark:bg-dental-500/15 dark:text-dental-100"
-                      : "border-neutral-200 text-neutral-700 hover:border-dental-300",
+                      : empty
+                        ? "border-neutral-100 bg-neutral-50 text-neutral-400 cursor-not-allowed"
+                        : "border-neutral-200 text-neutral-700 hover:border-dental-300",
                   ].join(" ")}
                 >
                   <span className="text-[11px] font-medium">{dowShort(iso)}</span>
                   <span className="text-sm font-semibold tabular-nums">{fmtDayMonth(iso)}</span>
-                  {suggested && <span className="text-[9px] text-dental-700 dark:text-dental-200">Bác sĩ hẹn</span>}
+                  {suggested ? (
+                    <span className="text-[9px] text-dental-700 dark:text-dental-200">Bác sĩ hẹn</span>
+                  ) : count !== undefined && count >= 0 ? (
+                    <span className={`text-[9px] tabular-nums ${empty ? "" : "text-dental-700 dark:text-dental-200"}`}>
+                      {empty ? "Hết" : `${count} khung`}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -153,7 +205,9 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
           )}
           {!loadingSlots && slots.length === 0 && (
             <p className="text-sm text-neutral-500 text-center py-4">
-              Bác sĩ chưa có khung giờ trống trong ngày này. Thử ngày khác trong khoảng cho phép.
+              {dayCounts && Object.values(dayCounts).every((c) => c === 0)
+                ? "Bác sĩ chưa mở khung giờ nào trong khoảng này. Vui lòng liên hệ phòng khám để được xếp lịch."
+                : "Bác sĩ chưa có khung giờ trống trong ngày này. Thử ngày khác trong khoảng cho phép."}
             </p>
           )}
           {!loadingSlots && slots.length > 0 && (

@@ -368,6 +368,8 @@ export default function BookingFlowPage() {
         // Khung vừa hết chỗ: không tự đổi, gợi ý khung thay thế và giữ hồ sơ, ghi chú
         const slot = selectedSlot;
         setConflict({ time: slot.startTime.slice(0, 5), loading: true, alternatives: [] });
+        // Hồ sơ người thân có thể vừa được đặt ở tab khác: tải lại để khoá đúng
+        fetchProfilesAndLocks();
         const alternatives = await findAlternatives(selectedService, slot);
         setConflict({ time: slot.startTime.slice(0, 5), loading: false, alternatives });
       } else if (status === 409 && message.includes("Hồ sơ")) {

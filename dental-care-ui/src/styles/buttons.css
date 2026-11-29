@@ -13,6 +13,11 @@
     transform 0.2s ease;
 }
 
+/* Nút bị vô hiệu phải trông khác nút bấm được */
+.btn:disabled {
+  @apply opacity-50 cursor-not-allowed shadow-none active:scale-100;
+}
+
 .btn-primary {
   @apply bg-dental-600 text-white hover:bg-dental-700;
 }

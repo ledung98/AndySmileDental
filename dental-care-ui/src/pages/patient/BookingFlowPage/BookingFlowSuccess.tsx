@@ -21,12 +21,32 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
   const [copied, setCopied] = useState(false);
 
   // Sao chép mã lịch hẹn để đưa lễ tân hoặc gửi cho người thân
+  // Clipboard API cần trang HTTPS và quyền của trình duyệt; không có thì dùng cách chọn chữ rồi copy
   const copyCode = async () => {
+    const code = bookingResult.bookingCode;
+    let ok: boolean;
     try {
-      await navigator.clipboard.writeText(bookingResult.bookingCode);
+      await navigator.clipboard.writeText(code);
+      ok = true;
+    } catch {
+      const area = document.createElement("textarea");
+      area.value = code;
+      area.setAttribute("readonly", "");
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      document.body.removeChild(area);
+    }
+    if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch {
+    } else {
       toast.error("Không sao chép được, hãy ghi lại mã lịch hẹn");
     }
   };
