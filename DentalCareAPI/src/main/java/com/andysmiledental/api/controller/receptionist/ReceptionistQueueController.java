@@ -78,9 +78,10 @@ public class ReceptionistQueueController {
     @DeleteMapping("/availability-signals/{signalId}")
     @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
     public ResponseEntity<ApiResponse<Void>> acknowledgeAvailabilitySignal(
-            @PathVariable String signalId
+            @PathVariable String signalId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        availabilitySignalService.acknowledgeSignal(signalId);
+        availabilitySignalService.acknowledgeSignal(signalId, userDetails.getStaffId());
         return ResponseEntity.ok(ApiResponse.success("Đã xác nhận sắp xếp đủ bệnh nhân", null));
     }
 }

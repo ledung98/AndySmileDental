@@ -11,11 +11,14 @@ export interface XRayImageResponse {
 export const uploadXRay = async (
   medicalRecordId: string,
   file: File,
-  caption?: string
+  caption?: string,
+  reason?: string
 ): Promise<XRayImageResponse> => {
   const form = new FormData();
   form.append('file', file);
   if (caption) form.append('caption', caption);
+  // Lý do bổ sung, Backend bắt buộc khi ca đã hoàn thành chuyên môn
+  if (reason) form.append('reason', reason);
   const res = await api.post(
     `/doctor/medical-records/${medicalRecordId}/xray`,
     form,
@@ -33,8 +36,8 @@ export const getDoctorXRayList = async (
 };
 
 /* Bác sĩ xóa 1 ảnh */
-export const deleteXRay = async (imageId: number): Promise<void> => {
-  await api.delete(`/doctor/xray/${imageId}`);
+export const deleteXRay = async (imageId: number, reason?: string): Promise<void> => {
+  await api.delete(`/doctor/xray/${imageId}`, { params: reason ? { reason } : undefined });
 };
 
 /* Bệnh nhân xem ảnh của phiếu khám (readonly) */

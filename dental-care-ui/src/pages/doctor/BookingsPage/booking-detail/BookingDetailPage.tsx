@@ -1,8 +1,9 @@
-// Trang chi tiết buổi khám — patient banner ngang + grid chart (2/3) + sidebar (1/3)
+// Trang ca khám: thanh trên cùng (bệnh nhân, 4 bước, một nút chính) + phiếu khám, răng và phim, dịch vụ + cột hồ sơ
 import { useEffect, useState, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { createPortal } from "react-dom";
+import { Check } from "lucide-react";
 import { createIdempotencyKey } from "../../../../utils/idempotency";
 import {
   getBookingDetail, acceptBooking, completeWithoutCharge, completeVisit,
@@ -10,55 +11,65 @@ import {
   type BookingDetailResponse,
 } from "../../../../api/doctorBookingApi";
 import { getMedicalRecordByBooking, type MedicalRecordResponse } from "../../../../api/medicalRecordApi";
-import { classifyPendingInvoice, getDoctorInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
+import { classifyPendingInvoice, confirmInvoice, getDoctorInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
 import { getServiceOrderByBooking, type ServiceOrderResponse } from "../../../../api/serviceOrderApi";
 import { getDentalServices } from "../../../../api/dentalServiceApi";
 import type { DentalServiceResponse } from "../../../../types/dentalService";
-import {
-  BOOKING_STATUS_LABEL, BOOKING_STATUS_BADGE, SERVICE_TYPE_LABEL,
-} from "./bookingDetailConstants";
+import { BOOKING_STATUS_LABEL, BOOKING_STATUS_BADGE } from "./bookingDetailConstants";
 import { MedicalRecordSection } from "./MedicalRecordSection";
-import { ServiceOrderSection } from "./ServiceOrderSection";
+import { ServiceOrderSection, type CollectionFlowChoice } from "./ServiceOrderSection";
 import { TreatmentPlanLinkSection } from "./TreatmentPlanLinkSection";
+import { clinicalValuesOf } from "./MedicalRecordInfo";
+import { missingClinicalFields } from "./ClinicalFields";
 import PatientHistoryInline from "./PatientHistoryInline";
 import ActivePlanSummary from "./ActivePlanSummary";
 import XRayUploader from "../../../../components/dental/XRayUploader";
 import XRayGallery from "../../../../components/dental/XRayGallery";
+import type { ChartMode } from "../../../../components/dental/DentalChartEditor";
 import type { XRayImageResponse } from "../../../../api/xrayApi";
 import PostVisitActions from "./PostVisitActions";
 import SectionLoadError from "../../../../components/ui/SectionLoadError";
+import ConfirmModal from "../../../../components/shared/ConfirmModal";
 import { getCommandErrorMessage, getErrorMessage } from "../../../../utils/errorUtils";
 import { useSseStream } from "../../../../hooks/useSseStream";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
-/* Accordion nhỏ dùng ở sidebar phải */
-function SideAccordion({
-  title,
-  defaultOpen = false,
-  children,
-}: {
-  title: string;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
-}) {
-  const [open, setOpen] = useState(defaultOpen);
+/* Accordion nhỏ dùng ở cột phải */
+function SideAccordion({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
     <div className="border border-neutral-100 rounded-xl overflow-hidden">
       <button
         type="button"
+        aria-expanded={open}
         className="flex items-center justify-between w-full px-3 py-2.5 bg-neutral-50 hover:bg-neutral-100 transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
         <span className="text-xs font-medium text-neutral-600 uppercase tracking-wide">{title}</span>
-        <span className="text-neutral-400 text-xs">{open ? "▲" : "▼"}</span>
+        <span className="text-neutral-500 text-xs">{open ? "Thu gọn" : "Mở"}</span>
       </button>
       {open && <div className="p-3">{children}</div>}
     </div>
   );
 }
 
+const STEP_LABELS = ["Khám", "Dịch vụ và thanh toán", "Thủ thuật", "Hoàn thành"];
+const todayLocal = () => new Date().toLocaleDateString("sv-SE");
+const fmtDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("vi-VN");
+const fmtTime = (t?: string | null) => (t ? t.slice(0, 5) : "");
+const ageOf = (dob?: string | null) => {
+  if (!dob) return null;
+  const birth = new Date(`${dob}T00:00:00`);
+  const now = new Date();
+  let age = now.getFullYear() - birth.getFullYear();
+  if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) age -= 1;
+  return age >= 0 ? age : null;
+};
+
 export default function BookingDetailPage() {
   const acceptKey = useRef<string | null>(null);
   const noChargeKey = useRef<string | null>(null);
+  const confirmKey = useRef<string | null>(null);
   const completeKey = useRef<string | null>(null);
   const classifyKey = useRef<string | null>(null);
   const { bookingId } = useParams<{ bookingId: string }>();
@@ -81,6 +92,13 @@ export default function BookingDetailPage() {
   const [noChargeReason, setNoChargeReason] = useState<NoChargeReason | "">("");
   const [noChargeNote, setNoChargeNote] = useState("");
   const [legacyFlow, setLegacyFlow] = useState<"POST_EXAM" | "PRE_PROCEDURE" | "">("");
+  const [flowChoice, setFlowChoice] = useState<CollectionFlowChoice | null>(null);
+  const [showMissing, setShowMissing] = useState(false);
+  const [confirmPre, setConfirmPre] = useState(false);
+  const [xrayReason, setXrayReason] = useState("");
+  const [xrayReasonError, setXrayReasonError] = useState(false);
+  const xrayReasonRef = useRef<HTMLInputElement>(null);
+  const recordRef = useRef<HTMLDivElement>(null);
   const requestVersion = useRef(0);
   const fullLoadVersion = useRef(0);
 
@@ -130,7 +148,7 @@ export default function BookingDetailPage() {
         }
         if (version === requestVersion.current) setPaymentError(
           invoiceResult.status === "rejected" && !missing(invoiceResult.reason)
-            ? getErrorMessage(invoiceResult.reason, "Không thể tải khoản thu")
+            ? getErrorMessage(invoiceResult.reason, "Không thể tải khoản thanh toán")
             : orderResult.status === "rejected" && !missing(orderResult.reason)
               ? getErrorMessage(orderResult.reason, "Không thể tải phiếu chỉ định")
               : null,
@@ -172,7 +190,7 @@ export default function BookingDetailPage() {
       setInvoice(null);
       setPaymentError(null);
     } else {
-      setPaymentError(getErrorMessage(invoiceResult.reason, "Không thể cập nhật khoản thu"));
+      setPaymentError(getErrorMessage(invoiceResult.reason, "Không thể cập nhật khoản thanh toán"));
     }
   }, [bookingId]);
 
@@ -187,90 +205,114 @@ export default function BookingDetailPage() {
     return () => { requestVersion.current++; fullLoadVersion.current++; };
   }, [loadAll]);
 
+  // Khoản thu đã chốt thì thời điểm thanh toán lấy theo Backend, còn nháp thì theo lựa chọn trên màn hình
+  const flow: CollectionFlowChoice | null =
+    invoice?.collectionFlow === "POST_EXAM" || invoice?.collectionFlow === "PRE_PROCEDURE"
+      ? invoice.collectionFlow
+      : flowChoice;
+
   // Làm mới dữ liệu con nhưng giữ nguyên màn hình và vị trí cuộn hiện tại.
   const refreshContent = useCallback(async () => {
     setRefreshingContent(true);
     try { await loadAll(true); } finally { setRefreshingContent(false); }
   }, [loadAll]);
 
+  // Chạy một lệnh có idempotency key; giữ key khi lỗi mạng để bấm lại không tạo thao tác trùng
+  const runCommand = async (
+    keyRef: React.MutableRefObject<string | null>,
+    command: (key: string) => Promise<unknown>,
+    failMessage: string,
+  ): Promise<boolean> => {
+    keyRef.current ??= createIdempotencyKey();
+    try {
+      await command(keyRef.current);
+      keyRef.current = null;
+      return true;
+    } catch (err) {
+      toast.error(getCommandErrorMessage(err, failMessage));
+      if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) keyRef.current = null;
+      return false;
+    }
+  };
+
   const handleAccept = async () => {
     if (!bookingId || actionLoading) return;
-    acceptKey.current ??= createIdempotencyKey();
     setActionLoading(true);
-    try {
-      await acceptBooking(bookingId, acceptKey.current);
-      acceptKey.current = null;
-      toast.success("Đã tiếp nhận bệnh nhân.");
-      await loadAll(true);
-    } catch (err) {
-      toast.error(getCommandErrorMessage(err, "Tiếp nhận thất bại. Vui lòng thử lại."));
-      if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) acceptKey.current = null;
-      await loadAll(true);
-    } finally {
-      setActionLoading(false);
+    const ok = await runCommand(acceptKey, (key) => acceptBooking(bookingId, key), "Chưa tiếp nhận được. Vui lòng thử lại.");
+    if (ok) toast.success("Đã tiếp nhận bệnh nhân.");
+    await loadAll(true);
+    setActionLoading(false);
+  };
+
+  // Chuyển quầy thanh toán trước thủ thuật: chốt khoản thu theo luồng PRE_PROCEDURE
+  const handleSendPrePayment = async () => {
+    if (!bookingId || actionLoading) return;
+    setActionLoading(true);
+    const ok = await runCommand(confirmKey, (key) => confirmInvoice(bookingId, "PRE_PROCEDURE", key),
+      "Chưa chuyển được sang quầy. Vui lòng thử lại.");
+    if (ok) toast.success("Đã chuyển quầy thanh toán.");
+    setConfirmPre(false);
+    await loadAll(true);
+    setActionLoading(false);
+  };
+
+  // Hoàn thành ca: kiểm phiếu khám trước; thanh toán sau thủ thuật thì chốt khoản thu rồi hoàn thành trong một lần bấm
+  const handleComplete = async () => {
+    if (!bookingId || actionLoading || !booking) return;
+    if (missingAny) {
+      setShowMissing(true);
+      toast.warning("Phiếu khám còn thiếu, vui lòng điền các ô được đánh dấu.");
+      recordRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
     }
+    setActionLoading(true);
+    let ok = true;
+    if (invoice?.status === 0 && flow === "POST_EXAM") {
+      ok = await runCommand(confirmKey, (key) => confirmInvoice(bookingId, "POST_EXAM", key),
+        "Chưa chốt được dịch vụ. Vui lòng thử lại.");
+    }
+    if (ok) {
+      ok = await runCommand(completeKey, (key) => completeVisit(bookingId, key), "Chưa hoàn thành được ca khám.");
+      if (ok) {
+        setShowMissing(false);
+        toast.success("Đã hoàn thành ca khám.");
+      }
+    }
+    await loadAll(true);
+    setActionLoading(false);
   };
 
   const handleCompleteWithoutPayment = async () => {
     if (!bookingId || !noChargeReason || actionLoading) return;
-    if (noChargeReason === "OTHER" && !noChargeNote.trim()) {
-      toast.warning("Vui lòng nhập ghi chú cho lý do khác.");
-      return;
-    }
-    noChargeKey.current ??= createIdempotencyKey();
+    if (noChargeReason === "OTHER" && !noChargeNote.trim()) return;
     setActionLoading(true);
-    try {
-      await completeWithoutCharge(
-        bookingId,
-        { reason: noChargeReason, note: noChargeNote.trim() || undefined },
-        noChargeKey.current,
-      );
-      noChargeKey.current = null;
+    const ok = await runCommand(noChargeKey,
+      (key) => completeWithoutCharge(bookingId, { reason: noChargeReason, note: noChargeNote.trim() || undefined }, key),
+      "Chưa hoàn tất được. Vui lòng kiểm tra phiếu khám.");
+    if (ok) {
       setShowNoChargeModal(false);
       toast.success("Đã hoàn tất ca không thu.");
-      await loadAll(true);
-    } catch (err) {
-      toast.error(getCommandErrorMessage(err, "Không thể hoàn tất. Vui lòng kiểm tra phần tóm tắt hồ sơ chuyên môn."));
-      if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) noChargeKey.current = null;
-      await loadAll(true);
-    } finally {
-      setActionLoading(false);
     }
+    await loadAll(true);
+    setActionLoading(false);
   };
 
-  // Hoàn thành chuyên môn qua command riêng, rồi tải lại nguồn trạng thái từ Backend.
-  const handleCompleteVisit = async () => {
-    if (!bookingId || actionLoading) return;
-    completeKey.current ??= createIdempotencyKey();
-    setActionLoading(true);
-    try {
-      await completeVisit(bookingId, completeKey.current);
-      completeKey.current = null;
-      toast.success("Đã hoàn thành chuyên môn ca khám.");
-      await loadAll(true);
-    } catch (error) {
-      toast.error(getCommandErrorMessage(error, "Chưa thể hoàn thành ca khám"));
-      if (getErrorMessage(error).includes("IDEMPOTENCY_KEY_REUSED")) completeKey.current = null;
-      await loadAll(true);
-    } finally { setActionLoading(false); }
-  };
-
-  // Invoice cũ chỉ được phân loại sau lựa chọn thủ công của bác sĩ phụ trách.
+  // Khoản thu cũ chỉ được phân loại sau lựa chọn thủ công của bác sĩ phụ trách.
   const handleClassifyLegacy = async () => {
     if (!bookingId || !legacyFlow || actionLoading) return;
-    classifyKey.current ??= createIdempotencyKey();
     setActionLoading(true);
-    try {
-      await classifyPendingInvoice(bookingId, legacyFlow, classifyKey.current);
-      classifyKey.current = null;
-      toast.success("Đã xác nhận luồng khoản thu.");
-      await loadAll(true);
-    } catch (error) {
-      toast.error(getCommandErrorMessage(error, "Không thể xác nhận luồng khoản thu"));
-      if (getErrorMessage(error).includes("IDEMPOTENCY_KEY_REUSED")) classifyKey.current = null;
-      await loadAll(true);
-    } finally { setActionLoading(false); }
+    const ok = await runCommand(classifyKey, (key) => classifyPendingInvoice(bookingId, legacyFlow, key),
+      "Không thể xác nhận thời điểm thanh toán");
+    if (ok) toast.success("Đã xác nhận thời điểm thanh toán.");
+    await loadAll(true);
+    setActionLoading(false);
   };
+
+  const recordValues = medicalRecord ? clinicalValuesOf(medicalRecord) : null;
+  const missing = recordValues
+    ? missingClinicalFields(recordValues)
+    : { chiefComplaint: true, diagnosis: true, followUp: true };
+  const missingAny = missing.chiefComplaint || missing.diagnosis || missing.followUp;
 
   if (loading) {
     return (
@@ -281,201 +323,253 @@ export default function BookingDetailPage() {
   }
 
   if (!booking) {
-    return <div className="p-8 space-y-4"><button className="btn btn-secondary" onClick={() => navigate(-1)}>← Quay lại</button><SectionLoadError message={errorMsg ?? "Không tìm thấy lịch khám."} onRetry={() => loadAll()} /></div>;
+    return <div className="p-8 space-y-4"><button type="button" className="btn btn-secondary" onClick={() => navigate(-1)}>Quay lại</button><SectionLoadError message={errorMsg ?? "Không tìm thấy lịch khám."} onRetry={() => loadAll()} /></div>;
   }
 
-  const isInProgress     = booking.bookingStatus === 3;
-  const isWaitingPayment = booking.bookingStatus === 7;
-  const isDone           = booking.bookingStatus === 4;
-  const isPrepaidWaitingProcedure = isInProgress && invoice?.collectionFlow === "PRE_PROCEDURE"
-    && invoice.status === 2 && !booking.clinicalCompletedAt;
-  const canCompleteVisit = !booking.clinicalCompletedAt && (
-    (invoice?.collectionFlow === "POST_EXAM" && invoice.status === 1
-      && (isInProgress || isWaitingPayment))
-    || (invoice?.collectionFlow === "PRE_PROCEDURE" && invoice.status === 2 && isInProgress)
-  );
-  const showClinicalBlocks = isInProgress || isWaitingPayment || isDone;
-  const hasChiefComplaint = Boolean(medicalRecord?.entries.some((entry) => entry.chiefComplaint?.trim()));
-  const hasDiagnosis = Boolean(
-    medicalRecord?.initialDiagnosis?.trim()
-    || medicalRecord?.finalDiagnosis?.trim()
-    || medicalRecord?.professionalConclusion?.trim(),
-  );
-  const hasTreatmentNote = Boolean(
-    medicalRecord?.followUpNote?.trim()
-    || medicalRecord?.entries.some((entry) => entry.treatmentNote?.trim()),
-  );
+  const status = booking.bookingStatus;
+  const isInProgress = status === 3;
+  const isDone = status === 4;
+  const atDesk = status === 7 && !booking.clinicalCompletedAt;
+  const waitingPostPayment = status === 7 && Boolean(booking.clinicalCompletedAt);
+  const clinicalDone = Boolean(booking.clinicalCompletedAt) || isDone;
+  const showClinicalBlocks = status === 3 || status === 7 || isDone;
+  const isToday = booking.scheduledDate === todayLocal();
+  const canAccept = status === 2 && isToday;
+  const paidPre = invoice?.collectionFlow === "PRE_PROCEDURE" && invoice.status === 2;
+  const draftItems = invoice?.status === 0 ? invoice.items.length : 0;
+  const isBracesOrImplant = medicalRecord && (medicalRecord.serviceType === 1 || medicalRecord.serviceType === 2);
+  const completedToday = (iso?: string | null) => Boolean(iso) && new Date(iso as string).toLocaleDateString("sv-SE") === todayLocal();
+  const canAmendRecord = isDone && completedToday(booking.completedAt);
+  // Sơ đồ răng và X-quang: sửa tự do khi chưa hoàn thành chuyên môn; trong ngày hoàn thành thì bổ sung có lý do
+  const attachmentMode: ChartMode = !booking.clinicalCompletedAt && !isDone
+    ? "edit"
+    : completedToday(booking.clinicalCompletedAt ?? booking.completedAt) ? "amend" : "view";
 
-  const isToday             = booking.scheduledDate === new Date().toLocaleDateString("sv-SE");
-  const canAccept           = booking.bookingStatus === 2 && isToday;
-  const pendingAcceptWrongDay = booking.bookingStatus === 2 && !isToday;
-  const isBracesOrImplant   = medicalRecord && (medicalRecord.serviceType === 1 || medicalRecord.serviceType === 2);
-  const canAmendToday = isDone && booking.completedAt != null
-    && new Date(booking.completedAt).toLocaleDateString("sv-SE") === new Date().toLocaleDateString("sv-SE");
+  // Bước hiện tại trên thanh 4 bước
+  const step = clinicalDone ? 4
+    : paidPre || (isInProgress && (invoice?.status === 1 || (draftItems > 0 && flow === "POST_EXAM"))) ? 3
+      : atDesk || medicalRecord ? 2 : 1;
 
-  const handleXRayUploaded = (img: XRayImageResponse) =>
-    setNewXRayImages((prev) => [...prev, img]);
+  // Một nút chính duy nhất theo trạng thái
+  type MainAction = { label: string; kind?: "accept" | "pre" | "complete"; disabled?: boolean; hint: string };
+  const mainAction: MainAction | null = (() => {
+    if (status === 2) {
+      return canAccept
+        ? { label: "Tiếp nhận", kind: "accept", hint: "Bấm khi bắt đầu làm với bệnh nhân này" }
+        : { label: "Tiếp nhận", disabled: true, hint: `Chỉ tiếp nhận được vào ngày ${fmtDate(booking.scheduledDate)}` };
+    }
+    if (atDesk) return { label: "Đang chờ quầy", disabled: true, hint: "Chờ quầy xác nhận" };
+    if (waitingPostPayment) return { label: "Đã hoàn thành", disabled: true, hint: "Chờ thanh toán tại quầy" };
+    if (isDone) return null;
+    if (!isInProgress) return null;
+    if (paidPre || invoice?.status === 1) return { label: "Hoàn thành ca", kind: "complete", hint: paidPre ? "Đã thanh toán" : "Thanh toán sau thủ thuật" };
+    if (invoice?.status === 0) {
+      if (draftItems === 0) return { label: "Hoàn thành ca", disabled: true, hint: "Thêm dịch vụ ở bước 2" };
+      if (!flow) return { label: "Hoàn thành ca", disabled: true, hint: "Chọn thời điểm thanh toán ở bước 2" };
+      if (flow === "PRE_PROCEDURE") return { label: "Chuyển quầy thanh toán", kind: "pre", hint: "Thanh toán trước thủ thuật" };
+      return { label: "Hoàn thành ca", kind: "complete", hint: "Thanh toán sau thủ thuật" };
+    }
+    if (serviceOrder?.status === 1) return { label: "Đang chờ quầy", disabled: true, hint: "Quầy đang lập hoá đơn" };
+    return { label: "Hoàn thành ca", disabled: true, hint: "Thêm dịch vụ ở bước 2, hoặc hoàn tất không thu" };
+  })();
+  const canCompleteNoCharge = isInProgress && !invoice && serviceOrder?.status !== 1;
 
-  const initials = booking.patientName?.charAt(0).toUpperCase() ?? "?";
+  // Danh sách điều kiện trước khi hoàn thành, khớp kiểm tra của Backend
+  const noun = (ok: boolean, name: string) => ({ ok, label: `${ok ? "Đã có" : "Chưa có"} ${name}` });
+  const checks = [
+    noun(!missing.chiefComplaint, "lý do khám"),
+    noun(!missing.diagnosis, "chẩn đoán"),
+    noun(!missing.followUp, "hướng xử lý"),
+    flow === "PRE_PROCEDURE"
+      ? { ok: Boolean(paidPre), label: paidPre ? "Đã thanh toán" : "Chờ quầy xác nhận thanh toán" }
+      : noun(draftItems > 0 || Boolean(invoice && invoice.status > 0), "dịch vụ"),
+  ];
+
+  const handleXRayUploaded = (img: XRayImageResponse) => setNewXRayImages((prev) => [...prev, img]);
+  const askXrayReason = () => { setXrayReasonError(true); xrayReasonRef.current?.focus(); };
+  const age = ageOf(booking.dateOfBirth);
 
   return (
-    <div className="max-w-screen-2xl mx-auto px-6 py-5 space-y-5">
+    <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-      {/* ── Thanh nav ──────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
-        <button className="btn btn-secondary" onClick={() => navigate(-1)}>← Quay lại</button>
-        <div className="flex items-center gap-3">
-          <span className="text-xs text-neutral-400">#{booking.bookingCode}</span>
-          <span className={`badge ${BOOKING_STATUS_BADGE[booking.bookingStatus]}`}>
-            {BOOKING_STATUS_LABEL[booking.bookingStatus]}
-          </span>
+      {/* Thanh ca khám: bệnh nhân, cảnh báo, 4 bước và một nút chính, dính trên cùng khi cuộn */}
+      <header className="card lg:sticky lg:top-0 z-20 space-y-3 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button type="button" className="btn btn-secondary" onClick={() => navigate(-1)}>Hàng đợi</button>
+            <div className="min-w-0">
+              <h1 className="text-lg font-medium text-neutral-900 leading-tight">
+                {booking.patientName}
+                <span className="ml-2 text-sm font-normal text-neutral-500">
+                  {age != null ? `${age} tuổi · ` : ""}{booking.patientCode}
+                </span>
+              </h1>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                {fmtDate(booking.scheduledDate)} · {fmtTime(booking.startTime)} đến {fmtTime(booking.endTime)}
+                {booking.roomName ? ` · ${booking.roomName}` : ""} · {booking.serviceName} · {booking.bookingCode}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {booking.allergyNote && <span className="badge badge-danger" title={booking.allergyNote}>Dị ứng: {booking.allergyNote}</span>}
+            {booking.medicalHistory && <span className="badge badge-neutral" title={booking.medicalHistory}>{booking.medicalHistory}</span>}
+            <span className={`badge ${BOOKING_STATUS_BADGE[status]}`}>{BOOKING_STATUS_LABEL[status]}</span>
+          </div>
         </div>
-      </div>
+
+        {showClinicalBlocks || status === 2 ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-3">
+            <ol aria-label="Tiến trình ca khám" className="flex flex-wrap items-center gap-2">
+              {STEP_LABELS.map((label, index) => {
+                const n = index + 1;
+                const done = n < step || (n === 4 && step === 4);
+                const current = n === step && step !== 4;
+                return (
+                  <li
+                    key={label}
+                    aria-current={current ? "step" : undefined}
+                    className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm ${current ? "bg-dental-50 font-medium text-dental-800" : done ? "text-neutral-700" : "text-neutral-500"}`}
+                  >
+                    <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${done || current ? "bg-dental-700 text-white" : "border border-neutral-300"}`}>
+                      {done ? <Check size={13} aria-hidden="true" /> : n}
+                    </span>
+                    {label}
+                  </li>
+                );
+              })}
+            </ol>
+            {mainAction && (
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="text-xs text-neutral-500">{mainAction.hint}</span>
+                {canCompleteNoCharge && (
+                  <button type="button" className="btn btn-secondary" disabled={actionLoading}
+                    onClick={() => { noChargeKey.current = null; setShowNoChargeModal(true); }}>
+                    Hoàn tất không thu
+                  </button>
+                )}
+                <button type="button" className="btn btn-primary" disabled={actionLoading || mainAction.disabled}
+                  onClick={() => {
+                    if (mainAction.kind === "accept") void handleAccept();
+                    else if (mainAction.kind === "pre") setConfirmPre(true);
+                    else if (mainAction.kind === "complete") void handleComplete();
+                  }}>
+                  {actionLoading && !mainAction.disabled ? "Đang xử lý..." : mainAction.label}
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <p className="border-t border-neutral-100 pt-3 text-sm text-neutral-500">Trạng thái: {BOOKING_STATUS_LABEL[status]}</p>
+        )}
+      </header>
 
       {errorMsg && (
         <SectionLoadError message={errorMsg} onRetry={refreshContent} loading={refreshingContent} hasStaleData />
       )}
 
-      {/* ── Patient banner ngang ───────────────────────────── */}
-      <div className="card flex flex-col sm:flex-row sm:items-center justify-between gap-4 py-4">
-        {/* Avatar + tên */}
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-full bg-dental-100 text-dental-700 font-bold text-base flex items-center justify-center shrink-0">
-            {initials}
-          </div>
-          <div>
-            <div className="text-base font-semibold text-neutral-800 leading-tight">{booking.patientName}</div>
-            <div className="text-xs text-neutral-400 mt-0.5">
-              Mã BN: <span className="text-neutral-600">{booking.patientCode}</span>
-            </div>
-          </div>
+      {booking.note && status === 2 && (
+        <p className="rounded-xl border border-neutral-200 bg-surface-subtle px-4 py-3 text-sm text-neutral-700">
+          Ghi chú khi đặt lịch: {booking.note}
+        </p>
+      )}
+
+      {atDesk && (
+        <div role="status" className="rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 dark:border-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-200">
+          Bệnh nhân đang ở quầy. Màn hình tự cập nhật khi quầy xác nhận.
         </div>
-
-        {/* Thông tin nhanh hàng ngang */}
-        <div className="flex flex-wrap gap-x-6 gap-y-1.5 text-xs text-neutral-500">
-          {booking.patientPhone && (
-            <div>
-              <div className="text-[10px] text-neutral-400 uppercase tracking-wide">SĐT</div>
-              <div className="text-neutral-700 font-medium">{booking.patientPhone}</div>
-            </div>
-          )}
-          <div>
-            <div className="text-[10px] text-neutral-400 uppercase tracking-wide">Lịch khám</div>
-            <div className="text-neutral-700 font-medium">
-              {booking.scheduledDate} · {booking.startTime}–{booking.endTime}
-              {booking.roomName ? ` · P.${booking.roomName}` : ""}
-            </div>
-          </div>
-          <div>
-            <div className="text-[10px] text-neutral-400 uppercase tracking-wide">Dịch vụ</div>
-            <div className="text-neutral-700 font-medium">
-              {booking.serviceName}
-              {booking.serviceType != null && (
-                <span className="ml-1 text-neutral-400 font-normal">({SERVICE_TYPE_LABEL[booking.serviceType] ?? ""})</span>
-              )}
-            </div>
-          </div>
-          {booking.allergyNote && (
-            <div>
-              <div className="text-[10px] text-red-400 uppercase tracking-wide">Dị ứng</div>
-              <div className="text-red-600 font-medium">{booking.allergyNote}</div>
-            </div>
-          )}
-        </div>
-
-        {/* Nút tiếp nhận (hiện ngay trên banner khi chưa khám) */}
-        {canAccept && (
-          <button className="btn btn-primary shrink-0" disabled={actionLoading} onClick={handleAccept}>
-            Tiếp nhận
-          </button>
-        )}
-      </div>
-
-      {pendingAcceptWrongDay && (
-        <div className="text-sm text-amber-600 bg-amber-50 border border-amber-100 rounded-xl px-4 py-2.5">
-          Lịch khám không diễn ra hôm nay, chỉ có thể tiếp nhận vào đúng ngày ({booking.scheduledDate}).
+      )}
+      {paidPre && !clinicalDone && (
+        <div role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-800/30 dark:text-green-200">
+          Đã thanh toán. Có thể bắt đầu thủ thuật.
         </div>
       )}
 
-      {isPrepaidWaitingProcedure && (
-        <div className="rounded-xl border border-dental-200 bg-dental-50 px-4 py-3 font-medium text-dental-800">
-          Đã thanh toán, chờ thực hiện thủ thuật
-        </div>
-      )}
-
-      {isWaitingPayment && invoice?.collectionFlow === "PRE_PROCEDURE" && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800">
-          Bệnh nhân đang thu tiền trước thủ thuật. Ca khám sẽ trở lại sau khi quầy xác nhận.
-        </div>
-      )}
-
-      {isWaitingPayment && invoice?.status === 1 && !invoice.collectionFlow && (
+      {status === 7 && invoice?.status === 1 && !invoice.collectionFlow && (
         <section className="card space-y-3">
-          <p className="font-medium">Khoản thu cũ chưa có lựa chọn luồng</p>
-          <p className="text-sm text-neutral-600">Bác sĩ phụ trách cần xác nhận trước khi quầy được thu tiền.</p>
-          <select className="input" value={legacyFlow}
+          <p className="font-medium">Khoản thu cũ chưa chọn thời điểm thanh toán</p>
+          <p className="text-sm text-neutral-600">Bác sĩ phụ trách cần chọn trước khi quầy thu.</p>
+          <label className="form-label" htmlFor="legacy-flow">Thời điểm thanh toán</label>
+          <select id="legacy-flow" className="form-input" value={legacyFlow}
             onChange={(event) => { setLegacyFlow(event.target.value as typeof legacyFlow); classifyKey.current = null; }}>
-            <option value="">Chọn luồng</option>
-            <option value="POST_EXAM">Thu sau khám</option>
-            <option value="PRE_PROCEDURE">Thu trước thủ thuật</option>
+            <option value="">Chọn thời điểm</option>
+            <option value="POST_EXAM">Sau thủ thuật</option>
+            <option value="PRE_PROCEDURE">Trước thủ thuật</option>
           </select>
           <button type="button" className="btn btn-primary" disabled={!legacyFlow || actionLoading}
-            onClick={handleClassifyLegacy}>Xác nhận luồng</button>
+            onClick={handleClassifyLegacy}>Xác nhận</button>
         </section>
       )}
 
-      {((isWaitingPayment && booking.clinicalCompletedAt && invoice?.status === 1) || isDone) && (
-        <PostVisitActions bookingStatus={booking.bookingStatus} scheduledDate={booking.scheduledDate} />
+      {(waitingPostPayment || isDone) && (
+        <PostVisitActions bookingStatus={status} scheduledDate={booking.scheduledDate} />
       )}
 
-      {/* ── Grid 2 cột: khu vực lâm sàng (2/3) + sidebar phải (1/3) ── */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
-
-        {/* ── Cột trái — thao tác lâm sàng chính (2/3) ──── */}
-        <div className="xl:col-span-2 space-y-5">
-
-          {/* Trạng thái buổi khám nếu chưa in-progress */}
-          {!canAccept && !pendingAcceptWrongDay && !showClinicalBlocks && (
-            <section className="card">
-              <div className="text-sm text-neutral-400">
-                Trạng thái: <span className="text-neutral-700 font-medium">{BOOKING_STATUS_LABEL[booking.bookingStatus]}</span>
-              </div>
-            </section>
-          )}
-
-          {/* Phiếu khám */}
+        <div className="xl:col-span-2 space-y-5 min-w-0">
+          {/* 1. Phiếu khám */}
           {showClinicalBlocks && recordError && <SectionLoadError message={recordError} onRetry={refreshContent} loading={refreshingContent} />}
           {showClinicalBlocks && !recordError && (
-            <MedicalRecordSection
-              bookingId={booking.bookingId}
-              medicalRecord={medicalRecord}
-              isDone={isDone}
-              readOnly={isWaitingPayment || isDone}
-              canAmend={canAmendToday}
-              onChanged={refreshContent}
-              bookingServiceType={booking.serviceType}
-            />
+            <div ref={recordRef} className="scroll-mt-40">
+              <MedicalRecordSection
+                bookingId={booking.bookingId}
+                medicalRecord={medicalRecord}
+                readOnly={!isInProgress}
+                canAmend={canAmendRecord}
+                showMissing={showMissing}
+                initialComplaint={booking.note}
+                chartMode={attachmentMode}
+                onChanged={refreshContent}
+              />
+            </div>
           )}
 
-          {/* X-quang */}
+          {/* Phim X-quang */}
           {showClinicalBlocks && !recordError && medicalRecord && (
-            <section className="card space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-widest text-neutral-400">Phim X-quang</div>
-              {isInProgress && (
+            <section className="card space-y-4" aria-labelledby="xray-title">
+              <div>
+                <h2 id="xray-title" className="text-base font-medium text-neutral-800">Phim X-quang</h2>
+                {attachmentMode !== "edit" && (
+                  <p className="mt-0.5 text-xs text-neutral-500">
+                    {attachmentMode === "amend" ? "Ca đã hoàn thành, thêm hoặc xoá ảnh cần lý do." : "Hồ sơ đã khoá, chỉ xem."}
+                  </p>
+                )}
+              </div>
+              {attachmentMode === "amend" && (
+                <div>
+                  <label className="form-label" htmlFor="xray-reason">Lý do bổ sung <span className="text-red-500">*</span></label>
+                  <input
+                    id="xray-reason"
+                    ref={xrayReasonRef}
+                    className={`form-input ${xrayReasonError ? "border-red-400!" : ""}`}
+                    value={xrayReason}
+                    aria-invalid={xrayReasonError || undefined}
+                    onChange={(e) => { setXrayReason(e.target.value); if (xrayReasonError) setXrayReasonError(false); }}
+                    placeholder="Ví dụ: Bổ sung phim chụp lại sau thủ thuật"
+                  />
+                  {xrayReasonError && <p className="mt-1 text-xs text-red-600">Nhập lý do trước khi thêm hoặc xoá ảnh.</p>}
+                </div>
+              )}
+              {attachmentMode !== "view" && (
                 <XRayUploader
                   medicalRecordId={medicalRecord.medicalRecordId}
                   onUploaded={handleXRayUploaded}
+                  requireReason={attachmentMode === "amend"}
+                  amendReason={xrayReason}
+                  onReasonMissing={askXrayReason}
                 />
               )}
               <XRayGallery
                 medicalRecordId={medicalRecord.medicalRecordId}
-                readonly={isDone}
+                readonly={attachmentMode === "view"}
                 newImages={newXRayImages}
+                requireReason={attachmentMode === "amend"}
+                amendReason={xrayReason}
+                onReasonMissing={askXrayReason}
               />
             </section>
           )}
 
-          {/* Dịch vụ & thanh toán */}
+          {/* 2. Dịch vụ và thời điểm thanh toán */}
           {showClinicalBlocks && paymentError && <SectionLoadError message={paymentError} onRetry={refreshContent} loading={refreshingContent} />}
           {showClinicalBlocks && servicesError && <SectionLoadError message={servicesError} onRetry={refreshContent} loading={refreshingContent} />}
           {showClinicalBlocks && !recordError && !paymentError && !servicesError && (
@@ -486,125 +580,123 @@ export default function BookingDetailPage() {
               serviceOrder={serviceOrder}
               invoice={invoice}
               services={services}
-              hasMedicalRecord={!!medicalRecord}
               isDone={isDone}
+              canEdit={isInProgress}
+              flow={flow}
+              onFlowChange={(next) => { setFlowChoice(next); confirmKey.current = null; }}
               onChanged={refreshContent}
             />
           )}
 
-          {/* Kế hoạch niềng/implant */}
+          {/* Kế hoạch niềng hoặc implant */}
           {showClinicalBlocks && isBracesOrImplant && (
             <TreatmentPlanLinkSection
               bookingId={booking.bookingId}
               patientProfileId={booking.patientProfileId}
             />
           )}
-
-          {/* Hoàn thành không thu tiền */}
-          {canCompleteVisit && !recordError && !paymentError && (
-            <section className="card space-y-2">
-              <p className="text-sm text-neutral-600">Hoàn tất hồ sơ chuyên môn trước khi kết thúc ca khám.</p>
-              <button type="button" className="btn btn-primary" disabled={actionLoading}
-                onClick={handleCompleteVisit}>Hoàn thành ca khám</button>
-            </section>
-          )}
-
-          {isInProgress && !invoice && serviceOrder?.status !== 1 && !recordError && !paymentError && (
-            <section className="card space-y-2">
-              <p className="text-sm text-neutral-500">
-                Dùng khi buổi khám không phát sinh dịch vụ tính phí (khám sơ bộ, hẹn tái khám...).
-              </p>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                disabled={actionLoading}
-                onClick={() => {
-                  noChargeKey.current = null;
-                  setShowNoChargeModal(true);
-                }}
-              >
-                Hoàn tất không thu
-              </button>
-            </section>
-          )}
         </div>
 
-        {/* ── Sidebar phải (1/3) — hồ sơ & lịch sử ───────── */}
-        <div className="space-y-3 xl:sticky xl:top-6">
+        {/* Cột phải: điều kiện hoàn thành và hồ sơ */}
+        <aside className="space-y-3 xl:sticky xl:top-40">
+          {isInProgress && (
+            <section className="card space-y-2" aria-labelledby="checks-title">
+              <h2 id="checks-title" className="text-sm font-medium text-neutral-800">Trước khi hoàn thành</h2>
+              <ul className="space-y-1.5">
+                {checks.map((c) => (
+                  <li key={c.label} className={`flex items-center gap-2 text-sm ${c.ok ? "text-neutral-700" : "text-red-700"}`}>
+                    <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${c.ok ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"}`}>
+                      {c.ok ? <Check size={12} /> : "!"}
+                    </span>
+                    <span>{c.label}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-          {/* Tiền sử sức khỏe — hiện ngay nếu có, quan trọng với bác sĩ */}
           {(booking.allergyNote || booking.medicalHistory) && (
             <div className="card space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-widest text-neutral-400 mb-1">
-                Tiền sử sức khỏe
-              </div>
+              <div className="text-xs font-medium uppercase tracking-wide text-neutral-500">Tiền sử sức khỏe</div>
               {booking.allergyNote && (
                 <div className="bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-                  <div className="text-[10px] font-semibold text-red-400 uppercase tracking-wide mb-0.5">Dị ứng ⚠</div>
-                  <div className="text-xs text-red-700">{booking.allergyNote}</div>
+                  <div className="text-xs font-medium text-red-700 mb-0.5">Dị ứng</div>
+                  <div className="text-sm text-red-700">{booking.allergyNote}</div>
                 </div>
               )}
               {booking.medicalHistory && (
                 <div>
-                  <div className="text-[10px] text-neutral-400 uppercase tracking-wide mb-0.5">Bệnh nền</div>
-                  <div className="text-xs text-neutral-700">{booking.medicalHistory}</div>
+                  <div className="text-xs text-neutral-500 mb-0.5">Bệnh nền</div>
+                  <div className="text-sm text-neutral-700">{booking.medicalHistory}</div>
                 </div>
               )}
             </div>
           )}
 
-          {/* Lịch sử khám — accordion thu gọn */}
-          <SideAccordion title="Lịch sử khám" defaultOpen={false}>
+          <SideAccordion title="Lịch sử khám">
             {booking.patientId
               ? <PatientHistoryInline patientId={booking.patientId} />
-              : <p className="text-xs text-neutral-400">Không có thông tin bệnh nhân.</p>
-            }
+              : <p className="text-xs text-neutral-500">Không có thông tin bệnh nhân.</p>}
           </SideAccordion>
 
-          {/* Kế hoạch điều trị */}
           {booking.patientProfileId && (
-            <SideAccordion title="Kế hoạch điều trị" defaultOpen={false}>
+            <SideAccordion title="Kế hoạch điều trị">
               <ActivePlanSummary profileId={booking.patientProfileId} />
             </SideAccordion>
           )}
-        </div>
-
+        </aside>
       </div>
+
+      {confirmPre && createPortal(
+        <ConfirmModal
+          title="Chuyển quầy thanh toán"
+          message="Dịch vụ sẽ được chốt và chuyển sang quầy. Sau bước này không thêm hoặc bỏ dịch vụ được nữa."
+          confirmLabel="Chuyển quầy"
+          submitting={actionLoading}
+          onConfirm={handleSendPrePayment}
+          onCancel={() => setConfirmPre(false)}
+        />,
+        document.body,
+      )}
+
       {showNoChargeModal && createPortal(
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-900/50 p-4">
+          <DialogA11y onClose={() => setShowNoChargeModal(false)} />
           <div role="dialog" aria-modal="true" aria-labelledby="no-charge-title" className="card w-full max-w-lg space-y-4 p-5">
             <div>
-              <h2 id="no-charge-title" className="text-lg font-semibold text-neutral-900">Hoàn tất ca không thu</h2>
-              <p className="mt-1 text-sm text-neutral-500">Ca khám sẽ chuyển sang hoàn thành và không tạo hóa đơn rỗng.</p>
+              <h2 id="no-charge-title" className="text-lg font-medium text-neutral-900">Hoàn tất ca không thu</h2>
+              <p className="mt-1 text-sm text-neutral-500">Ca khám sẽ chuyển sang hoàn thành và không tạo hóa đơn.</p>
             </div>
             <div className="rounded-xl bg-neutral-50 p-3 text-sm">
-              <p className="font-medium text-neutral-700">Tóm tắt điều kiện hồ sơ</p>
-              <p className={hasChiefComplaint ? "mt-2 text-emerald-700" : "mt-2 text-red-600"}>{hasChiefComplaint ? "✓" : "✕"} Có lý do khám</p>
-              <p className={hasDiagnosis ? "mt-1 text-emerald-700" : "mt-1 text-red-600"}>{hasDiagnosis ? "✓" : "✕"} Có chẩn đoán hoặc kết luận chuyên môn</p>
-              <p className={hasTreatmentNote ? "mt-1 text-emerald-700" : "mt-1 text-red-600"}>{hasTreatmentNote ? "✓" : "✕"} Có ghi chú điều trị hoặc theo dõi</p>
+              <p className="font-medium text-neutral-700">Phiếu khám</p>
+              {checks.slice(0, 3).map((c) => (
+                <p key={c.label} className={c.ok ? "mt-1 text-green-800" : "mt-1 text-red-700"}>{c.label}</p>
+              ))}
             </div>
-            <label className="block text-sm font-medium text-neutral-700">
-              Lý do <span className="text-red-500">*</span>
-              <select className="input mt-1 w-full" value={noChargeReason} onChange={(event) => setNoChargeReason(event.target.value as NoChargeReason | "")}>
+            <div>
+              <label className="form-label" htmlFor="no-charge-reason">Lý do <span className="text-red-500">*</span></label>
+              <select id="no-charge-reason" className="form-input" value={noChargeReason} onChange={(event) => setNoChargeReason(event.target.value as NoChargeReason | "")}>
                 <option value="">Chọn lý do</option>
                 <option value="CONSULTATION_ONLY">Chỉ tư vấn</option>
                 <option value="NO_TREATMENT_NEEDED">Không cần điều trị</option>
                 <option value="FOLLOW_UP_ONLY">Chỉ tái khám</option>
-                <option value="PATIENT_DECLINED">Bệnh nhân từ chối điều trị</option>
+                <option value="PATIENT_DECLINED">Bệnh nhân chưa muốn điều trị</option>
                 <option value="INCLUDED_IN_PLAN">Đã bao gồm trong kế hoạch</option>
                 <option value="OTHER">Lý do khác</option>
               </select>
-            </label>
+            </div>
             {noChargeReason === "OTHER" && (
-              <label className="block text-sm font-medium text-neutral-700">
-                Ghi chú <span className="text-red-500">*</span>
-                <textarea className="input mt-1 min-h-24 w-full" value={noChargeNote} onChange={(event) => setNoChargeNote(event.target.value)} />
-              </label>
+              <div>
+                <label className="form-label" htmlFor="no-charge-note">Ghi chú <span className="text-red-500">*</span></label>
+                <textarea id="no-charge-note" className="form-input min-h-24" value={noChargeNote} onChange={(event) => setNoChargeNote(event.target.value)} />
+              </div>
             )}
             <div className="flex justify-end gap-2">
               <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => setShowNoChargeModal(false)}>Hủy</button>
-              <button type="button" className="btn btn-primary" disabled={actionLoading || !noChargeReason || !hasChiefComplaint || !hasDiagnosis || !hasTreatmentNote} onClick={handleCompleteWithoutPayment}>
-                {actionLoading ? "Đang hoàn tất..." : "Xác nhận hoàn tất"}
+              <button type="button" className="btn btn-primary"
+                disabled={actionLoading || !noChargeReason || (noChargeReason === "OTHER" && !noChargeNote.trim()) || missingAny}
+                onClick={handleCompleteWithoutPayment}>
+                {actionLoading ? "Đang hoàn tất..." : "Hoàn tất không thu"}
               </button>
             </div>
           </div>

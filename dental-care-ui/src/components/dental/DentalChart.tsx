@@ -394,9 +394,21 @@ function ToothCell({
       className={[
         'flex min-w-0 flex-1 basis-0 flex-col items-center gap-0.5',
         'max-w-[52px]',
-        !readonly ? 'cursor-pointer select-none' : 'cursor-default',
+        !readonly ? 'cursor-pointer select-none rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-dental-600' : 'cursor-default',
       ].join(' ')}
       onClick={() => !readonly && onClick()}
+      // Khi sửa được, mỗi răng là một nút: Tab để tới, Enter hoặc Space để mở ô ghi nhận
+      role={readonly ? undefined : 'button'}
+      tabIndex={readonly ? undefined : 0}
+      aria-pressed={readonly ? undefined : isActive}
+      aria-label={`Răng ${fdi} - ${CONDITION_META[condition].label}`}
+      onKeyDown={(event) => {
+        if (readonly) return;
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onClick();
+        }
+      }}
       title={`Răng ${fdi} - ${CONDITION_META[condition].label}`}
     >
       <div className={[

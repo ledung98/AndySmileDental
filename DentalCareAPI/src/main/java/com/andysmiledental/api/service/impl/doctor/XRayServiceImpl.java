@@ -23,6 +23,7 @@ public class XRayServiceImpl implements IXRayService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final IFileStorageService fileStorageService;
     private final DoctorRecordAccessGuard accessGuard;
+    private final ClinicalAttachmentEditPolicy editPolicy;
 
     /* Upload ảnh X-quang:
        1. Kiểm tra medical_record tồn tại
@@ -30,11 +31,13 @@ public class XRayServiceImpl implements IXRayService {
        3. Lưu URL trả về vào bảng xray_image */
     @Override
     @Transactional
-    public XRayImageResponse upload(String medicalRecordId, MultipartFile file, String caption) {
+    public XRayImageResponse upload(String medicalRecordId, MultipartFile file, String caption, String reason) {
         MedicalRecord record = medicalRecordRepository.findById(medicalRecordId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy phiếu khám: " + medicalRecordId));
         // Chỉ bác sĩ chủ lịch của booking được upload; kiểm trước khi đẩy file lên Cloudinary
         accessGuard.checkCanWrite(record);
+        // Ca đã hoàn thành chuyên môn: chỉ bổ sung trong ngày, có lý do và lưu lịch sử
+        editPolicy.checkAndRecord(record, reason, "Thêm ảnh X-quang");
 
         // Cloudinary URL được lưu trực tiếp vào image_path
         String imageUrl = fileStorageService.storePublicImage(file, "xray/" + medicalRecordId);
@@ -66,11 +69,13 @@ public class XRayServiceImpl implements IXRayService {
     /* Xóa ảnh: xóa file trên Cloudinary trước, sau đó xóa record trong DB */
     @Override
     @Transactional
-    public void delete(Long imageId) {
+    public void delete(Long imageId, String reason) {
         XRayImage image = xRayImageRepository.findById(imageId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy ảnh X-quang: " + imageId));
         // Tìm phiếu khám của ảnh rồi kiểm bác sĩ chủ lịch, trước khi xóa file trên Cloudinary
         accessGuard.checkCanWrite(image.getMedicalRecord());
+        // Ca đã hoàn thành chuyên môn: xoá ảnh cũng là bổ sung hồ sơ, phải có lý do
+        editPolicy.checkAndRecord(image.getMedicalRecord(), reason, "Xoá ảnh X-quang");
 
         // Xóa file vật lý trên Cloudinary (best-effort, không throw nếu lỗi)
         fileStorageService.deletePublicFile(image.getImagePath());

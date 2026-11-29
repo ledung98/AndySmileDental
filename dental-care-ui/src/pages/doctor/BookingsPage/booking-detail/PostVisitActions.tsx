@@ -67,8 +67,9 @@ export default function PostVisitActions({ bookingStatus, scheduledDate }: PostV
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-medium text-neutral-900">{firstWaiting.patientName}</p>
-                    <span className={`badge ${firstWaiting.eligibleForService ? "badge-success" : "badge-warning"}`}>
-                      {firstWaiting.eligibleForService ? "Đủ điều kiện phục vụ" : "Chưa đến giờ phục vụ"}
+                    <span className={`badge ${firstWaiting.eligibleForService ? "badge-success" : "badge-info"}`}>
+                      {/* Người đến sớm của khung sau vẫn nhận được khi còn giường trống */}
+                      {firstWaiting.eligibleForService ? "Đã đến giờ hẹn" : "Đến sớm, nhận được khi còn giường"}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-neutral-500">

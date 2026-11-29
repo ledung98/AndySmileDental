@@ -29,6 +29,7 @@ public class ToothRecordServiceImpl implements IToothRecordService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final PatientProfileRepository patientProfileRepository;
     private final DoctorRecordAccessGuard accessGuard;
+    private final ClinicalAttachmentEditPolicy editPolicy;
 
     /* Lưu sơ đồ răng:
        1. Kiểm tra medical_record tồn tại
@@ -42,14 +43,15 @@ public class ToothRecordServiceImpl implements IToothRecordService {
         // Chỉ bác sĩ chủ lịch của booking được lưu sơ đồ răng
         accessGuard.checkCanWrite(record);
 
-        if (request.getTeeth() == null || request.getTeeth().isEmpty()) {
-            throw new BadRequestException("Danh sách răng không được để trống");
-        }
+        // Danh sách rỗng nghĩa là bác sĩ đã đưa mọi răng về bình thường, sơ đồ được xoá trắng
+        List<ToothRecordRequest.ToothEntry> teeth = request.getTeeth() == null ? List.of() : request.getTeeth();
+        // Ca đã hoàn thành chuyên môn: chỉ bổ sung trong ngày, có lý do và lưu lịch sử
+        editPolicy.checkAndRecord(record, request.getReason(), "Sơ đồ răng");
 
         // Xóa sơ đồ cũ trước khi lưu snapshot mới
         toothRecordRepository.deleteByMedicalRecord_MedicalRecordId(medicalRecordId);
 
-        List<ToothRecord> newRecords = request.getTeeth().stream()
+        List<ToothRecord> newRecords = teeth.stream()
                 .map(entry -> {
                     ToothCondition condition;
                     try {

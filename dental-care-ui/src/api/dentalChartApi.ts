@@ -27,12 +27,13 @@ export interface ToothEntry {
   notes?: string;
 }
 
-/* Bác sĩ lưu toàn bộ sơ đồ răng của 1 phiếu khám */
+/* Bác sĩ lưu toàn bộ sơ đồ răng của 1 phiếu khám; reason bắt buộc khi bổ sung sau hoàn thành */
 export const saveDentalChart = async (
   medicalRecordId: string,
-  teeth: ToothEntry[]
+  teeth: ToothEntry[],
+  reason?: string
 ): Promise<DentalChartResponse> => {
-  const res = await api.put(`/doctor/medical-records/${medicalRecordId}/dental-chart`, { teeth });
+  const res = await api.put(`/doctor/medical-records/${medicalRecordId}/dental-chart`, { teeth, reason });
   return res.data.data;
 };
 

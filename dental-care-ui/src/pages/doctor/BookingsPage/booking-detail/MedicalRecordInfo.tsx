@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useId, useState } from "react";
 import {
   amendMedicalRecord,
   addRecordEntry,
@@ -7,76 +7,73 @@ import {
   type MedicalRecordResponse,
 } from "../../../../api/medicalRecordApi";
 import { toast } from "sonner";
+import { getCommandErrorMessage } from "../../../../utils/errorUtils";
+import { ClinicalFields, missingClinicalFields, type ClinicalValues } from "./ClinicalFields";
 
 interface Props {
   medicalRecord: MedicalRecordResponse;
   editable: boolean;
   amendable: boolean;
+  /* Bác sĩ đã bấm Hoàn thành mà còn thiếu: mở form và tô đỏ ô thiếu */
+  showMissing?: boolean;
   onChanged: () => Promise<void>;
 }
 
-// Hiển thị và chỉnh sửa thông tin tổng quát của phiếu khám: chẩn đoán, vị trí răng, ngày tái khám
-export function MedicalRecordInfo({ medicalRecord, editable, amendable, onChanged }: Props) {
+// Lấy giá trị form từ phiếu khám; hướng xử lý lưu một nơi là followUpNote, dữ liệu cũ đọc thêm từ lần khám
+export function clinicalValuesOf(record: MedicalRecordResponse): ClinicalValues {
+  const entry = record.entries[0];
+  return {
+    chiefComplaint: entry?.chiefComplaint ?? "",
+    diagnosis: record.initialDiagnosis ?? "",
+    followUp: record.followUpNote ?? entry?.treatmentNote ?? "",
+    finalDiagnosis: record.finalDiagnosis ?? "",
+    examinationNote: entry?.examinationNote ?? "",
+    usedMaterials: entry?.usedMaterials ?? "",
+    reExaminationDate: record.reExaminationDate ?? "",
+  };
+}
+
+const fmtDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("vi-VN");
+
+// Hiển thị và chỉnh sửa phiếu khám: sửa khi ca đang khám, bổ sung có lý do trong ngày hoàn thành
+export function MedicalRecordInfo({ medicalRecord, editable, amendable, showMissing = false, onChanged }: Props) {
+  const reasonId = useId();
   const [saving, setSaving] = useState(false);
   const [editing, setEditing] = useState(false);
   const [amending, setAmending] = useState(false);
   const [reason, setReason] = useState("");
+  const [reasonError, setReasonError] = useState(false);
+  const [values, setValues] = useState<ClinicalValues>(() => clinicalValuesOf(medicalRecord));
   const entry = medicalRecord.entries[0];
-  const [chiefComplaint, setChiefComplaint] = useState(entry?.chiefComplaint ?? "");
-  const [treatmentNote, setTreatmentNote] = useState(entry?.treatmentNote ?? medicalRecord.followUpNote ?? "");
-  const [form, setForm] = useState({
-    initialDiagnosis: medicalRecord.initialDiagnosis ?? "",
-    finalDiagnosis: medicalRecord.finalDiagnosis ?? "",
-    professionalConclusion: medicalRecord.professionalConclusion ?? "",
-    followUpNote: medicalRecord.followUpNote ?? "",
-    toothPosition: medicalRecord.toothPosition ?? "",
-    reExaminationDate: medicalRecord.reExaminationDate ?? "",
-  });
 
-  useEffect(() => {
-    setChiefComplaint(medicalRecord.entries[0]?.chiefComplaint ?? "");
-    setTreatmentNote(medicalRecord.entries[0]?.treatmentNote ?? medicalRecord.followUpNote ?? "");
-    setForm({
-      initialDiagnosis: medicalRecord.initialDiagnosis ?? "",
-      finalDiagnosis: medicalRecord.finalDiagnosis ?? "",
-      professionalConclusion: medicalRecord.professionalConclusion ?? "",
-      followUpNote: medicalRecord.followUpNote ?? "",
-      toothPosition: medicalRecord.toothPosition ?? "",
-      reExaminationDate: medicalRecord.reExaminationDate ?? "",
-    });
-  }, [medicalRecord]);
+  const missing = missingClinicalFields(clinicalValuesOf(medicalRecord));
+  const hasMissing = missing.chiefComplaint || missing.diagnosis || missing.followUp;
+  // Bấm Hoàn thành mà còn thiếu thì mở form ngay để bác sĩ điền tại chỗ
+  const isEditing = editable && (editing || (showMissing && hasMissing));
 
   const handleSave = async () => {
-    if (!chiefComplaint.trim() || !(
-      form.initialDiagnosis.trim() || form.finalDiagnosis.trim() || form.professionalConclusion.trim()
-    ) || !treatmentNote.trim()) {
-      toast.warning("Vui lòng nhập lý do khám, nhận định và hướng xử lý.");
-      return;
-    }
     setSaving(true);
     try {
       await updateMedicalRecord(medicalRecord.medicalRecordId, {
-        initialDiagnosis: form.initialDiagnosis || undefined,
-        followUpNote: treatmentNote.trim(),
-        toothPosition: form.toothPosition || undefined,
-        reExaminationDate: form.reExaminationDate || undefined,
+        initialDiagnosis: values.diagnosis.trim() || undefined,
+        finalDiagnosis: values.finalDiagnosis.trim() || undefined,
+        followUpNote: values.followUp.trim() || undefined,
+        reExaminationDate: values.reExaminationDate || undefined,
       });
-      if (entry) {
-        await updateRecordEntry(entry.recordEntryId, {
-          chiefComplaint: chiefComplaint.trim(),
-          treatmentNote: treatmentNote.trim(),
-        });
-      } else {
-        await addRecordEntry(medicalRecord.medicalRecordId, {
-          chiefComplaint: chiefComplaint.trim(),
-          treatmentNote: treatmentNote.trim(),
-        });
+      const entryPayload = {
+        chiefComplaint: values.chiefComplaint.trim() || undefined,
+        examinationNote: values.examinationNote.trim() || undefined,
+        usedMaterials: values.usedMaterials.trim() || undefined,
+      };
+      if (entry) await updateRecordEntry(entry.recordEntryId, entryPayload);
+      else if (entryPayload.chiefComplaint || entryPayload.examinationNote || entryPayload.usedMaterials) {
+        await addRecordEntry(medicalRecord.medicalRecordId, entryPayload);
       }
-      toast.success("Cập nhật phiếu khám thành công.");
+      toast.success("Đã lưu phiếu khám.");
       setEditing(false);
       await onChanged();
-    } catch {
-      toast.error("Chưa lưu đủ nội dung phiếu khám. Vui lòng thử lại.");
+    } catch (error) {
+      toast.error(getCommandErrorMessage(error, "Chưa lưu đủ phiếu khám, vui lòng thử lại."));
       await onChanged();
     } finally {
       setSaving(false);
@@ -85,120 +82,106 @@ export function MedicalRecordInfo({ medicalRecord, editable, amendable, onChange
 
   const handleAmend = async () => {
     if (!reason.trim()) {
-      toast.warning("Vui lòng nhập lý do bổ sung hồ sơ.");
+      setReasonError(true);
       return;
     }
     setSaving(true);
     try {
       await amendMedicalRecord(medicalRecord.medicalRecordId, {
-        initialDiagnosis: form.initialDiagnosis || undefined,
-        followUpNote: treatmentNote.trim() || undefined,
-        toothPosition: form.toothPosition || undefined,
-        reExaminationDate: form.reExaminationDate || undefined,
+        initialDiagnosis: values.diagnosis.trim() || undefined,
+        finalDiagnosis: values.finalDiagnosis.trim() || undefined,
+        followUpNote: values.followUp.trim() || undefined,
+        reExaminationDate: values.reExaminationDate || undefined,
         reason: reason.trim(),
       });
-      toast.success("Đã lưu phần bổ sung và lý do chỉnh sửa.");
+      toast.success("Đã lưu phần bổ sung và lý do.");
       setAmending(false);
       setReason("");
       await onChanged();
-    } catch {
-      toast.error("Không thể bổ sung hồ sơ. Kiểm tra thời hạn chỉnh sửa trong ngày.");
+    } catch (error) {
+      toast.error(getCommandErrorMessage(error, "Chưa bổ sung được hồ sơ. Chỉ bổ sung được trong ngày hoàn thành."));
     } finally {
       setSaving(false);
     }
   };
 
-  if ((!editable || !editing) && !amending) {
+  if (!isEditing && !amending) {
+    const view = clinicalValuesOf(medicalRecord);
+    const row = (label: string, value: string, empty = "Chưa có") => (
+      <div>
+        <div className="form-label">{label}</div>
+        <div className="text-neutral-700 whitespace-pre-line">{value || <span className="text-neutral-400">{empty}</span>}</div>
+      </div>
+    );
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-1 gap-x-8 gap-y-3 text-sm md:grid-cols-2">
-          <div>
-            <div className="form-label">Lý do khám</div>
-            <div className="text-neutral-700">{entry?.chiefComplaint || <span className="text-neutral-400">Chưa có</span>}</div>
-          </div>
-          <div>
-            <div className="form-label">Nhận định</div>
-            <div className="text-neutral-700">{medicalRecord.initialDiagnosis || medicalRecord.finalDiagnosis || medicalRecord.professionalConclusion || <span className="text-neutral-400">Chưa có</span>}</div>
-          </div>
-          <div>
-            <div className="form-label">Xử lý / hướng theo dõi</div>
-            <div className="text-neutral-700">{entry?.treatmentNote || medicalRecord.followUpNote || <span className="text-neutral-400">Chưa có</span>}</div>
-          </div>
-          <div>
-            <div className="form-label">Vị trí răng (FDI)</div>
-            <div className="text-neutral-700">{medicalRecord.toothPosition || <span className="text-neutral-400">Chưa có</span>}</div>
-          </div>
-          <div>
-            <div className="form-label">Ngày tái khám dự kiến</div>
-            <div className="text-neutral-700">{medicalRecord.reExaminationDate || <span className="text-neutral-400">Chưa hẹn</span>}</div>
-          </div>
+          {row("Lý do khám", view.chiefComplaint)}
+          {row("Chẩn đoán", view.diagnosis || view.finalDiagnosis || medicalRecord.professionalConclusion || "")}
+          {row("Hướng xử lý", view.followUp)}
+          {row("Hẹn tái khám", view.reExaminationDate ? fmtDate(view.reExaminationDate) : "", "Chưa hẹn")}
+          {view.finalDiagnosis && view.diagnosis && row("Chẩn đoán xác định", view.finalDiagnosis)}
+          {medicalRecord.professionalConclusion && row("Kết luận chuyên môn", medicalRecord.professionalConclusion)}
+          {view.examinationNote && row("Ghi chú khám", view.examinationNote)}
+          {view.usedMaterials && row("Vật liệu đã dùng", view.usedMaterials)}
+          {medicalRecord.toothPosition && row("Vị trí răng (ghi tay, dữ liệu cũ)", medicalRecord.toothPosition)}
         </div>
-        {(medicalRecord.finalDiagnosis || medicalRecord.professionalConclusion) && (
-          <details className="text-sm text-neutral-600">
-            <summary className="cursor-pointer">Xem nội dung chuyên môn đã lưu</summary>
-            {medicalRecord.finalDiagnosis && <p className="mt-2">Chẩn đoán xác định: {medicalRecord.finalDiagnosis}</p>}
-            {medicalRecord.professionalConclusion && <p className="mt-1">Kết luận chuyên môn: {medicalRecord.professionalConclusion}</p>}
-          </details>
-        )}
         {medicalRecord.editedAfterDone && (
           <p className="text-xs text-neutral-500">Hồ sơ đã được bổ sung sau hoàn tất{medicalRecord.lastEditedAt ? ` lúc ${new Date(medicalRecord.lastEditedAt).toLocaleString("vi-VN")}` : ""}.</p>
         )}
-        {editable && (
-          <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>
-            Sửa phiếu khám
-          </button>
-        )}
-        {amendable && (
-          <button type="button" className="btn btn-secondary" onClick={() => setAmending(true)}>
-            Bổ sung hồ sơ có lưu lý do
-          </button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          {editable && (
+            <button type="button" className="btn btn-secondary" onClick={() => setEditing(true)}>Sửa phiếu khám</button>
+          )}
+          {amendable && (
+            <button type="button" className="btn btn-secondary" onClick={() => setAmending(true)}>Bổ sung hồ sơ có lý do</button>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       {amending && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Nội dung bổ sung sẽ được lưu cùng lý do và thời điểm chỉnh sửa trong lịch sử hồ sơ.
+        <div className="rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-200">
+          Phần bổ sung được lưu cùng lý do và thời điểm trong lịch sử hồ sơ.
         </div>
       )}
-      {!amending && <div>
-        <label className="form-label" htmlFor="record-chief-complaint">Lý do khám</label>
-        <input id="record-chief-complaint" className="form-input" value={chiefComplaint} onChange={(e) => setChiefComplaint(e.target.value)} />
-      </div>}
-      <div>
-        <label className="form-label" htmlFor="record-diagnosis">Nhận định</label>
-        <textarea id="record-diagnosis" className="form-input" rows={2} value={form.initialDiagnosis} onChange={(e) => setForm({ ...form, initialDiagnosis: e.target.value })} />
-      </div>
-      <div>
-        <label className="form-label" htmlFor="record-treatment">Xử lý / hướng theo dõi</label>
-        <textarea id="record-treatment" className="form-input" rows={2} value={treatmentNote} onChange={(e) => setTreatmentNote(e.target.value)} />
-      </div>
-      <div className="grid gap-3 md:grid-cols-2">
-        <div>
-          <label className="form-label">Vị trí răng (FDI)</label>
-          <input className="form-input" value={form.toothPosition} onChange={(e) => setForm({ ...form, toothPosition: e.target.value })} />
-        </div>
-        <div>
-          <label className="form-label">Ngày tái khám dự kiến</label>
-          <input type="date" className="form-input" value={form.reExaminationDate} onChange={(e) => setForm({ ...form, reExaminationDate: e.target.value })} />
-        </div>
-      </div>
+      <ClinicalFields
+        idPrefix={amending ? "amend" : "record"}
+        values={values}
+        onChange={setValues}
+        showMissing={showMissing && !amending}
+        hideChiefComplaint={amending}
+      />
       {amending && (
         <div>
-          <label className="form-label">Lý do bổ sung <span className="text-red-500">*</span></label>
-          <textarea className="form-input" rows={2} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Ví dụ: Bổ sung kết luận sau khi xem lại phim X-quang" />
+          <label className="form-label" htmlFor={reasonId}>Lý do bổ sung <span className="text-red-500">*</span></label>
+          <textarea
+            id={reasonId}
+            className={`form-input ${reasonError ? "border-red-400!" : ""}`}
+            rows={2}
+            value={reason}
+            aria-invalid={reasonError || undefined}
+            onChange={(e) => { setReason(e.target.value); if (reasonError) setReasonError(false); }}
+            placeholder="Ví dụ: Bổ sung kết luận sau khi xem lại phim X-quang"
+          />
+          {reasonError && <p className="mt-1 text-xs text-red-600">Nhập lý do trước khi lưu phần bổ sung.</p>}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <button className="btn btn-primary" disabled={saving} onClick={amending ? handleAmend : handleSave}>
-          {saving ? "Đang lưu..." : amending ? "Lưu phần bổ sung" : "Lưu thông tin phiếu khám"}
+        <button type="button" className="btn btn-primary" disabled={saving} onClick={amending ? handleAmend : handleSave}>
+          {saving ? "Đang lưu..." : amending ? "Lưu phần bổ sung" : "Lưu phiếu khám"}
         </button>
-        {!amending && <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => setEditing(false)}>Hủy sửa</button>}
-        {amending && <button type="button" className="btn btn-secondary" disabled={saving} onClick={() => { setAmending(false); setReason(""); }}>Hủy bổ sung</button>}
-        <span className="text-xs text-neutral-400">{amending ? "Lý do và thời điểm sẽ được lưu audit." : "Có thể cập nhật khi ca đang khám."}</span>
+        <button
+          type="button"
+          className="btn btn-secondary"
+          disabled={saving}
+          onClick={() => { setEditing(false); setAmending(false); setReason(""); setValues(clinicalValuesOf(medicalRecord)); }}
+        >
+          Hủy
+        </button>
       </div>
     </div>
   );

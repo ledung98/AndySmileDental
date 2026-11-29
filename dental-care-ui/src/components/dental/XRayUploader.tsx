@@ -1,14 +1,20 @@
-import { useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { uploadXRay, type XRayImageResponse } from '../../api/xrayApi';
+import { getCommandErrorMessage } from '../../utils/errorUtils';
 
 interface Props {
   medicalRecordId: string;
   onUploaded: (image: XRayImageResponse) => void;
+  /** Bổ sung sau hoàn thành: tải ảnh phải kèm lý do */
+  requireReason?: boolean;
+  amendReason?: string;
+  onReasonMissing?: () => void;
 }
 
-export default function XRayUploader({ medicalRecordId, onUploaded }: Props) {
+export default function XRayUploader({ medicalRecordId, onUploaded, requireReason = false, amendReason = '', onReasonMissing }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const captionId = useId();
   const [preview, setPreview] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
@@ -20,7 +26,7 @@ export default function XRayUploader({ medicalRecordId, onUploaded }: Props) {
 
     const allowed = ['image/jpeg', 'image/png', 'image/webp'];
     if (!allowed.includes(file.type)) {
-      toast.error('Chỉ chấp nhận file ảnh JPG, PNG hoặc WEBP');
+      toast.error('Ảnh cần ở dạng JPG, PNG hoặc WEBP');
       return;
     }
 
@@ -30,17 +36,19 @@ export default function XRayUploader({ medicalRecordId, onUploaded }: Props) {
 
   const handleUpload = async () => {
     if (!selectedFile) return;
+    if (requireReason && !amendReason.trim()) {
+      onReasonMissing?.();
+      return;
+    }
     setUploading(true);
     try {
-      const result = await uploadXRay(medicalRecordId, selectedFile, caption || undefined);
+      const result = await uploadXRay(medicalRecordId, selectedFile, caption || undefined,
+        requireReason ? amendReason.trim() : undefined);
       onUploaded(result);
       toast.success('Đã tải ảnh X-quang lên');
-      setSelectedFile(null);
-      setPreview(null);
-      setCaption('');
-      if (inputRef.current) inputRef.current.value = '';
-    } catch {
-      toast.error('Không thể tải ảnh lên, vui lòng thử lại');
+      handleClear();
+    } catch (error) {
+      toast.error(getCommandErrorMessage(error, 'Chưa tải được ảnh lên, vui lòng thử lại'));
     } finally {
       setUploading(false);
     }
@@ -64,21 +72,21 @@ export default function XRayUploader({ medicalRecordId, onUploaded }: Props) {
           onClick={() => inputRef.current?.click()}
           className="w-full border-2 border-dashed border-neutral-300 rounded-lg py-8 text-sm text-neutral-500 hover:border-dental-400 hover:text-dental-600 transition-colors"
         >
-          Nhấn để chọn ảnh (JPG / PNG / WEBP)
+          Chọn ảnh (JPG, PNG hoặc WEBP)
         </button>
       ) : (
         <div className="relative">
           <img
             src={preview}
-            alt="preview"
+            alt="Ảnh vừa chọn"
             className="w-full max-h-56 object-contain rounded-lg border border-neutral-200"
           />
           <button
             type="button"
             onClick={handleClear}
-            className="absolute top-2 right-2 bg-neutral-800/70 text-white text-xs px-2 py-1 rounded hover:bg-red-600 transition-colors"
+            className="btn btn-secondary absolute top-2 right-2 text-xs py-1 px-2"
           >
-            Xóa
+            Bỏ chọn
           </button>
         </div>
       )}
@@ -91,22 +99,24 @@ export default function XRayUploader({ medicalRecordId, onUploaded }: Props) {
         onChange={handleFileChange}
       />
 
-      {/* Ghi chú caption */}
-      <input
-        type="text"
-        placeholder="Ghi chú (không bắt buộc)"
-        value={caption}
-        onChange={(e) => setCaption(e.target.value)}
-        className="input-field w-full text-sm"
-        maxLength={255}
-      />
+      <div>
+        <label className="form-label" htmlFor={captionId}>Ghi chú ảnh (tuỳ chọn)</label>
+        <input
+          id={captionId}
+          type="text"
+          placeholder="Ví dụ: Phim cận chóp răng 16"
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+          className="form-input"
+          maxLength={255}
+        />
+      </div>
 
-      {/* Nút upload */}
       <button
         type="button"
         onClick={handleUpload}
         disabled={!selectedFile || uploading}
-        className="btn-primary w-full text-sm disabled:opacity-50"
+        className="btn btn-primary w-full disabled:opacity-50"
       >
         {uploading ? 'Đang tải ảnh lên...' : 'Tải ảnh lên'}
       </button>

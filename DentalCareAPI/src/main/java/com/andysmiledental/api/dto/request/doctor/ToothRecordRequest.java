@@ -12,6 +12,9 @@ public class ToothRecordRequest {
     /* Danh sách từng răng cần lưu */
     private List<ToothEntry> teeth;
 
+    /* Lý do bổ sung, bắt buộc khi ca đã hoàn thành chuyên môn */
+    private String reason;
+
     @Getter @Setter
     public static class ToothEntry {
 

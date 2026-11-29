@@ -2,7 +2,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { RefreshCw, Loader2 } from "lucide-react";
-import { getDoctorTaskList } from "../../../api/doctorBookingApi";
+import { acceptBooking, getDoctorTaskList } from "../../../api/doctorBookingApi";
+import { createIdempotencyKey } from "../../../utils/idempotency";
 import {
   clearDoctorAvailabilitySignal,
   getDoctorAvailabilitySignal,
@@ -19,12 +20,23 @@ import BookingsFilterBar from "./BookingsFilterBar";
 import BookingsTable from "./BookingsTable";
 import DoctorQueueFocus from "./DoctorQueueFocus";
 import DoctorCompletedToday from "./DoctorCompletedToday";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useSseStream } from "../../../hooks/useSseStream";
+
+// Ca thu trước thủ thuật đang ở quầy: chờ thanh toán nhưng chưa hoàn thành chuyên môn
+const isAtPaymentDesk = (task: BookingTaskResponse) =>
+  task.bookingStatus === 7 && task.clinicalCompletedAt == null;
 
 export default function BookingsPage() {
   const navigate = useNavigate();
-  const [date, setDate] = useState<string>(todayIso());
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Ngày lọc nằm trong URL để bấm Quay lại từ trang ca khám vẫn giữ đúng ngày đang xem
+  const date = searchParams.get("date") || todayIso();
+  const setDate = (value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value === todayIso()) next.delete("date"); else next.set("date", value);
+    setSearchParams(next, { replace: true });
+  };
   const [statusFilter, setStatusFilter] = useState<number | "">("");
   const [keyword, setKeyword] = useState<string>("");
   const [keywordInput, setKeywordInput] = useState<string>("");
@@ -45,6 +57,8 @@ export default function BookingsPage() {
   const [signalError, setSignalError] = useState<string | null>(null);
   const [availableSlots, setAvailableSlots] = useState(1);
   const [signalSubmitting, setSignalSubmitting] = useState(false);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
+  const acceptKeys = useRef<Record<string, string>>({});
 
   const tasksRequestVersion = useRef(0);
   const queueRequestVersion = useRef(0);
@@ -123,7 +137,8 @@ export default function BookingsPage() {
         return;
       }
       if (event.type === "BOOKING_CHECKED_IN" || event.type === "BOOKING_CANCELLED"
-        || event.type === "PATIENT_CALLED" || event.type === "ARRIVALS_CHANGED") {
+        || event.type === "PATIENT_CALLED" || event.type === "ARRIVALS_CHANGED"
+        || event.type === "PAYMENT_COMPLETED") {
         void fetchTasks(true);
         void fetchQueue(true);
       }
@@ -162,17 +177,38 @@ export default function BookingsPage() {
   const handleSearch = () => { setTasks([]); setPage(0); setKeyword(keywordInput); };
   const handleDateChange = (val: string) => { setTasks([]); setQueue(null); setDate(val); setPage(0); };
   const handleStatusChange = (val: string) => { setTasks([]); setStatusFilter(val === "" ? "" : Number(val)); setPage(0); };
-  const currentPatient = tasks.find((task) => task.bookingStatus === 3) ?? null;
+  // Bác sĩ có thể khám song song nhiều người (ví dụ niềng răng): mọi ca đang mở đều hiện, kể cả ca đang ở quầy
+  const openCases = tasks.filter((task) => task.bookingStatus === 3 || isAtPaymentDesk(task));
   const waitingCount = queue?.entries.length ?? 0;
-  const nextPatient = queue?.nextPatient ?? null;
-  const isDefaultTodayView = date === todayIso() && statusFilter === "" && !keyword;
+  const isToday = date === todayIso();
+  const isDefaultTodayView = isToday && statusFilter === "" && !keyword;
   const activeTasks = isDefaultTodayView
-    ? tasks.filter((task) => [1, 2, 3].includes(task.bookingStatus))
+    ? tasks.filter((task) => [1, 2, 3].includes(task.bookingStatus) || isAtPaymentDesk(task))
     : tasks;
   const completedToday = isDefaultTodayView
     ? tasks.filter((task) => task.bookingStatus === 4
       || (task.bookingStatus === 7 && task.clinicalCompletedAt != null))
     : [];
+
+  // Tiếp nhận ngay trên dòng; mỗi booking giữ key riêng để bấm lại sau lỗi mạng không tạo thao tác trùng
+  const handleAccept = async (bookingId: string) => {
+    if (acceptingId) return;
+    acceptKeys.current[bookingId] ??= createIdempotencyKey();
+    setAcceptingId(bookingId);
+    try {
+      await acceptBooking(bookingId, acceptKeys.current[bookingId]);
+      delete acceptKeys.current[bookingId];
+      toast.success("Đã tiếp nhận bệnh nhân.");
+      navigate(`/doctor/bookings/${bookingId}`);
+    } catch (err) {
+      toast.error(getCommandErrorMessage(err, "Chưa tiếp nhận được. Vui lòng thử lại."));
+      if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) delete acceptKeys.current[bookingId];
+      void fetchTasks(true);
+      void fetchQueue(true);
+    } finally {
+      setAcceptingId(null);
+    }
+  };
 
   // Báo số chỗ tiếp nhận bằng giá trị tuyệt đối, không thay đổi Booking hoặc QueueEntry.
   const handleUpdateAvailabilitySignal = async () => {
@@ -225,11 +261,10 @@ export default function BookingsPage() {
 
       {isDefaultTodayView && (
         <DoctorQueueFocus
-          current={currentPatient}
+          openCases={openCases}
           currentLoading={loading}
           currentError={tasksError}
           onCurrentRetry={() => fetchTasks(false)}
-          next={nextPatient}
           waitingCount={waitingCount}
           queueLoading={queueLoading}
           queueError={queueError}
@@ -260,7 +295,17 @@ export default function BookingsPage() {
 
       {/* Danh sách tải độc lập với hàng chờ và tín hiệu tiếp nhận. */}
       {tasksError && <SectionLoadError message={tasksError} loading={loading} onRetry={() => fetchTasks(false)} hasStaleData={tasks.length > 0} />}
-      {(!tasksError || tasks.length > 0 || loading) && <BookingsTable tasks={activeTasks} loading={loading && tasks.length === 0} />}
+      {(!tasksError || tasks.length > 0 || loading) && (
+        <BookingsTable
+          tasks={activeTasks}
+          loading={loading && tasks.length === 0}
+          isToday={isToday}
+          acceptingId={acceptingId}
+          onAccept={handleAccept}
+          emptyTitle={completedToday.length > 0 ? "Đã khám hết bệnh nhân trong hàng" : undefined}
+          emptyHint={completedToday.length > 0 ? "Các ca đã khám nằm ở phần bên dưới." : undefined}
+        />
+      )}
 
       {isDefaultTodayView && !tasksError && !loading && <DoctorCompletedToday tasks={completedToday} />}
 

@@ -27,8 +27,9 @@ public class DoctorXRayController {
     public ResponseEntity<ApiResponse<XRayImageResponse>> upload(
             @PathVariable String medicalRecordId,
             @RequestPart("file") MultipartFile file,
-            @RequestPart(value = "caption", required = false) String caption) {
-        XRayImageResponse response = xRayService.upload(medicalRecordId, file, caption);
+            @RequestPart(value = "caption", required = false) String caption,
+            @RequestPart(value = "reason", required = false) String reason) {
+        XRayImageResponse response = xRayService.upload(medicalRecordId, file, caption, reason);
         return ResponseEntity.ok(ApiResponse.success("Upload ảnh X-quang thành công", response));
     }
 
@@ -44,8 +45,10 @@ public class DoctorXRayController {
     /* Bác sĩ xóa 1 ảnh X-quang theo id */
     @DeleteMapping("/api/doctor/xray/{imageId}")
     @PreAuthorize("hasRole('DOCTOR')")
-    public ResponseEntity<ApiResponse<Void>> delete(@PathVariable Long imageId) {
-        xRayService.delete(imageId);
+    public ResponseEntity<ApiResponse<Void>> delete(
+            @PathVariable Long imageId,
+            @RequestParam(value = "reason", required = false) String reason) {
+        xRayService.delete(imageId, reason);
         return ResponseEntity.ok(ApiResponse.success("Xóa ảnh X-quang thành công"));
     }
 

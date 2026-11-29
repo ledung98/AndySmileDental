@@ -53,7 +53,9 @@ public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilityS
                         doctorStaffId,
                         doctor.getFullName(),
                         availableSlots,
-                        now));
+                        now,
+                        null,
+                        null));
         publishSignalChanged(doctorStaffId);
         return toResponse(updated);
     }
@@ -66,19 +68,27 @@ public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilityS
         }
     }
 
-    /** Lấy danh sách tín hiệu trong ngày Việt Nam và xếp tín hiệu cũ hơn lên trước. */
+    /** Lấy tín hiệu trong ngày Việt Nam mà lễ tân chưa xác nhận, xếp tín hiệu cũ hơn lên trước. */
     @Override
     public List<DoctorAvailabilitySignalResponse> getReceptionistSignals() {
         return signals.values().stream()
                 .filter(this::isToday)
+                .filter(signal -> signal.acknowledgedAt() == null)
                 .sorted(Comparator.comparing(SignalSnapshot::updatedAt))
                 .map(this::toResponse)
                 .toList();
     }
 
-    /** Tìm tín hiệu theo mã và chỉ xóa trong compute khi mã vẫn khớp để tránh xóa nhầm bản cập nhật mới. */
+    /**
+     * Tìm tín hiệu theo mã và đánh dấu đã xác nhận trong compute khi mã vẫn khớp.
+     * Không xoá để bác sĩ thấy lễ tân đã nhận và đang dắt bệnh nhân vào; bác sĩ báo lại sẽ tạo tín hiệu mới.
+     */
     @Override
-    public void acknowledgeSignal(String signalId) {
+    public void acknowledgeSignal(String signalId, String actorStaffId) {
+        String actorName = actorStaffId == null ? null : staffRepository.findById(actorStaffId)
+                .map(Staff::getFullName)
+                .orElse(null);
+        LocalDateTime now = LocalDateTime.now(VIETNAM_ZONE);
         String doctorStaffId = signals.entrySet().stream()
                 .filter(entry -> entry.getValue().signalId().equals(signalId))
                 .map(java.util.Map.Entry::getKey)
@@ -94,7 +104,12 @@ public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilityS
             if (!current.signalId().equals(signalId)) {
                 throw new ConflictException("Bác sĩ vừa cập nhật số chỗ tiếp nhận, vui lòng tải lại");
             }
-            return null;
+            // Bấm xác nhận lặp lại vẫn giữ mốc xác nhận đầu tiên
+            if (current.acknowledgedAt() != null) {
+                return current;
+            }
+            return new SignalSnapshot(current.signalId(), current.doctorStaffId(), current.doctorName(),
+                    current.availableSlots(), current.updatedAt(), now, actorName);
         });
         publishSignalChanged(doctorStaffId);
     }
@@ -137,6 +152,8 @@ public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilityS
                 .roomName(null)
                 .availableSlots(signal.availableSlots())
                 .updatedAt(signal.updatedAt())
+                .acknowledgedAt(signal.acknowledgedAt())
+                .acknowledgedByName(signal.acknowledgedByName())
                 .build();
     }
 
@@ -145,7 +162,9 @@ public class DoctorAvailabilitySignalServiceImpl implements IDoctorAvailabilityS
             String doctorStaffId,
             String doctorName,
             int availableSlots,
-            LocalDateTime updatedAt
+            LocalDateTime updatedAt,
+            LocalDateTime acknowledgedAt,
+            String acknowledgedByName
     ) {
     }
 

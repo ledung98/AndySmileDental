@@ -21,4 +21,8 @@ public class DoctorAvailabilitySignalResponse {
     private String roomName;
     private Integer availableSlots;
     private LocalDateTime updatedAt;
+    /** Thời điểm lễ tân xác nhận đang dắt bệnh nhân vào; null khi chưa xác nhận. */
+    private LocalDateTime acknowledgedAt;
+    /** Tên người xác nhận, để bác sĩ biết ai đang xử lý. */
+    private String acknowledgedByName;
 }

@@ -18,6 +18,9 @@ public interface IDoctorAvailabilitySignalService {
     /** Lấy các tín hiệu còn hiệu lực trong ngày để lễ tân sắp xếp bệnh nhân. */
     List<DoctorAvailabilitySignalResponse> getReceptionistSignals();
 
-    /** Hạ đúng tín hiệu mà lễ tân đã xử lý và từ chối xóa nếu bác sĩ vừa cập nhật tín hiệu mới. */
-    void acknowledgeSignal(String signalId);
+    /**
+     * Lễ tân xác nhận đã thấy tín hiệu và đang dắt bệnh nhân vào.
+     * Tín hiệu rời bảng của lễ tân nhưng vẫn trả cho bác sĩ kèm giờ và tên người xác nhận.
+     */
+    void acknowledgeSignal(String signalId, String actorStaffId);
 }

@@ -51,4 +51,7 @@ export interface DoctorAvailabilitySignal {
   roomName: string | null
   availableSlots: number
   updatedAt: string
+  // Lễ tân đã xác nhận đang dắt bệnh nhân vào; null khi chưa xác nhận
+  acknowledgedAt?: string | null
+  acknowledgedByName?: string | null
 }
