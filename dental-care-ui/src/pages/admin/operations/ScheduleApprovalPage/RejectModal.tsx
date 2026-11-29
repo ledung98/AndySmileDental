@@ -1,6 +1,7 @@
 // Modal nhập lý do từ chối — dùng chung cho từ chối 1 lịch và từ chối hàng loạt
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 interface RejectModalProps {
   title: string;
@@ -21,6 +22,7 @@ export default function RejectModal({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
+      <DialogA11y onClose={onClose} />
       <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-surface-raised shadow-lg">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <div>

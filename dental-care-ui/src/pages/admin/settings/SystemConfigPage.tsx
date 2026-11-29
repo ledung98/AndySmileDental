@@ -9,6 +9,7 @@ import type {
 import PageHeader from "../../../components/ui/PageHeader";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { formatDateTime } from "../../../utils/formatUtils";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 // Label tiếng Việt cho từng config key
 const CONFIG_LABELS: Record<string, { label: string; hint: string }> = {
@@ -251,6 +252,7 @@ export default function SystemConfigPage() {
       {/* Modal chỉnh sửa */}
       {editTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm">
+          <DialogA11y onClose={() => setEditTarget(null)} />
           <div className="card w-full max-w-md p-6 space-y-4 rounded-xl">
             <h2 className="text-lg font-medium text-dental-800">
               Chỉnh sửa cấu hình

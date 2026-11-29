@@ -11,6 +11,7 @@ import {
   formatTime,
   formatDateTime,
 } from "./bookingManagementUtils";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 interface BookingDetailModalProps {
   booking: BookingItem;
@@ -35,6 +36,7 @@ export default function BookingDetailModal({
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-neutral-900/40 p-4 backdrop-blur-sm">
+      <DialogA11y onClose={onClose} />
       <div className="card p-0 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <div>

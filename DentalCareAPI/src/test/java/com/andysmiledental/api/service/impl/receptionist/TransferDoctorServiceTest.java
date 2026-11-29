@@ -67,7 +67,7 @@ class TransferDoctorServiceTest {
         lenient().when(accountRepository.findById(any())).thenReturn(Optional.of(Account.builder().accountId("actor-1").build()));
     }
 
-    /** CONFIRMED giữ trạng thái, đổi schedule và cập nhật hai currentSlots đúng một lần. */
+    /** BOOKED giữ trạng thái, đổi schedule và cập nhật hai currentSlots đúng một lần. */
     @Test
     void transferConfirmedUpdatesScheduleAndCapacityOnce() {
         service.transferDoctor("booking-1", request("schedule-b", "Điều phối"), "actor-1", "key-1");

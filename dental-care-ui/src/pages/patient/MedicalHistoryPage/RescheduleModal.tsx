@@ -4,6 +4,7 @@ import { CalendarRange, X } from "lucide-react";
 import { getRescheduleSlots, rescheduleBooking } from "../../../api/bookingApi";
 import type { BookingResult, AvailableSlotItem } from "../../../api/bookingPublicApi";
 import { isSlotStarted } from "../../../utils/bookingUtils";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 const fmtDate = (iso: string | null | undefined): string => {
   if (!iso) return "—";
@@ -73,6 +74,7 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 text-teal-600">

@@ -25,7 +25,7 @@ public interface IPatientBookingService {
 
     Page<BookingResponse> getMyBookings(String accountId, Integer status, Pageable pageable);
 
-    // Huỷ booking: chỉ được huỷ khi PENDING hoặc CONFIRMED, bắt buộc có lý do
+    // Huỷ booking: chỉ được huỷ khi PENDING hoặc BOOKED, bắt buộc có lý do
     void cancelBooking(String bookingId, String accountId, CancelBookingRequest request);
 
     // Lấy slot khả dụng cho dời lịch: kiểm tra ownership và trả về slot cùng bác sĩ trong ngày bệnh nhân chọn

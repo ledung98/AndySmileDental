@@ -96,7 +96,7 @@ public class AdminDentalServiceServiceImpl implements IAdminDentalServiceService
         dentalServiceRepository.save(service);
     }
 
-    // Kích hoạt / vô hiệu hoá dịch vụ: không cho vô hiệu nếu có booking CONFIRMED hoặc IN_PROGRESS theo business rule 20
+    // Kích hoạt / vô hiệu hoá dịch vụ: không cho vô hiệu nếu có booking BOOKED hoặc IN_PROGRESS theo business rule 20
     @Override
     @Transactional
     public DentalServiceResponse toggleActive(Integer serviceId) {
@@ -104,7 +104,7 @@ public class AdminDentalServiceServiceImpl implements IAdminDentalServiceService
 
         // Chỉ kiểm tra khi đang active và chuẩn bị vô hiệu hoá
         if (service.isActive() && dentalServiceRepository.existsActiveBookingByServiceId(serviceId)) {
-            throw new BadRequestException("Không thể vô hiệu hoá dịch vụ đang có booking CONFIRMED hoặc IN_PROGRESS");
+            throw new BadRequestException("Không thể vô hiệu hoá dịch vụ đang có booking BOOKED hoặc IN_PROGRESS");
         }
 
         service.setActive(!service.isActive());

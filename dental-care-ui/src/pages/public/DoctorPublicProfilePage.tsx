@@ -7,6 +7,7 @@ import type { StaffResponse } from "../../types/doctor";
 import { getErrorMessage } from "../../utils/errorUtils";
 import Footer from "../../components/layout/shared/Footer";
 import FloatingBookingButton from "../../components/layout/shared/FloatingBookingButton";
+import DialogA11y from "../../components/shared/DialogA11y";
 
 // Map ordinal học vị → nhãn hiển thị
 const DEGREE_LABEL: Record<number, string> = {
@@ -496,6 +497,7 @@ export default function DoctorPublicProfilePage() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80"
           onClick={() => setLightboxUrl(null)}
         >
+          <DialogA11y onClose={() => setLightboxUrl(null)} />
           <img
             src={lightboxUrl}
             alt="Bằng cấp"

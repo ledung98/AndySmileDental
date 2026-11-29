@@ -1,4 +1,5 @@
 import { useState } from "react";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 interface CancelModalProps {
   bookingCode: string;
@@ -38,6 +39,7 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 px-4">
+      <DialogA11y onClose={onClose} />
       <div className="bg-surface-raised rounded-2xl border border-neutral-200 w-full max-w-md p-6 space-y-4">
         <h2 className="text-base font-medium text-neutral-800">Xác nhận hủy lịch</h2>
         <p className="text-sm text-neutral-500">

@@ -33,7 +33,7 @@ public interface RoomRepository extends JpaRepository<Room, Integer> {
             @Param("active") Boolean active,
             Pageable pageable);
 
-    // Kiểm tra phòng đang có booking CONFIRMED(1) hoặc IN_PROGRESS(3) không
+    // Kiểm tra phòng đang có booking BOOKED(1) hoặc IN_PROGRESS(3) không
     @Query(value = """
             SELECT COUNT(*) > 0 FROM doctor_schedule ds
             WHERE ds.room_id = :roomId

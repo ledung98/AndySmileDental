@@ -181,13 +181,13 @@ export default function SchedulePage() {
         <div className="lg:col-span-2 card p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <button onClick={prevMonth} className="btn btn-secondary text-sm px-3 py-1.5">‹ Trước</button>
-            <h2 className="text-base font-medium text-neutral-800 dark:text-neutral-200">{monthNames[viewMonth]} {viewYear}</h2>
+            <h2 className="text-base font-medium text-neutral-800 dark:text-neutral-700">{monthNames[viewMonth]} {viewYear}</h2>
             <button onClick={nextMonth} className="btn btn-secondary text-sm px-3 py-1.5">Sau ›</button>
           </div>
 
           <div className="grid grid-cols-7 gap-1">
             {weekdayLabels.map((d) => (
-              <div key={d} className="text-center text-xs font-medium text-neutral-400 dark:text-neutral-500 py-1">{d}</div>
+              <div key={d} className="text-center text-xs font-medium text-neutral-400 dark:text-neutral-300 py-1">{d}</div>
             ))}
           </div>
 
@@ -219,7 +219,7 @@ export default function SchedulePage() {
                         ? "bg-dental-600 text-white font-medium border-dental-600 shadow-sm"
                         : todayMark
                         ? "bg-dental-50 text-dental-700 font-medium border-dental-200 hover:bg-dental-100 dark:bg-dental-900/40 dark:text-dental-300 dark:border-dental-800 dark:hover:bg-dental-900/60"
-                        : "bg-surface-raised text-neutral-700 border-transparent hover:bg-dental-50 hover:border-dental-100 dark:text-neutral-300 dark:hover:bg-neutral-700 dark:border-neutral-700",
+                        : "bg-surface-raised text-neutral-700 border-transparent hover:bg-dental-50 hover:border-dental-100 dark:text-neutral-600 dark:hover:bg-neutral-100 dark:border-neutral-100",
                     ].join(" ")}
                   >
                     <span>{day.getDate()}</span>
@@ -244,7 +244,7 @@ export default function SchedulePage() {
           )}
 
           {/* Chú thích màu buổi */}
-          <div className="flex flex-wrap gap-4 pt-1 border-t border-neutral-100 dark:border-neutral-700">
+          <div className="flex flex-wrap gap-4 pt-1 border-t border-neutral-100 dark:border-neutral-100">
             {(["morning","afternoon","evening"] as const).map((sess) => (
               <div key={sess} className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
                 <span className={`w-2 h-2 rounded-full ${SESSION_COLOR[sess]} inline-block`} />

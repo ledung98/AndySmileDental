@@ -36,7 +36,7 @@ public class Booking {
     @Column(name = "booking_type", nullable = false)
     private Integer bookingType;
 
-    // 0=PENDING 1=CONFIRMED 2=CHECKED_IN 3=IN_PROGRESS 4=DONE 5=CANCELLED 6=NO_SHOW 7=WAITING_PAYMENT
+    // 0=PENDING 1=BOOKED 2=CHECKED_IN 3=IN_PROGRESS 4=DONE 5=CANCELLED 6=NO_SHOW 7=WAITING_PAYMENT
     @Column(name = "booking_status", nullable = false)
     private Integer bookingStatus;
 

@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { AlertTriangle, X } from "lucide-react";
 import { patientCancelBooking } from "../../../api/bookingApi";
 import type { BookingResult } from "../../../api/bookingPublicApi";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 const fmtDate = (iso: string | null | undefined): string => {
   if (!iso) return "—";
@@ -42,6 +43,7 @@ export default function CancelModal({ booking, onClose, onSuccess }: CancelModal
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-md p-6 space-y-4">
         <div className="flex items-start justify-between gap-2">
           <div className="flex items-center gap-2 text-red-600">

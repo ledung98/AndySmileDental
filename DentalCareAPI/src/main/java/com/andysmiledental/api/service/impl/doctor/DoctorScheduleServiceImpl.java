@@ -174,7 +174,7 @@ public class DoctorScheduleServiceImpl implements IDoctorScheduleService {
             throw new AccessDeniedException("Bạn không có quyền sửa lịch này");
         }
 
-        // Không cho sửa nếu đang có booking CONFIRMED/CHECKED_IN/IN_PROGRESS
+        // Không cho sửa nếu đang có booking BOOKED/CHECKED_IN/IN_PROGRESS
         long activeBookings = scheduleRepository.countActiveBookings(scheduleId);
         if (activeBookings > 0) {
             throw new ConflictException("Không thể sửa lịch đang có booking active");
@@ -258,7 +258,7 @@ public class DoctorScheduleServiceImpl implements IDoctorScheduleService {
 
         long activeBookings = scheduleRepository.countActiveBookings(scheduleId);
         if (activeBookings > 0) {
-            throw new ConflictException("Không thể xoá lịch đang có booking CONFIRMED/CHECKED_IN/IN_PROGRESS");
+            throw new ConflictException("Không thể xoá lịch đang có booking BOOKED/CHECKED_IN/IN_PROGRESS");
         }
 
         // Soft delete: is_active = false

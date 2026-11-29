@@ -13,7 +13,7 @@ public class BookingDetailResponse {
     // ── Booking core
     private String bookingId;
     private String bookingCode;
-    // 0=PENDING 1=CONFIRMED 2=CHECKED_IN 3=IN_PROGRESS 4=DONE 5=CANCELLED 6=NO_SHOW
+    // 0=PENDING 1=BOOKED 2=CHECKED_IN 3=IN_PROGRESS 4=DONE 5=CANCELLED 6=NO_SHOW
     private Integer bookingStatus;
     // 0=CONSULTATION 1=FIRST_TREATMENT 2=FOLLOW_UP
     private Integer bookingType;

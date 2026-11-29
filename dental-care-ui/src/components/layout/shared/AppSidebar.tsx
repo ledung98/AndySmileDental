@@ -76,13 +76,13 @@ export default function AppSidebar({
         className={`
           fixed top-0 bottom-0 left-0 z-50 flex h-full flex-col
           bg-surface-raised
-          border-r border-neutral-200/60 dark:border-neutral-800 shadow-xs
+          border-r border-neutral-200/60 dark:border-neutral-50 shadow-xs
           transition-[width,transform] duration-300 ease-in-out shrink-0 overflow-hidden
           ${open ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
         `}
       >
         {/* Khu vực logo + nút thu gọn */}
-        <div className="border-b border-neutral-100 dark:border-neutral-800 shrink-0">
+        <div className="border-b border-neutral-100 dark:border-neutral-50 shrink-0">
           {collapsed ? (
             /* Collapsed: chỉ hiện nút 3 gạch căn giữa */
             <div className="flex items-center justify-center py-4">
@@ -106,7 +106,7 @@ export default function AppSidebar({
                 <p className="text-sm font-bold text-neutral-900 dark:text-white tracking-tight whitespace-nowrap">
                   AndySmile<span className="text-dental-500">.</span>
                 </p>
-                <p className="text-[11px] font-medium text-neutral-400 dark:text-neutral-500 whitespace-nowrap">
+                <p className="text-[11px] font-medium text-neutral-400 dark:text-neutral-300 whitespace-nowrap">
                   Nha khoa Andy Smile
                 </p>
               </div>
@@ -129,9 +129,9 @@ export default function AppSidebar({
           {navGroups.map((group) => (
             <div key={group.label} className="space-y-1.5">
               {collapsed ? (
-                <div className="mx-2 border-t border-neutral-100 dark:border-neutral-800" />
+                <div className="mx-2 border-t border-neutral-100 dark:border-neutral-50" />
               ) : (
-                <p className="px-3 text-[10px] font-bold text-neutral-400 dark:text-neutral-500 uppercase tracking-widest">
+                <p className="px-3 text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">
                   {group.label}
                 </p>
               )}
@@ -158,7 +158,7 @@ export default function AppSidebar({
                           className={`ph-duotone ${item.icon} text-xl shrink-0 transition-transform duration-200 group-hover/nav:scale-110 ${
                             isActive
                               ? "text-dental-600 dark:text-dental-400"
-                              : "text-neutral-400 dark:text-neutral-500 group-hover/nav:text-dental-500 dark:group-hover/nav:text-dental-400"
+                              : "text-neutral-400 dark:text-neutral-300 group-hover/nav:text-dental-500 dark:group-hover/nav:text-dental-400"
                           }`}
                         />
                         <span
@@ -193,7 +193,7 @@ export default function AppSidebar({
         </nav>
 
         {/* Footer: toggle dark mode + đăng xuất */}
-        <div className="p-3 border-t border-neutral-100 dark:border-neutral-800 mt-auto bg-surface-raised space-y-1">
+        <div className="p-3 border-t border-neutral-100 dark:border-neutral-50 mt-auto bg-surface-raised space-y-1">
           {/* Nút về trang chủ */}
           <div className="relative group/home">
             <button
@@ -216,9 +216,9 @@ export default function AppSidebar({
               <span
                 className="pointer-events-none fixed left-16 z-9999 whitespace-nowrap
         rounded-lg bg-surface-raised
-        border border-neutral-200 dark:border-neutral-700
+        border border-neutral-200 dark:border-neutral-100
         px-3 py-1.5 text-xs font-medium
-        text-neutral-600 dark:text-neutral-300
+        text-neutral-600 dark:text-neutral-600
         opacity-0 group-hover/home:opacity-100
         transition-opacity duration-150 shadow-lg"
               >

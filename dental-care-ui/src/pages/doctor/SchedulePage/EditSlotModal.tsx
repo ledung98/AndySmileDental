@@ -8,6 +8,7 @@ import {
 } from "../../../api/scheduleApi";
 import type { RoomResponse } from "../../../types/room";
 import { getErrorMessage } from "../../../utils/errorUtils";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 interface ServiceOption {
   serviceId: number;
@@ -93,6 +94,7 @@ export function EditSlotModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-lg mx-4 p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-medium text-neutral-800">Sửa khung giờ làm việc</h2>

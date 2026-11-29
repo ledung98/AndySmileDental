@@ -408,7 +408,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
     long countByBookingCodePrefix(@Param("prefix") String prefix);
 
     /**
-     * Kiểm tra profile có booking đang PENDING (0) hoặc CONFIRMED (1) không,
+     * Kiểm tra profile có booking đang PENDING (0) hoặc BOOKED (1) không,
      * chỉ tính những booking có workDate từ hôm nay trở đi.
      */
     @Query("SELECT COUNT(b) FROM Booking b " +
@@ -434,7 +434,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
             Pageable pageable);
 
     /**
-     * Lấy danh sách booking CONFIRMED của ngày hôm sau — dùng cho scheduler nhắc lịch hẹn.
+     * Lấy danh sách booking BOOKED của ngày hôm sau — dùng cho scheduler nhắc lịch hẹn.
      * Dùng LEFT JOIN FETCH cho account vì walk-in có account = null,
      * service layer tự kiểm tra null trước khi gửi notification.
      */
@@ -605,7 +605,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
     long countActiveBookingByPatientStrict(@Param("patientId") String patientId);
 
     /**
-     * Tìm booking đang CONFIRMED (1) mà ngày khám đã qua — dùng cho scheduler đánh NO_SHOW.
+     * Tìm booking đang BOOKED (1) mà ngày khám đã qua — dùng cho scheduler đánh NO_SHOW.
      * Dùng LEFT JOIN FETCH cho account vì walk-in có account = null,
      * service layer kiểm tra null và bỏ qua việc tăng counter với walk-in.
      */
@@ -625,7 +625,7 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
     java.util.Optional<Booking> findFirstByPatientProfile_PatientProfileIdOrderByCreatedAtDesc(
             String patientProfileId);
 
-    // Lấy lịch PENDING hoặc CONFIRMED gần nhất trong tương lai thuộc mọi hồ sơ của account bệnh nhân.
+    // Lấy lịch PENDING hoặc BOOKED gần nhất trong tương lai thuộc mọi hồ sơ của account bệnh nhân.
     @Query("""
         SELECT b FROM Booking b
         JOIN FETCH b.doctorSchedule ds

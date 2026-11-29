@@ -153,7 +153,7 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             @Param("month") int month
     );
 
-    // Kiểm tra slot có booking đang active không (CONFIRMED=1, CHECKED_IN=2, IN_PROGRESS=3)
+    // Kiểm tra slot có booking đang active không (BOOKED=1, CHECKED_IN=2, IN_PROGRESS=3)
     @Query("""
         SELECT COUNT(b) FROM Booking b
         WHERE b.doctorSchedule.doctorScheduleId = :scheduleId

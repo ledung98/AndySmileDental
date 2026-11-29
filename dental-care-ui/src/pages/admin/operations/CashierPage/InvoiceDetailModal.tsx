@@ -1,5 +1,5 @@
 // Modal chi tiết hóa đơn — xác nhận thu tiền (tab pending) hoặc xem lại (tab paid)
-import PaymentMethodPicker, { isOfflineChannel, type PaymentChannel } from "../../../../components/ui/PaymentMethodPicker";
+import PaymentMethodPicker, { isOfflineChannel, isVnPaySelected, type PaymentChannel } from "../../../../components/ui/PaymentMethodPicker";
 import { formatCurrency, formatDateTime } from "../../../../utils/formatUtils";
 import { buildVietQRUrl, canCollectInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
 import { invoiceKindLabel } from "./InvoiceTab";
@@ -30,10 +30,16 @@ export default function InvoiceDetailModal({
   onClose,
 }: InvoiceDetailModalProps) {
   const collectible = canCollectInvoice(invoice);
+  // Tab chờ thu có thể thu tiền thì chia hai cột: thông tin hóa đơn bên trái, thanh toán bên phải.
+  const twoColumns = tab === "pending" && collectible;
+  // Kênh VNPay tự xác nhận nên không hiện nút xác nhận thủ công, lễ tân chỉ cần bấm Đóng.
+  const vnpayActive = twoColumns && isVnPaySelected(paymentMethod, invoice.invoiceId);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
-      <div className="card w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-neutral-200">
-        <div className="flex items-center justify-between p-5 border-b border-neutral-200">
+      <div className={`card flex w-full max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-neutral-200 p-0 ${
+        twoColumns ? "max-w-5xl" : "max-w-lg"
+      }`}>
+        <div className="flex shrink-0 items-center justify-between px-6 py-4 border-b border-neutral-200">
           <div>
             <h2 className="text-lg font-medium text-neutral-800">
               {tab === "pending" ? "Xác nhận thu tiền" : "Chi tiết hóa đơn đã thu"}
@@ -51,7 +57,10 @@ export default function InvoiceDetailModal({
           </button>
         </div>
 
-        <div className="p-5 space-y-5">
+        <div className={`min-h-0 flex-1 overflow-y-auto p-6 ${
+          twoColumns ? "grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" : "space-y-5"
+        }`}>
+          <div className="space-y-5">
           <section>
             <h3 className="form-label mb-2">Bệnh nhân</h3>
             <div className="grid grid-cols-2 gap-3 text-sm">
@@ -98,13 +107,14 @@ export default function InvoiceDetailModal({
                 ))}
               </tbody>
             </table>
-            <div className="flex justify-between mt-3 text-sm font-medium text-neutral-800">
-              <span>
+            <div className="flex items-center justify-between mt-3 rounded-xl bg-neutral-50 px-4 py-3">
+              <span className="text-sm text-neutral-600">
                 {tab === "pending" ? "Tổng tiền cần thu" : "Tổng tiền đã thu"}
               </span>
-              <span>{formatCurrency(invoice.finalAmount)}</span>
+              <span className="text-lg font-semibold text-dental-700">{formatCurrency(invoice.finalAmount)}</span>
             </div>
           </section>
+          </div>
 
           {tab === "paid" ? (
             <section>
@@ -129,7 +139,7 @@ export default function InvoiceDetailModal({
               </div>
             </section>
           ) : (
-            <section>
+            <section className={twoColumns ? "md:border-l md:border-neutral-200 md:pl-6" : undefined}>
               <h3 className="form-label mb-2">Phương thức thanh toán</h3>
               {!collectible && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
                 {invoice.collectionFlow === "POST_EXAM"
@@ -149,29 +159,35 @@ export default function InvoiceDetailModal({
           )}
         </div>
 
-        <div className="flex justify-end gap-2 p-5 border-t border-neutral-200">
-          <button
-            onClick={onClose}
-            disabled={confirming}
-            className="btn btn-secondary btn-sm"
-          >
-            {tab === "pending" ? "Huỷ" : "Đóng"}
-          </button>
-          {tab === "pending" && (
-            <>
+        <div className="flex shrink-0 items-center justify-between gap-2 px-6 py-4 border-t border-neutral-200">
+          {/* Hủy hóa đơn tách sang trái để không bấm nhầm với Đóng */}
+          <div>
+            {tab === "pending" && (
               <button type="button" onClick={onCancelInvoice} disabled={confirming} className="btn btn-danger btn-sm">
                 Hủy hóa đơn
               </button>
-              {collectible && <button
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={confirming}
+              className="btn btn-secondary btn-sm"
+            >
+              Đóng
+            </button>
+            {tab === "pending" && collectible && !vnpayActive && (
+              <button
                 type="button"
                 onClick={onConfirm}
                 disabled={!isOfflineChannel(paymentMethod) || confirming}
                 className="btn btn-primary btn-sm disabled:opacity-60"
               >
                 {confirming ? "Đang xử lý..." : "Xác nhận đã nhận tiền"}
-              </button>}
-            </>
-          )}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

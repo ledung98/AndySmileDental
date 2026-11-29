@@ -5,6 +5,7 @@ import {
 } from "../../../../api/medicalRecordApi";
 import { SERVICE_TYPE_LABEL } from "./bookingDetailConstants";
 import { formatDoctorName } from "../../../../utils/formatUtils";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 // Modal lịch sử khám bệnh nhân — chỉ đọc, bất kỳ bác sĩ nào xem được
 export function PatientHistoryModal({
@@ -29,6 +30,7 @@ export function PatientHistoryModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <DialogA11y onClose={onClose} />
       <div className="bg-surface-raised rounded-2xl shadow-xl w-full max-w-2xl max-h-[80vh] flex flex-col">
         <div className="flex items-center justify-between px-5 py-4 border-b border-neutral-100">
           <div>

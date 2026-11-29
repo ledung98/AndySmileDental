@@ -72,7 +72,7 @@ class SchedulerServiceTest {
         return acc;
     }
 
-    // Helper: tạo Booking quá hạn CONFIRMED cho một account
+    // Helper: tạo Booking quá hạn BOOKED cho một account
     private Booking buildOverdueBooking(String bookingId, Account account) {
         Patient patient = new Patient();
         patient.setFullName("Nguyen Van A");
@@ -88,7 +88,7 @@ class SchedulerServiceTest {
         return Booking.builder()
                 .bookingId(bookingId)
                 .bookingCode("AND-TEST-001")
-                .bookingStatus(1) // CONFIRMED
+                .bookingStatus(1) // BOOKED
                 .paymentStatus(0)
                 .patientProfile(profile)
                 .doctorSchedule(schedule)

@@ -9,6 +9,7 @@ import {
   CLINIC_PHONE,
   type ProfileForm,
 } from "./patientProfilesConstants";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 interface ProfileModalProps {
   show: boolean;
@@ -174,6 +175,7 @@ export default function ProfileModal({
       className="fixed inset-0 z-50 flex items-center justify-center px-4"
       style={{ background: "rgba(0,0,0,0.45)", minHeight: "100dvh" }}
     >
+      <DialogA11y onClose={onClose} />
       <div className="bg-surface-raised rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-xl">
         <div className="p-6 space-y-4">
           {/* Header modal */}

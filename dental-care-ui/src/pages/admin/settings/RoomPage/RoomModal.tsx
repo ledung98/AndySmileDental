@@ -5,6 +5,7 @@ import { createRoom, updateRoom } from "../../../../api/roomApi";
 import { getErrorMessage } from "../../../../utils/errorUtils";
 import type { RoomResponse } from "../../../../types/room";
 import type { DepartmentResponse } from "../../../../types/department";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 interface RoomModalProps {
   editing: RoomResponse | null;
@@ -55,6 +56,7 @@ export default function RoomModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <DialogA11y onClose={onClose} />
       <div className="w-full max-w-md bg-white rounded-2xl border border-neutral-200 p-6">
         <h2 className="text-lg font-medium text-neutral-800 mb-5">
           {editing ? "Chỉnh sửa phòng" : "Thêm phòng mới"}

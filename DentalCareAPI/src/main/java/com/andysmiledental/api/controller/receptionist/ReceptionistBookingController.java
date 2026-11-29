@@ -56,7 +56,7 @@ public class ReceptionistBookingController {
     }
 
     /**
-     * Lễ tân check-in bệnh nhân: chuyển booking CONFIRMED(1) sang CHECKED_IN(2).
+     * Lễ tân check-in bệnh nhân: chuyển booking BOOKED(1) sang CHECKED_IN(2).
      * Ghi nhận accountId của lễ tân vào lịch sử trạng thái.
      *
      * POST /api/receptionist/bookings/{bookingId}/check-in

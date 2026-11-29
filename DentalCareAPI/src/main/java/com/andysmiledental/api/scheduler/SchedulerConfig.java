@@ -17,7 +17,7 @@ public class SchedulerConfig implements ApplicationRunner {
 
     private final ISchedulerService schedulerService;
 
-    // Chạy một lần ngay khi server khởi động — bắt kịp các booking CONFIRMED bị bỏ sót
+    // Chạy một lần ngay khi server khởi động — bắt kịp các booking BOOKED bị bỏ sót
     // do server tắt đột ngột hoặc scheduler không chạy đúng giờ
     @Override
     public void run(ApplicationArguments args) {
@@ -53,7 +53,7 @@ public class SchedulerConfig implements ApplicationRunner {
         log.info("[Scheduler] Kết thúc job markOverduePaymentSchedules");
     }
 
-    // Chạy lúc 23 giờ mỗi đêm — đánh NO_SHOW cho booking CONFIRMED đã qua ngày hẹn,
+    // Chạy lúc 23 giờ mỗi đêm — đánh NO_SHOW cho booking BOOKED đã qua ngày hẹn,
     // tăng noshow_count, khoá tài khoản nếu bệnh nhân bỏ hẹn từ 3 lần trở lên
     @Scheduled(cron = "0 0 23 * * *", zone = "Asia/Ho_Chi_Minh")
     public void markNoShowBookings() {

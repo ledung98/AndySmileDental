@@ -7,6 +7,7 @@ import type {
   PaymentScheduleItem,
 } from "../../../../api/cashierApi";
 import { planTypeLabel } from "./cashierUtils";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 interface Props {
   plan: TreatmentPlanSummary;
@@ -29,6 +30,7 @@ export default function CollectScheduleModal({
 }: Props) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-lg rounded-2xl border border-neutral-200">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <div>

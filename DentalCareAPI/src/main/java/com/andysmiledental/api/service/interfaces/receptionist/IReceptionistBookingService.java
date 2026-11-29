@@ -22,7 +22,7 @@ public interface IReceptionistBookingService {
             int size
     );
 
-    // Check-in bệnh nhân: chuyển booking CONFIRMED(1) → CHECKED_IN(2)
+    // Check-in bệnh nhân: chuyển booking BOOKED(1) → CHECKED_IN(2)
     BookingDetailResponse checkIn(String bookingId, String receptionistAccountId, String idempotencyKey);
 
     // Lấy danh sách slot còn chỗ cùng ngày cùng bác sĩ cho màn hình dời lịch khẩn cấp

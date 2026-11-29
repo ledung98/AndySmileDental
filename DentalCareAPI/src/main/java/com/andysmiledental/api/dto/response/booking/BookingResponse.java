@@ -24,7 +24,7 @@ public class BookingResponse {
     private Integer bookingType;
     private String bookingTypeName;
 
-    // 0=PENDING 1=CONFIRMED 2=CHECKED_IN 3=IN_PROGRESS 4=DONE 5=CANCELLED 6=NO_SHOW
+    // 0=PENDING 1=BOOKED 2=CHECKED_IN 3=IN_PROGRESS 4=DONE 5=CANCELLED 6=NO_SHOW
     private Integer bookingStatus;
     private String bookingStatusName;
 

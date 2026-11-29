@@ -7,6 +7,7 @@ import {
   type EmergencySlotResponse,
 } from "../../api/receptionistApi";
 import { getErrorMessage } from "../../utils/errorUtils";
+import DialogA11y from "../../components/shared/DialogA11y";
 
 interface Props {
   bookingId: string;
@@ -80,6 +81,7 @@ export default function EmergencyRescheduleModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-lg mx-4 space-y-4 max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between">

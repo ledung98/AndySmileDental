@@ -44,7 +44,7 @@ public class AdminReportServiceImpl implements IAdminReportService {
 
     // Đếm tổng booking trong tháng (tất cả trạng thái)
     private long buildTotalBookings(int month, int year) {
-        // Cộng tất cả status: PENDING(0) + CONFIRMED(1) + CHECKED_IN(2) + IN_PROGRESS(3)
+        // Cộng tất cả status: PENDING(0) + BOOKED(1) + CHECKED_IN(2) + IN_PROGRESS(3)
         // + DONE(4) + CANCELLED(5) + NO_SHOW(6)
         long total = 0;
         for (int status = 0; status <= 6; status++) {

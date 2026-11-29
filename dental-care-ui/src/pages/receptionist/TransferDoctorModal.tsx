@@ -5,6 +5,7 @@ import { getWalkInAvailableSlots, type WalkInAvailableSlotResponse } from "../..
 import { transferDoctor } from "../../api/queueApi";
 import { getErrorMessage } from "../../utils/errorUtils";
 import { createIdempotencyKey } from "../../utils/idempotency";
+import DialogA11y from "../../components/shared/DialogA11y";
 
 interface TransferDoctorModalProps {
   bookingId: string;
@@ -73,6 +74,7 @@ export default function TransferDoctorModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4">
+      <DialogA11y onClose={onClose} />
       <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface-raised p-5">
         <div className="flex items-start justify-between gap-3">
           <div>

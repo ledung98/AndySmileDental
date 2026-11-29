@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { login } from "../../../api/authApi";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import useAuthStore from "../../../store/authStore";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 interface BookingFlowLoginModalProps {
   onSuccess: () => void;
@@ -45,6 +46,7 @@ export default function BookingFlowLoginModal({ onSuccess, onClose }: BookingFlo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <DialogA11y onClose={onClose} />
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">

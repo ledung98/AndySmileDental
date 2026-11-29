@@ -13,7 +13,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/patient/ratings")
+@RequestMapping("/api/patient/ratings")
 @RequiredArgsConstructor
 public class PatientRatingController {
 

@@ -12,6 +12,7 @@ import {
   isToday,
 } from "./constants";
 import { useBatchSlotForm } from "./useBatchSlotForm";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 interface BatchSlotModalProps {
   open: boolean;
@@ -53,6 +54,7 @@ export function BatchSlotModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+      <DialogA11y onClose={onClose} />
       <div
         className="card bg-surface-raised flex flex-col w-full"
         style={{ maxWidth: 1280, maxHeight: "92vh" }}

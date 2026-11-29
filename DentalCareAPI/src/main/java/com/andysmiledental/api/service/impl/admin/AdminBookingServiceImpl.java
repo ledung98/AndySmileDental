@@ -40,7 +40,7 @@ public class AdminBookingServiceImpl implements IAdminBookingService {
         return toResponse(booking);
     }
     // Admin huỷ booking: không được huỷ DONE(4) và NO_SHOW(6), không tăng cancel_count bệnh nhân
-    // Giảm current_slots nếu booking đang CONFIRMED(1) hoặc CHECKED_IN(2)
+    // Giảm current_slots nếu booking đang BOOKED(1) hoặc CHECKED_IN(2)
     @Override
     @Transactional
     public void cancelBooking(String bookingId, CancelBookingByAdminRequest request, String adminAccountId) {
@@ -63,7 +63,7 @@ public class AdminBookingServiceImpl implements IAdminBookingService {
                 .note("Admin huỷ: " + request.getCancelReason())
                 .build();
         bookingStatusHistoryRepository.save(history);
-        // Giảm current_slots nếu booking đang CONFIRMED(1) hoặc CHECKED_IN(2)
+        // Giảm current_slots nếu booking đang BOOKED(1) hoặc CHECKED_IN(2)
         if ((currentStatus == 1 || currentStatus == 2) && booking.getDoctorSchedule() != null) {
             DoctorSchedule schedule = booking.getDoctorSchedule();
             if (schedule.getCurrentSlots() > 0) {

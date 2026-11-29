@@ -1,5 +1,6 @@
 // Modal xác nhận khoá hoặc mở khoá tài khoản bệnh nhân
 import type { PatientResponse } from "../../../../api/patientApi";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 interface LockPatientModalProps {
   target: PatientResponse;
@@ -18,6 +19,7 @@ export default function LockPatientModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <DialogA11y onClose={onClose} />
       <div className="card p-0 w-full max-w-sm">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <h2 className="text-base font-medium text-neutral-800">

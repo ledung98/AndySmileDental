@@ -479,7 +479,7 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
                 .doctorSchedule(targetSlot)
                 .bookingCode(bookingCode)
                 .bookingType(BookingType.FIRST_TREATMENT.ordinal())
-                .bookingStatus(1) // CONFIRMED
+                .bookingStatus(1) // BOOKED
                 .paymentStatus(0)
                 .treatmentPlan(plan)
                 .suggestedDate(targetDate)

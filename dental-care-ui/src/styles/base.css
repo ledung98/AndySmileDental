@@ -35,7 +35,7 @@ body {
 }
 
 .dark {
-  color: var(--color-neutral-100);
+  color: var(--color-neutral-800);
 
   /* bg-white là Tailwind built-in, không phải token, override tập trung ở đây */
   & .bg-white, &.bg-white {

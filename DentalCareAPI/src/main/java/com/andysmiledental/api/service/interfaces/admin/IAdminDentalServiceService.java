@@ -22,6 +22,6 @@ public interface IAdminDentalServiceService {
     // Xoá mềm dịch vụ
     void delete(Integer serviceId);
 
-    // Kích hoạt hoặc vô hiệu hoá dịch vụ, không cho vô hiệu nếu có booking CONFIRMED/IN_PROGRESS
+    // Kích hoạt hoặc vô hiệu hoá dịch vụ, không cho vô hiệu nếu có booking BOOKED/IN_PROGRESS
     DentalServiceResponse toggleActive(Integer serviceId);
 }

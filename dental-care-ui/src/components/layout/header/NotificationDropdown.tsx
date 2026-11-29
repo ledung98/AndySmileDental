@@ -214,7 +214,7 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-neutral-200 bg-surface-raised shadow-xl dark:border-neutral-700">
+        <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-neutral-200 bg-surface-raised shadow-xl dark:border-neutral-100">
           {/* Header */}
           <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
             <div>

@@ -9,6 +9,7 @@ import { SERVICE_TYPE_LABELS } from "../../../../types/dentalService";
 import { getErrorMessage } from "../../../../utils/errorUtils";
 import type { DentalServiceResponse } from "../../../../types/dentalService";
 import type { DepartmentResponse } from "../../../../types/department";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 interface DentalServiceModalProps {
   editing: DentalServiceResponse | null;
@@ -73,6 +74,7 @@ export default function DentalServiceModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 animate-fadeIn">
+      <DialogA11y onClose={onClose} />
       <div className="bg-white rounded-2xl border border-neutral-200 w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
         <h2 className="text-lg font-medium text-neutral-800 mb-5">
           {editing ? "Chỉnh sửa dịch vụ" : "Thêm dịch vụ mới"}

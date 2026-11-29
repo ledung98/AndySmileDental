@@ -2,6 +2,7 @@
 // isDoctor=true → hiện thêm fields chuyên môn, học vị, khoa
 import type { CreateStaffRequest } from "../../../../api/staffApi";
 import type { DepartmentResponse } from "../../../../types/department";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 const DEGREE_OPTIONS = [
   { value: 0, label: "Bác sĩ" },
@@ -53,9 +54,10 @@ export default function StaffCreateModal({
 
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-xs">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-lg shadow-xl flex flex-col max-h-[85vh] p-0 overflow-hidden">
-        <div className="p-4 border-b border-neutral-100 dark:border-neutral-800">
-          <h2 className="text-base font-semibold text-neutral-800 dark:text-neutral-100">
+        <div className="p-4 border-b border-neutral-100 dark:border-neutral-50">
+          <h2 className="text-base font-semibold text-neutral-800 dark:text-neutral-800">
             Thêm {tabLabel} mới
           </h2>
         </div>
@@ -71,7 +73,7 @@ export default function StaffCreateModal({
               value={form.phoneNumber} onChange={(e) => set("phoneNumber", e.target.value)} />
             <p className="text-xs text-neutral-400 mt-1">
               Mật khẩu mặc định:{" "}
-              <strong className="text-neutral-600 dark:text-neutral-300">
+              <strong className="text-neutral-600 dark:text-neutral-600">
                 {isDoctor ? "Doctor@123" : "Receptionist@123"}
               </strong>. Nhân viên tự đổi khi đăng nhập lần đầu.
             </p>
@@ -133,7 +135,7 @@ export default function StaffCreateModal({
           )}
         </div>
 
-        <div className="p-4 border-t border-neutral-100 dark:border-neutral-800 flex justify-end gap-2 bg-neutral-50 dark:bg-neutral-900/50 rounded-b-xl">
+        <div className="p-4 border-t border-neutral-100 dark:border-neutral-50 flex justify-end gap-2 bg-neutral-50 dark:bg-neutral-50/50 rounded-b-xl">
           <button onClick={onClose} className="btn btn-secondary" disabled={submitting}>Huỷ</button>
           <button onClick={onSubmit} disabled={submitting} className="btn btn-primary disabled:opacity-50">
             {submitting ? "Đang tạo..." : `Tạo ${tabLabel}`}

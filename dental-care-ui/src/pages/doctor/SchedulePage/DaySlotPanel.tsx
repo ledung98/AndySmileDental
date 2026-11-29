@@ -86,8 +86,8 @@ export function DaySlotPanel({
       <div className="card p-5 flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs text-neutral-400 dark:text-neutral-500 uppercase tracking-wide">{dayOfWeek}</p>
-            <p className="text-base font-medium text-neutral-800 dark:text-neutral-200">
+            <p className="text-xs text-neutral-400 dark:text-neutral-300 uppercase tracking-wide">{dayOfWeek}</p>
+            <p className="text-base font-medium text-neutral-800 dark:text-neutral-700">
               {selectedDate.getDate()}/{selectedDate.getMonth() + 1}/{selectedDate.getFullYear()}
             </p>
           </div>
@@ -98,12 +98,12 @@ export function DaySlotPanel({
 
         {/* Empty state khi ngay khong co slot */}
         {daySlots.length === 0 && (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center dark:border-neutral-700 dark:bg-neutral-800/50">
-            <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3 dark:bg-neutral-700">
-              <CalendarPlus size={18} className="text-neutral-400 dark:text-neutral-500" />
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center dark:border-neutral-100 dark:bg-neutral-50/50">
+            <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3 dark:bg-neutral-100">
+              <CalendarPlus size={18} className="text-neutral-400 dark:text-neutral-300" />
             </div>
             <p className="text-sm font-medium text-neutral-600 dark:text-neutral-400">Chưa có ca khám trong ngày này</p>
-            <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-500">Đăng ký ca khám để bắt đầu nhận bệnh nhân</p>
+            <p className="mt-1 text-xs text-neutral-400 dark:text-neutral-300">Đăng ký ca khám để bắt đầu nhận bệnh nhân</p>
           </div>
         )}
 
@@ -114,16 +114,16 @@ export function DaySlotPanel({
               .map((slot) => (
                 <div
                   key={slot.doctorScheduleId}
-                  className="border border-neutral-200 rounded-xl p-4 flex flex-col gap-2 dark:border-neutral-700 dark:bg-neutral-800/40"
+                  className="border border-neutral-200 rounded-xl p-4 flex flex-col gap-2 dark:border-neutral-100 dark:bg-neutral-50/40"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-col gap-1">
-                      <p className="text-sm font-medium text-neutral-800 dark:text-neutral-200">
+                      <p className="text-sm font-medium text-neutral-800 dark:text-neutral-700">
                         {slot.startTime.slice(0, 5)} – {slot.endTime.slice(0, 5)}
                       </p>
                       <p className="text-xs text-neutral-600 dark:text-neutral-400">{slot.serviceName}</p>
                       {slot.roomName && (
-                        <p className="text-xs text-neutral-400 dark:text-neutral-500">Phòng: {slot.roomName}</p>
+                        <p className="text-xs text-neutral-400 dark:text-neutral-300">Phòng: {slot.roomName}</p>
                       )}
                     </div>
                     <div className="flex flex-col items-end gap-1">
@@ -138,7 +138,7 @@ export function DaySlotPanel({
 
                   {/* Thanh tien do so BN da dat */}
                   <div className="flex items-center gap-2">
-                    <div className="flex-1 h-1.5 bg-neutral-100 rounded-full overflow-hidden dark:bg-neutral-700">
+                    <div className="flex-1 h-1.5 bg-neutral-100 rounded-full overflow-hidden dark:bg-neutral-100">
                       <div
                         className="h-full bg-dental-500 rounded-full transition-all"
                         style={{ width: `${Math.min(100, (slot.currentSlots / slot.maxSlots) * 100)}%` }}

@@ -26,7 +26,7 @@ public interface DentalServiceRepository extends JpaRepository<DentalService, In
     @Query(value = "SELECT COUNT(*) > 0 FROM dental_service WHERE service_name = :name AND department_id = :departmentId AND is_deleted = false AND service_id <> :excludeId", nativeQuery = true)
     boolean existsByNameAndDepartmentExcludingId(@Param("name") String name, @Param("departmentId") Integer departmentId, @Param("excludeId") Integer excludeId);
 
-    // Kiểm tra dịch vụ có đang có booking CONFIRMED(1) hoặc IN_PROGRESS(3) không (dùng khi vô hiệu hoá)
+    // Kiểm tra dịch vụ có đang có booking BOOKED(1) hoặc IN_PROGRESS(3) không (dùng khi vô hiệu hoá)
     @Query(value = "SELECT COUNT(*) > 0 FROM booking b JOIN doctor_schedule ds ON ds.doctor_schedule_id = b.doctor_schedule_id WHERE ds.service_id = :serviceId AND b.booking_status IN (1, 3)", nativeQuery = true)
     boolean existsActiveBookingByServiceId(@Param("serviceId") Integer serviceId);
 

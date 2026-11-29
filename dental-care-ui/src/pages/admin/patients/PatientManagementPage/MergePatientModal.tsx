@@ -3,6 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { mergePatients } from "../../../../api/patientApi";
 import { getErrorMessage } from "../../../../utils/errorUtils";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 interface MergePatientModalProps {
   onMerged: () => void;
@@ -43,6 +44,7 @@ export default function MergePatientModal({ onMerged, onClose }: MergePatientMod
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+      <DialogA11y onClose={onClose} />
       <div className="card p-0 w-full max-w-md">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <h2 className="text-base font-medium text-neutral-800">Merge hồ sơ bệnh nhân</h2>

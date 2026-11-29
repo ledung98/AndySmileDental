@@ -77,7 +77,7 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
 
         int bookingStatus = booking.getBookingStatus();
         if (bookingStatus != 1 && bookingStatus != 2) {
-            throw new ConflictException("Chỉ có thể chuyển bác sĩ cho booking CONFIRMED hoặc CHECKED_IN");
+            throw new ConflictException("Chỉ có thể chuyển bác sĩ cho booking BOOKED hoặc CHECKED_IN");
         }
         DoctorSchedule currentSchedule = booking.getDoctorSchedule();
         if (currentSchedule == null) {
@@ -288,10 +288,10 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         Account receptionist = accountRepository.findById(receptionistAccountId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản lễ tân"));
 
-        // Chỉ cho phép check-in khi đang CONFIRMED(1)
+        // Chỉ cho phép check-in khi đang BOOKED(1)
         if (booking.getBookingStatus() != 1) {
             throw new BadRequestException(
-                    "Chỉ có thể check-in booking đang CONFIRMED. " +
+                    "Chỉ có thể check-in booking đang BOOKED. " +
                     "Trạng thái hiện tại: " + booking.getBookingStatus()
             );
         }

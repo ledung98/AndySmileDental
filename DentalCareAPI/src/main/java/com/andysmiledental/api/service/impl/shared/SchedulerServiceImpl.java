@@ -37,7 +37,7 @@ public class SchedulerServiceImpl implements ISchedulerService {
     private final BookingSsePublisher bookingSsePublisher;
 
 
-    // Job nhắc lịch hẹn: lấy tất cả booking CONFIRMED ngày mai, gửi notification cho từng bệnh nhân
+    // Job nhắc lịch hẹn: lấy tất cả booking BOOKED ngày mai, gửi notification cho từng bệnh nhân
     @Override
     public void sendAppointmentReminders() {
         LocalDate tomorrow = LocalDate.now().plusDays(1);
@@ -142,7 +142,7 @@ public class SchedulerServiceImpl implements ISchedulerService {
         }
     }
 
-    // Job đánh NO_SHOW: tìm booking BOOKED(1) hoặc CONFIRMED(2) đã qua ngày hẹn mà không check-in,
+    // Job đánh NO_SHOW: tìm booking BOOKED(1) đã qua ngày hẹn mà không check-in,
     // chuyển sang NO_SHOW(6), tăng cả 2 counter, khóa tài khoản khi consecutive_noshow_count đạt 3.
     // Không khóa Admin duy nhất còn lại trong hệ thống.
     @Override

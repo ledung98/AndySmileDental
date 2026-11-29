@@ -19,6 +19,7 @@ import AppointmentsTab from "./AppointmentsTab";
 import MedicalHistoryTab from "./MedicalHistoryTab";
 import ProfileTab from "./ProfileTab";
 import PageLoadingSkeleton from "../../../../components/ui/PageLoadingSkeleton";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 type TabKey = "overview" | "appointments" | "history" | "profile";
 
@@ -154,6 +155,7 @@ export default function AdminPatientDetailPage() {
 
       {showLockModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+          <DialogA11y onClose={() => setShowLockModal(false)} />
           <div className="card w-full max-w-sm p-6 space-y-4">
             <h2 className="text-lg font-medium text-neutral-800">
               {patient.accountLocked ? "Mở khoá tài khoản" : "Khoá tài khoản"}

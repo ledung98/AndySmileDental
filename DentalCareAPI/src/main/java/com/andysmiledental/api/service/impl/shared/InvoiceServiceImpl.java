@@ -537,9 +537,10 @@ public class InvoiceServiceImpl implements IInvoiceService {
         PaymentSchedule schedule = paymentScheduleRepository.findById(paymentScheduleId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy kỳ thanh toán"));
 
-        // Chỉ thu kỳ đang PENDING (0) — kỳ PAID hoặc OVERDUE không thu lại
-        if (schedule.getStatus() != 0) {
-            throw new BadRequestException("Kỳ thanh toán này đã được xử lý trước đó, không thể thu lại");
+        // Kỳ PENDING (0) và OVERDUE (2) đều được thu; quá hạn chỉ là cảnh báo, không chặn thu tiền.
+        // Chỉ chặn kỳ đã PAID (1) để không thu trùng.
+        if (schedule.getStatus() == 1) {
+            throw new BadRequestException("Kỳ thanh toán này đã được thu trước đó, không thể thu lại");
         }
 
         TreatmentPlan plan = schedule.getTreatmentPlan();

@@ -194,7 +194,7 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
         return toResponse(profile);
     }
 
-    // Xoá mềm profile; chặn nếu đang có booking PENDING(0) hoặc CONFIRMED(1)
+    // Xoá mềm profile; chặn nếu đang có booking PENDING(0) hoặc BOOKED(1)
     @Override
     @Transactional
     public void deleteProfile(String profileId, String accountId) {

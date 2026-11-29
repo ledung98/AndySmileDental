@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { formatCurrency, formatDateTime } from "../../../../utils/formatUtils";
 import { exportInvoicePdfForAdmin } from "../../../../api/invoiceApi";
 import type { InvoiceResponse } from "../../../../api/invoiceApi";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 interface PaymentSuccessModalProps {
   invoice: InvoiceResponse;
@@ -37,6 +38,7 @@ export default function PaymentSuccessModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-md rounded-2xl border border-neutral-200">
         <div className="p-5 border-b border-neutral-200 flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-dental-50 flex items-center justify-center text-dental-600">

@@ -1,6 +1,7 @@
 // Modal tạo Invoice PENDING từ phiếu chỉ định, bước thu tiền được thực hiện tại tab Chờ thu.
 import { formatCurrency } from "../../../../utils/formatUtils";
 import type { ServiceOrderResponse } from "../../../../api/serviceOrderApi";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 // Item tạm — thu ngân có thể sửa đơn giá trước khi xác nhận
 export interface DraftInvoiceItem {
@@ -38,6 +39,7 @@ export default function CreateInvoiceModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-neutral-200">
         <div className="flex items-center justify-between p-5 border-b border-neutral-200">
           <div>

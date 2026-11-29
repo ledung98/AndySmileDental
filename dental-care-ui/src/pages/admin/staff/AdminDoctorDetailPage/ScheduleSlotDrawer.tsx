@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { X, Clock, MapPin, CheckCircle, XCircle, Users } from "lucide-react";
 import { getAdminScheduleWithBookings } from "../../../../api/scheduleApi";
 import type { ScheduleWithBookings, BookingInSlot } from "../../../../api/scheduleApi";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 // Badge màu theo trạng thái booking trong slot
 const BOOKING_STATUS_BADGE: Record<number, string> = {
@@ -91,6 +92,7 @@ export default function ScheduleSlotDrawer({ scheduleId, onClose }: Props) {
 
       {/* Panel drawer bên phải */}
       <div className="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 shadow-2xl flex flex-col">
+        <DialogA11y onClose={onClose} panelIsParent />
         {/* Header */}
         <div className="p-5 border-b border-neutral-100 flex items-center justify-between shrink-0">
           <h2 className="text-base font-medium text-neutral-800">Chi tiết ca làm việc</h2>

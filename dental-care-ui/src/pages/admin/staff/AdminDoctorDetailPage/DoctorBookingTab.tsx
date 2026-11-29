@@ -7,6 +7,7 @@ import type { BookingItem } from "../../../../types/booking";
 import type { MedicalRecordResponse } from "../../../../api/medicalRecordApi";
 import StatusBadge from "../../../../components/ui/StatusBadge";
 import { getBookingStatusVariant } from "../../../../utils/bookingUtils";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 type QuickFilter = "today" | "upcoming" | "done" | "cancelled" | "all";
 
@@ -278,6 +279,7 @@ export default function DoctorBookingTab({ staffId }: Props) {
       {/* Modal xem phiếu khám */}
       {selectedBooking && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-xs">
+          <DialogA11y onClose={closeModal} />
           <div className="card w-full max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden">
             {/* Header */}
             <div className="p-4 border-b border-neutral-100 flex items-center justify-between shrink-0">

@@ -2,6 +2,7 @@
 import { X } from "lucide-react";
 import type { BookingItem } from "../../../../types/booking";
 import type { MedicalRecordResponse } from "../../../../api/medicalRecordApi";
+import DialogA11y from "../../../../components/shared/DialogA11y";
 
 function formatTime(t: string | null | undefined) {
   if (!t) return "—";
@@ -35,6 +36,7 @@ export default function BookingMedicalRecordModal({
 }: Props) {
   return (
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-xs">
+      <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden">
         {/* Header */}
         <div className="p-4 border-b border-neutral-100 flex items-center justify-between shrink-0">

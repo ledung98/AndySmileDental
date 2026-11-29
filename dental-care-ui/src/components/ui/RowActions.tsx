@@ -34,7 +34,7 @@ const INLINE_VARIANT_CLASS: Record<RowActionVariant, string> = {
 
 const DROPDOWN_VARIANT_CLASS: Record<RowActionVariant, string> = {
   primary: "text-teal-700 dark:text-teal-400",
-  secondary: "text-neutral-700 dark:text-neutral-300",
+  secondary: "text-neutral-700 dark:text-neutral-600",
   danger: "text-red-600 dark:text-red-400",
   warning: "text-amber-600 dark:text-amber-400",
 };
@@ -109,7 +109,7 @@ function DropdownMenu({ actions }: { actions: RowAction[] }) {
         <div
           data-row-menu-dropdown
           style={{ position: "fixed", top: pos.top, right: pos.right, zIndex: 99999 }}
-          className="w-44 bg-surface-raised border border-neutral-200 dark:border-neutral-700 rounded-xl shadow-lg overflow-hidden"
+          className="w-44 bg-surface-raised border border-neutral-200 dark:border-neutral-100 rounded-xl shadow-lg overflow-hidden"
         >
           {actions.map((action, i) => (
             <button
@@ -121,7 +121,7 @@ function DropdownMenu({ actions }: { actions: RowAction[] }) {
                 setPos(null);
                 action.onClick();
               }}
-              className={`w-full text-left px-4 py-2.5 text-sm transition-colors disabled:opacity-50 hover:[background:rgba(224,255,255,0.55)] dark:hover:bg-neutral-800 ${
+              className={`w-full text-left px-4 py-2.5 text-sm transition-colors disabled:opacity-50 hover:[background:rgba(224,255,255,0.55)] dark:hover:bg-neutral-50 ${
                 DROPDOWN_VARIANT_CLASS[action.variant ?? "secondary"]
               }`}
             >

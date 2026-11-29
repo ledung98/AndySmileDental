@@ -20,7 +20,7 @@ public interface IPatientProfileService {
     // Sửa thông tin profile; không cho sửa relationship_type của profile SELF
     PatientProfileResponse updateProfile(String profileId, UpdatePatientProfileRequest request, String accountId);
 
-    // Xoá mềm profile; chặn nếu đang có booking PENDING hoặc CONFIRMED
+    // Xoá mềm profile; chặn nếu đang có booking PENDING hoặc BOOKED
     void deleteProfile(String profileId, String accountId);
 
     // Khôi phục profile đã xoá mềm

@@ -5,6 +5,7 @@ import { getRescheduleSlots } from "../../../api/bookingApi";
 import type { BookingResult, AvailableSlotItem } from "../../../api/bookingPublicApi";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { isSlotStarted } from "../../../utils/bookingUtils";
+import DialogA11y from "../../../components/shared/DialogA11y";
 
 // Tính min/max date cho input dời lịch.
 // Nếu có suggestedDate (booking tái khám): cho phép chọn trong suggested +/- 7 ngày.
@@ -74,6 +75,7 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <DialogA11y onClose={onClose} />
       <div className="bg-surface-raised rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div>
           <h2 className="text-base font-medium text-neutral-800">Dời lịch tái khám</h2>
