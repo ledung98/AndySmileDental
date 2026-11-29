@@ -203,6 +203,34 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             @Param("workDate") LocalDate workDate,
             @Param("doctorStaffId") String doctorStaffId);
 
+    // Slot còn chỗ của một dịch vụ trong khoảng ngày, dùng cho dải ngày và lịch tháng ở luồng đặt lịch.
+    // Cùng điều kiện với findAvailableSlots, chỉ thay một ngày bằng khoảng ngày.
+    @Query("SELECT ds FROM DoctorSchedule ds " +
+            "JOIN FETCH ds.doctor d " +
+            "WHERE ds.service.serviceId = :serviceId " +
+            "AND ds.workDate BETWEEN :fromDate AND :toDate " +
+            "AND ds.confirmStatus = 2 " +
+            "AND ds.status = 0 " +
+            "AND ds.currentSlots < ds.maxSlots " +
+            "AND ds.active = true " +
+            "AND (:doctorStaffId IS NULL OR d.staffId = :doctorStaffId) " +
+            "ORDER BY ds.workDate ASC, ds.startTime ASC")
+    List<DoctorSchedule> findAvailableSlotsInRange(
+            @Param("serviceId") Integer serviceId,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate,
+            @Param("doctorStaffId") String doctorStaffId);
+
+    // Ngày xa nhất đã có lịch đã duyệt cho dịch vụ (kể cả đã đầy), để phân biệt "Chưa mở" với "Hết chỗ"
+    @Query("SELECT MAX(ds.workDate) FROM DoctorSchedule ds " +
+            "WHERE ds.service.serviceId = :serviceId " +
+            "AND ds.confirmStatus = 2 " +
+            "AND ds.active = true " +
+            "AND (:doctorStaffId IS NULL OR ds.doctor.staffId = :doctorStaffId)")
+    LocalDate findLastOpenDate(
+            @Param("serviceId") Integer serviceId,
+            @Param("doctorStaffId") String doctorStaffId);
+
     /*
      * CONSULTATION auto-assign — tìm slot khả dụng cho dịch vụ tư vấn (service_type=3).
      * Sắp xếp theo current_slots ASC để gán cho bác sĩ ít bệnh nhân nhất (load balancing).

@@ -7,6 +7,7 @@ import type { BookingResult, AvailableSlotItem } from "../../../api/bookingPubli
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { isSlotStarted } from "../../../utils/bookingUtils";
 import { toLocalIso } from "../../../utils/formatUtils";
+import { addDays, dowShort, fmtDayMonth } from "../BookingFlowPage/bookingFlowDates";
 import DialogA11y from "../../../components/shared/DialogA11y";
 
 // Tính min/max date cho input dời lịch theo giờ địa phương (không dùng toISOString vì lệch 1 ngày ở UTC+7).
@@ -55,6 +56,9 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
   // Ngày mặc định: ngày gợi ý nếu còn trong khoảng cho phép, nếu không thì ngày sớm nhất được chọn
   const initialDate = booking.suggestedDate && booking.suggestedDate >= min ? booking.suggestedDate : min;
   const [selectedDate, setSelectedDate] = useState(initialDate);
+  // Mọi ngày từ min đến max để hiện thành dải nút bấm thay cho ô chọn ngày
+  const windowDays: string[] = [];
+  for (let d = min; d <= max && windowDays.length < 62; d = addDays(d, 1)) windowDays.push(d);
   const [slots, setSlots] = useState<AvailableSlotItem[]>([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
@@ -108,17 +112,34 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
           </p>
         </div>
 
-        <div>
-          <label className="form-label" htmlFor="reschedule-date">Chọn ngày khám</label>
-          <input
-            id="reschedule-date"
-            type="date"
-            className="form-input w-full"
-            min={min}
-            max={max}
-            value={selectedDate}
-            onChange={e => setSelectedDate(e.target.value)}
-          />
+        {/* Dải ngày trong khoảng cho phép (tối đa 15 ngày quanh ngày gợi ý), ngày gợi ý có đánh dấu */}
+        <div role="group" aria-labelledby="reschedule-date-label">
+          <p id="reschedule-date-label" className="form-label">Chọn ngày khám</p>
+          <div className="grid grid-cols-5 sm:grid-cols-7 gap-1.5">
+            {windowDays.map(iso => {
+              const selected = iso === selectedDate;
+              const suggested = iso === booking.suggestedDate;
+              return (
+                <button
+                  key={iso}
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={`${fmtDateShort(iso)}${suggested ? ", ngày bác sĩ hẹn" : ""}`}
+                  onClick={() => setSelectedDate(iso)}
+                  className={[
+                    "rounded-xl border py-1.5 flex flex-col items-center min-h-14 transition-colors",
+                    selected
+                      ? "border-dental-500 bg-dental-50 text-dental-800 dark:bg-dental-500/15 dark:text-dental-100"
+                      : "border-neutral-200 text-neutral-700 hover:border-dental-300",
+                  ].join(" ")}
+                >
+                  <span className="text-[11px] font-medium">{dowShort(iso)}</span>
+                  <span className="text-sm font-semibold tabular-nums">{fmtDayMonth(iso)}</span>
+                  {suggested && <span className="text-[9px] text-dental-700 dark:text-dental-200">Bác sĩ hẹn</span>}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div role="group" aria-labelledby="reschedule-slot-label">

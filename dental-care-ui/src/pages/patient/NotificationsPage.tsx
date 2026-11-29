@@ -102,7 +102,16 @@ export default function NotificationsPage() {
   }, [fetchNotifications]);
 
   // Đánh dấu một thông báo là đã đọc khi bấm vào
+  // Thông báo cần chọn giờ tái khám: mở thẳng modal chọn giờ của đúng lịch trong Lịch hẹn của tôi
+  const openFollowUpPick = (notification: NotificationItem) => {
+    if (notification.notificationType === 4 && notification.referenceId
+        && notification.title.toLowerCase().includes("tái khám")) {
+      navigate(`/patient/bookings?pick=${notification.referenceId}`);
+    }
+  };
+
   const handleMarkRead = async (notification: NotificationItem) => {
+    openFollowUpPick(notification);
     if (notification.read) return;
     try {
       await markAsRead(notification.notificationId);

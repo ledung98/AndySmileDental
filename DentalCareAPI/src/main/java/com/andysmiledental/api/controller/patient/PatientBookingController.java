@@ -97,10 +97,12 @@ public class PatientBookingController {
     @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<ApiResponse<BookingResponse>> createBooking(
             @Valid @RequestBody CreateBookingRequest request,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
             @AuthenticationPrincipal CustomUserDetails userDetails) {
 
         String accountId = userDetails.getAccountId();
-        BookingResponse response = patientBookingService.createBooking(request, accountId);
+        // Idempotency-Key không bắt buộc để script cũ vẫn chạy; giao diện luôn gửi để bấm lại không tạo lịch trùng
+        BookingResponse response = patientBookingService.createBooking(request, accountId, idempotencyKey);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Đặt lịch thành công", response));
     }

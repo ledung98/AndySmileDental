@@ -1,7 +1,9 @@
-import { Check, CalendarDays, RotateCcw, Home, Clipboard } from "lucide-react";
+import { useState } from "react";
+import { Check, CalendarDays, RotateCcw, Home, Clipboard, Copy, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { fmtTimeRange } from "./bookingFlowDates";
 import type { BookingResult } from "../../../api/bookingPublicApi";
-import { fmtTime } from "./bookingFlowConstants";
 import BookingFlowReveal from "./BookingFlowReveal";
 
 interface BookingFlowSuccessProps {
@@ -10,10 +12,25 @@ interface BookingFlowSuccessProps {
   durationMinutes?: number;
   // Đưa luồng đặt lịch về bước 1; navigate("/booking") không remount vì đang ở đúng route này
   onRestart: () => void;
+  // Đặt cùng khung giờ cho người thân: về bước xác nhận, chọn hồ sơ khác
+  onBookForOther: () => void;
 }
 
-export default function BookingFlowSuccess({ bookingResult, durationMinutes, onRestart }: BookingFlowSuccessProps) {
+export default function BookingFlowSuccess({ bookingResult, durationMinutes, onRestart, onBookForOther }: BookingFlowSuccessProps) {
   const navigate = useNavigate();
+  const [copied, setCopied] = useState(false);
+
+  // Sao chép mã lịch hẹn để đưa lễ tân hoặc gửi cho người thân
+  const copyCode = async () => {
+    try {
+      await navigator.clipboard.writeText(bookingResult.bookingCode);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast.error("Không sao chép được, hãy ghi lại mã lịch hẹn");
+    }
+  };
+  const timeRange = fmtTimeRange(bookingResult.startTime, bookingResult.endTime, durationMinutes);
 
   const dateStr = new Date(bookingResult.workDate + "T00:00:00").toLocaleDateString("vi-VN", {
     weekday: "long",
@@ -22,11 +39,14 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
     year: "numeric",
   });
 
-  // Link thêm vào Google Calendar: giờ kết thúc = giờ bắt đầu + thời lượng dịch vụ (không có thì 30 phút)
+  // Link thêm vào Google Calendar: giờ kết thúc lấy từ khung giờ; thiếu thì cộng thời lượng dịch vụ (mặc định 30 phút)
   const calendarMinutes = durationMinutes && durationMinutes > 0 ? durationMinutes : 30;
   const startDt = bookingResult.workDate.replace(/-/g, "") + "T" +
     bookingResult.startTime.replace(/:/g, "").slice(0, 6);
   const endDt = (() => {
+    if (bookingResult.endTime) {
+      return bookingResult.workDate.replace(/-/g, "") + "T" + bookingResult.endTime.replace(/:/g, "").slice(0, 4) + "00";
+    }
     const [h, m] = bookingResult.startTime.split(":").map(Number);
     const totalMin = Math.min(h * 60 + m + calendarMinutes, 23 * 60 + 59);
     const eh = Math.floor(totalMin / 60).toString().padStart(2, "0");
@@ -60,9 +80,19 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
         {/* Chi tiết lịch hẹn */}
         <BookingFlowReveal delay={100}>
           <div className="card rounded-2xl text-left space-y-3 text-sm">
-            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-              <p className="font-medium text-neutral-700">Chi tiết lịch hẹn</p>
-              <span className="badge badge-success text-[10px]">{bookingResult.bookingCode}</span>
+            {/* Mã lịch hẹn lớn, có nút sao chép: đưa mã này cho lễ tân khi đến */}
+            <div className="pb-3 border-b border-neutral-100">
+              <p className="text-xs text-neutral-500">Mã lịch hẹn</p>
+              <div className="flex items-center justify-between gap-3 mt-1">
+                <span className="text-xl font-semibold tracking-wide text-neutral-900 tabular-nums">
+                  {bookingResult.bookingCode}
+                </span>
+                <button type="button" className="btn btn-secondary text-xs min-h-9" onClick={copyCode}>
+                  {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
+                  {copied ? "Đã sao chép" : "Sao chép"}
+                </button>
+              </div>
+              <p className="text-xs text-neutral-500 mt-1.5">Đưa mã này cho lễ tân khi đến khám.</p>
             </div>
             <div className="flex justify-between">
               <span className="text-neutral-400">Bệnh nhân</span>
@@ -82,9 +112,7 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
             </div>
             <div className="flex justify-between">
               <span className="text-neutral-400">Giờ</span>
-              <span className="font-medium text-dental-700">
-                {fmtTime(bookingResult.startTime)}
-              </span>
+              <span className="font-medium text-dental-700 dark:text-dental-200 tabular-nums">{timeRange}</span>
             </div>
             {bookingResult.roomName && (
               <div className="flex justify-between">
@@ -142,8 +170,12 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
               <CalendarDays size={15} />
               Xem lịch hẹn của tôi
             </button>
+            <button type="button" className="btn btn-secondary w-full" onClick={onBookForOther}>
+              <UserPlus size={14} /> Đặt cùng giờ cho người thân
+            </button>
             <div className="flex gap-2.5">
               <button
+                type="button"
                 className="btn btn-secondary flex-1"
                 onClick={onRestart}
               >

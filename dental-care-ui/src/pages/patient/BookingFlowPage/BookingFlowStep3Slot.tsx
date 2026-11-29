@@ -1,209 +1,136 @@
-import { Clock, ChevronLeft } from "lucide-react";
-import type { AvailableSlotItem } from "../../../api/bookingPublicApi";
-import { fmtTime } from "./bookingFlowConstants";
+import { useState } from "react";
+import { ChevronLeft, Clock } from "lucide-react";
+import type { AvailableSlotItem, DentalServiceItem } from "../../../api/bookingPublicApi";
 import { isSlotStarted } from "../../../utils/bookingUtils";
-import BookingFlowReveal from "./BookingFlowReveal";
+import BookingFlowDatePicker from "./BookingFlowDatePicker";
 import { BookingFlowCardSkeleton } from "./BookingFlowStepBar";
-
-type SlotSessionFilter = "all" | "morning" | "afternoon" | "evening";
-
-// Nhãn và icon cho segmented tabs buổi trong ngày
-const SESSION_TABS: { value: SlotSessionFilter; label: string; icon: string }[] = [
-  { value: "all",       label: "Cả ngày", icon: "☀️" },
-  { value: "morning",   label: "Sáng",    icon: "🌅" },
-  { value: "afternoon", label: "Chiều",   icon: "🌤️" },
-  { value: "evening",   label: "Tối",     icon: "🌙" },
-];
+import { fmtTimeRange } from "./bookingFlowDates";
 
 interface Step3SlotProps {
+  service: DentalServiceItem;
+  doctorId: string | null;
+  doctorName: string | null;
+  workDate: string;
+  onDateChange: (date: string) => void;
   loading: boolean;
   slots: AvailableSlotItem[];
-  slotSessionFilter: SlotSessionFilter;
-  setSlotSessionFilter: (v: SlotSessionFilter) => void;
-  slotAvailableOnly: boolean;
-  setSlotAvailableOnly: (v: (prev: boolean) => boolean) => void;
+  selectedSlotId: string | null;
   onSelectSlot: (slot: AvailableSlotItem) => void;
   onBack: () => void;
 }
 
+// Nhóm khung theo buổi trong ngày
+const SESSIONS = [
+  { name: "Buổi sáng", match: (h: number) => h < 12 },
+  { name: "Buổi chiều", match: (h: number) => h >= 12 && h < 17 },
+  { name: "Buổi tối", match: (h: number) => h >= 17 },
+];
+
+// Bước "Khung giờ" theo canvas: đổi ngày ngay tại chỗ, ẩn khung đã qua, mỗi khung ghi giờ bắt đầu đến kết thúc
 export default function BookingFlowStep3Slot({
+  service,
+  doctorId,
+  doctorName,
+  workDate,
+  onDateChange,
   loading,
   slots,
-  slotSessionFilter,
-  setSlotSessionFilter,
-  slotAvailableOnly,
-  setSlotAvailableOnly,
+  selectedSlotId,
   onSelectSlot,
   onBack,
 }: Step3SlotProps) {
-  // Áp filter buổi + chỉ còn trống
-  const filteredSlots = slots.filter((slot) => {
-    const hour = parseInt(slot.startTime.slice(0, 2), 10);
-    if (slotSessionFilter === "morning"   && hour >= 12)         return false;
-    if (slotSessionFilter === "afternoon" && (hour < 12 || hour >= 17)) return false;
-    if (slotSessionFilter === "evening"   && hour < 17)          return false;
-    if (slotAvailableOnly && (slot.remainingSlots === 0 || isSlotStarted(slot.workDate, slot.startTime))) return false;
-    return true;
-  });
+  const [showPast, setShowPast] = useState(false);
+  const pastCount = slots.filter((s) => isSlotStarted(s.workDate, s.startTime)).length;
+  const visible = slots.filter((s) => showPast || !isSlotStarted(s.workDate, s.startTime));
+  const anyDoctor = doctorId === null;
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center gap-2">
-        <Clock size={18} className="text-dental-500 shrink-0" />
-        <h2 className="font-medium text-neutral-700">Chọn khung giờ</h2>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-medium text-neutral-800">Chọn ngày và khung giờ</h2>
+        <p className="text-sm text-neutral-500 mt-0.5">
+          {service.serviceName}
+          {service.durationMinutes ? ` · ${service.durationMinutes} phút` : ""}
+          {doctorName ? ` · ${doctorName}` : ""}
+        </p>
       </div>
 
-      {/* Filter row: Segmented tabs + toggle "Chỉ còn trống" */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-        {/* Segmented control — thay thế <select> dropdown */}
-        <div className="flex p-1 bg-neutral-100 rounded-xl flex-1">
-          {SESSION_TABS.map((tab) => {
-            const active = slotSessionFilter === tab.value;
-            return (
-              <button
-                key={tab.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSlotSessionFilter(tab.value)}
-                className={[
-                  "flex-1 min-h-11 flex items-center justify-center gap-1 py-1.5 text-xs font-medium rounded-lg transition-colors duration-200",
-                  active
-                    ? "bg-white text-dental-700 shadow-sm"
-                    : "text-neutral-500 hover:text-neutral-700",
-                ].join(" ")}
-              >
-                <span aria-hidden="true">{tab.icon}</span>
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <BookingFlowDatePicker
+        serviceId={service.serviceId}
+        doctorStaffId={doctorId}
+        value={workDate}
+        onChange={onDateChange}
+        autoSelectEarliest
+      />
 
-        {/* Toggle "Chỉ còn trống" dạng switch */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={slotAvailableOnly}
-          onClick={() => setSlotAvailableOnly((v) => !v)}
-          className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-neutral-200 bg-white hover:border-dental-200 transition-colors shrink-0"
-        >
-          <span className="text-xs text-neutral-600 font-medium whitespace-nowrap">Chỉ còn trống</span>
-          <div
-            className={[
-              "relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200",
-              slotAvailableOnly ? "bg-dental-500" : "bg-neutral-200",
-            ].join(" ")}
-          >
-            <span
-              className={[
-                "inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow-sm transition-transform duration-200",
-                slotAvailableOnly ? "translate-x-[18px]" : "translate-x-[3px]",
-              ].join(" ")}
-            />
-          </div>
-        </button>
-      </div>
-
-      {/* Danh sách slot */}
       {loading ? (
-        <BookingFlowCardSkeleton count={4} />
-      ) : filteredSlots.length === 0 ? (
-        <BookingFlowReveal>
-          <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center">
-            <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-              <Clock size={18} className="text-neutral-400" />
-            </div>
-            <p className="text-sm font-medium text-neutral-600">Không có khung giờ phù hợp</p>
-            <p className="text-xs text-neutral-400 mt-1">Thử đổi buổi hoặc bỏ lọc "Chỉ còn trống"</p>
-            <button
-              className="btn btn-secondary text-xs mt-4"
-              onClick={() => {
-                setSlotSessionFilter("all");
-                setSlotAvailableOnly(() => false);
-              }}
-            >
-              Khôi phục bộ lọc
-            </button>
-          </div>
-        </BookingFlowReveal>
+        <BookingFlowCardSkeleton count={2} />
+      ) : visible.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-8 px-4 text-center">
+          <Clock size={18} className="text-neutral-400 mx-auto mb-2" aria-hidden="true" />
+          <p className="text-sm font-medium text-neutral-600">Ngày này không còn khung giờ trống</p>
+          <p className="text-xs text-neutral-500 mt-1">Chọn ngày khác có ghi số khung trên dải ngày phía trên.</p>
+        </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {filteredSlots.map((slot, i) => {
-            const isPast = isSlotStarted(slot.workDate, slot.startTime);
-            const isFull = slot.remainingSlots === 0;
-            // Slot đã qua giờ hoặc hết chỗ đều không cho chọn
-            const isDisabled = isPast || isFull;
-            const isLow = slot.remainingSlots > 0 && slot.remainingSlots <= 3;
+        <div className="space-y-5">
+          {SESSIONS.map((session) => {
+            const list = visible.filter((s) => session.match(parseInt(s.startTime.slice(0, 2), 10)));
+            if (list.length === 0) return null;
             return (
-              <BookingFlowReveal key={slot.doctorScheduleId} delay={i * 50}>
-                <button
-                  type="button"
-                  onClick={() => !isDisabled && onSelectSlot(slot)}
-                  disabled={isDisabled}
-                  className={[
-                    "card w-full text-left transition-all group",
-                    isDisabled
-                      ? "opacity-50 cursor-not-allowed bg-neutral-50 border-neutral-200"
-                      : "hover:border-dental-300 hover:bg-dental-50/50 hover:shadow-sm cursor-pointer",
-                  ].join(" ")}
-                >
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2.5">
-                      <div
+              <div key={session.name} role="group" aria-label={session.name} className="space-y-2.5">
+                <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">{session.name}</p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  {list.map((slot) => {
+                    const past = isSlotStarted(slot.workDate, slot.startTime);
+                    const selected = slot.doctorScheduleId === selectedSlotId;
+                    const low = slot.remainingSlots <= 2;
+                    return (
+                      <button
+                        key={slot.doctorScheduleId}
+                        type="button"
+                        disabled={past}
+                        aria-pressed={selected}
+                        onClick={() => onSelectSlot(slot)}
                         className={[
-                          "w-8 h-8 rounded-lg flex items-center justify-center transition-colors",
-                          isDisabled ? "bg-neutral-100" : "bg-dental-50 group-hover:bg-dental-100",
+                          "rounded-xl border px-3 py-2.5 text-left min-h-14 transition-colors",
+                          past
+                            ? "border-neutral-100 bg-neutral-50 text-neutral-400 cursor-not-allowed"
+                            : selected
+                              ? "border-dental-500 bg-dental-50 dark:bg-dental-500/15"
+                              : "border-neutral-200 bg-white hover:border-dental-300 hover:bg-dental-50/50 dark:hover:bg-dental-500/10",
                         ].join(" ")}
                       >
-                        <Clock
-                          size={14}
-                          className={isDisabled ? "text-neutral-400" : "text-dental-500"}
-                        />
-                      </div>
-                      <span
-                        className={[
-                          "font-medium text-sm",
-                          isDisabled ? "text-neutral-400" : "text-dental-700",
-                        ].join(" ")}
-                      >
-                        {fmtTime(slot.startTime)}
-                      </span>
-                    </div>
-
-                    {/* Badge trạng thái — pulse khi còn ít chỗ */}
-                    {isPast ? (
-                      <span className="badge badge-neutral">Đã qua giờ</span>
-                    ) : isFull ? (
-                      <span className="badge badge-neutral">Hết chỗ</span>
-                    ) : isLow ? (
-                      <span className="badge badge-warning motion-safe:animate-pulse">
-                        Còn {slot.remainingSlots} chỗ
-                      </span>
-                    ) : (
-                      <span className="badge badge-success">
-                        Còn {slot.remainingSlots} chỗ
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="mt-2.5 pt-2.5 border-t border-neutral-100 flex items-center justify-between">
-                    <span className="text-xs text-neutral-500">
-                      {slot.doctorName}
-                      {slot.roomName ? ` · ${slot.roomName}` : ""}
-                    </span>
-                    <span className="text-xs text-neutral-400">
-                      {new Date(slot.workDate + "T00:00:00").toLocaleDateString("vi-VN")}
-                    </span>
-                  </div>
-                </button>
-              </BookingFlowReveal>
+                        <span className="block text-sm font-semibold text-neutral-800 tabular-nums">
+                          {fmtTimeRange(slot.startTime, slot.endTime, service.durationMinutes)}
+                        </span>
+                        <span
+                          className={`block text-xs mt-0.5 ${
+                            past ? "" : low ? "text-amber-700 dark:text-amber-300" : "text-neutral-500"
+                          }`}
+                        >
+                          {past ? "Đã qua giờ" : `Còn ${slot.remainingSlots} chỗ`}
+                          {anyDoctor && !past ? ` · ${slot.doctorName}` : ""}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             );
           })}
+          {pastCount > 0 && (
+            <button
+              type="button"
+              className="text-xs text-dental-700 dark:text-dental-200 underline underline-offset-2"
+              onClick={() => setShowPast(!showPast)}
+            >
+              {showPast ? "Ẩn khung giờ đã qua" : `Hiện ${pastCount} khung giờ đã qua trong ngày`}
+            </button>
+          )}
         </div>
       )}
 
-      <button className="btn btn-secondary text-sm" onClick={onBack}>
+      <button type="button" className="btn btn-secondary text-sm" onClick={onBack}>
         <ChevronLeft size={14} /> Quay lại
       </button>
     </div>

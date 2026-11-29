@@ -23,6 +23,8 @@ public class AvailableSlotResponse {
 
     private LocalDate workDate;
     private LocalTime startTime;
+    // Giờ kết thúc để giao diện hiện "08:00 đến 08:30"
+    private LocalTime endTime;
 
     // Số chỗ còn lại = max_slots - current_slots
     private int remainingSlots;

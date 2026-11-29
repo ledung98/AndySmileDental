@@ -1,37 +1,50 @@
-// Lưu/đọc/xóa tiến trình đặt lịch tạm thời vào sessionStorage
-// Dùng khi bệnh nhân chưa có hồ sơ, phải rẽ sang /patient/profiles để tạo hồ sơ rồi quay lại /booking
-// sessionStorage đảm bảo draft tự mất khi đóng tab, không bị nhầm giữa các phiên
+// Bản nháp đặt lịch trong sessionStorage: tự lưu ở mọi bước để tải lại trang hoặc rẽ sang tạo hồ sơ không mất lựa chọn.
+// sessionStorage tự mất khi đóng tab. Bản nháp hết hạn sau 30 phút vì khung giờ có thể đã kín.
+// Không lưu token hay dữ liệu hồ sơ; ghi chú (có thể chứa triệu chứng) chỉ lưu khi rẽ sang tạo hồ sơ.
 
-import type {
-  DentalServiceItem,
-  AvailableSlotItem,
-} from "../../../api/bookingPublicApi";
+import type { DentalServiceItem, AvailableSlotItem } from "../../../api/bookingPublicApi";
 
-export interface BookingDraft {
-  selectedService: DentalServiceItem;
-  selectedSlot: AvailableSlotItem;
-  note: string;
-}
-
+const DRAFT_VERSION = 2;
+const DRAFT_TTL_MS = 30 * 60 * 1000;
 const BOOKING_DRAFT_KEY = "andy-booking-draft";
 
-// Lưu draft hiện tại trước khi rẽ sang trang tạo hồ sơ
+export interface BookingDraft {
+  step: number;
+  selectedService: DentalServiceItem;
+  doctorId: string | null;
+  doctorName: string | null;
+  workDate: string;
+  selectedSlot: AvailableSlotItem | null;
+  note?: string;
+}
+
+interface StoredDraft extends BookingDraft {
+  v: number;
+  savedAt: number;
+}
+
 export const saveBookingDraft = (draft: BookingDraft) => {
-  sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify(draft));
+  const stored: StoredDraft = { ...draft, v: DRAFT_VERSION, savedAt: Date.now() };
+  sessionStorage.setItem(BOOKING_DRAFT_KEY, JSON.stringify(stored));
 };
 
-// Đọc draft — trả về null nếu không có hoặc dữ liệu bị lỗi JSON
+// Trả null nếu không có, sai phiên bản hoặc đã quá 30 phút
 export const loadBookingDraft = (): BookingDraft | null => {
   const raw = sessionStorage.getItem(BOOKING_DRAFT_KEY);
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as BookingDraft;
+    const draft = JSON.parse(raw) as StoredDraft;
+    if (draft.v !== DRAFT_VERSION || !draft.selectedService || Date.now() - draft.savedAt > DRAFT_TTL_MS) {
+      sessionStorage.removeItem(BOOKING_DRAFT_KEY);
+      return null;
+    }
+    return draft;
   } catch {
+    sessionStorage.removeItem(BOOKING_DRAFT_KEY);
     return null;
   }
 };
 
-// Xóa draft sau khi đã khôi phục thành công để tránh tái sử dụng nhầm
 export const clearBookingDraft = () => {
   sessionStorage.removeItem(BOOKING_DRAFT_KEY);
 };

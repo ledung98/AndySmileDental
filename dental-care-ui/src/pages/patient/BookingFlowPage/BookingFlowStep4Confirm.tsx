@@ -1,256 +1,249 @@
-import { Calendar, ChevronLeft, ChevronRight, Shield, RefreshCw, Clock, Plus, Check } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { AlertTriangle, Check, ChevronLeft, Plus } from "lucide-react";
 import type {
   DentalServiceItem,
   AvailableSlotItem,
   PatientProfileResponse,
 } from "../../../api/bookingPublicApi";
-import { fmtTime, RELATIONSHIP_LABELS } from "./bookingFlowConstants";
-import { saveBookingDraft } from "./bookingFlowDraft";
-import BookingFlowReveal from "./BookingFlowReveal";
+import { RELATIONSHIP_LABELS, fmtPrice } from "./bookingFlowConstants";
+import { fmtDayMonth, fmtLongDate, fmtTimeRange, dowShort } from "./bookingFlowDates";
+
+// Khung vừa hết chỗ lúc bấm xác nhận: giữ hồ sơ và ghi chú, gợi ý tối đa 3 khung gần nhất
+export interface SlotConflict {
+  time: string;
+  loading: boolean;
+  alternatives: AvailableSlotItem[];
+}
 
 interface Step4ConfirmProps {
   selectedService: DentalServiceItem;
   selectedSlot: AvailableSlotItem;
   profiles: PatientProfileResponse[];
+  // patientProfileId -> ngày khám của lịch đang mở; hồ sơ có lịch mở không đặt thêm được
+  profileLocks: Record<string, string>;
   selectedProfileId: string;
   setSelectedProfileId: (v: string) => void;
   note: string;
   setNote: (v: string) => void;
   submitting: boolean;
   isPatient: boolean;
+  conflict: SlotConflict | null;
+  onPickAlternative: (slot: AvailableSlotItem) => void;
+  onCreateProfile: () => void;
   onSubmit: () => void;
   onBack: () => void;
 }
+
+const VISIBLE_PROFILES = 4;
+const NOTE_MAX = 500;
+
+const initials = (name: string) =>
+  name.split(" ").filter(Boolean).slice(-2).map((w) => w[0]).join("").toUpperCase();
 
 export default function BookingFlowStep4Confirm({
   selectedService,
   selectedSlot,
   profiles,
+  profileLocks,
   selectedProfileId,
   setSelectedProfileId,
   note,
   setNote,
   submitting,
   isPatient,
+  conflict,
+  onPickAlternative,
+  onCreateProfile,
   onSubmit,
   onBack,
 }: Step4ConfirmProps) {
-  const navigate = useNavigate();
+  const [showAllProfiles, setShowAllProfiles] = useState(false);
+  const timeRange = fmtTimeRange(selectedSlot.startTime, selectedSlot.endTime, selectedService.durationMinutes);
 
-  const dateStr = new Date(selectedSlot.workDate + "T00:00:00").toLocaleDateString("vi-VN", {
-    weekday: "long",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
+  // Hồ sơ đang chọn luôn nằm trong phần hiển thị, kể cả khi danh sách đang thu gọn
+  const selectedIndex = profiles.findIndex((p) => p.patientProfileId === selectedProfileId);
+  const visibleProfiles = showAllProfiles || profiles.length <= VISIBLE_PROFILES
+    ? profiles
+    : profiles.filter((_, i) => i < VISIBLE_PROFILES || i === selectedIndex);
+  const hiddenCount = profiles.length - visibleProfiles.length;
+  const allLocked = profiles.length > 0 && profiles.every((p) => profileLocks[p.patientProfileId]);
+  const selectedLocked = !!profileLocks[selectedProfileId];
 
   return (
-    <div className="space-y-5">
-      {/* Header */}
-      <div className="flex items-center gap-2">
-        <Calendar size={18} className="text-dental-500 shrink-0" />
-        <h2 className="font-medium text-neutral-700">Xác nhận đặt lịch</h2>
-      </div>
+    <div className="space-y-6">
+      <h2 className="text-lg font-medium text-neutral-800">Xác nhận đặt lịch</h2>
 
-      {/* ── Voucher card ── */}
-      <BookingFlowReveal>
-        <div className="rounded-2xl overflow-hidden border border-dental-200 shadow-sm">
-          {/* Header của voucher — dental-900 */}
-          <div className="bg-dental-900 px-5 py-4">
-            <p className="text-xs text-dental-300 font-medium uppercase tracking-wider mb-1">
-              Dịch vụ khám
-            </p>
-            <p className="text-lg font-medium text-white leading-snug">
-              {selectedService.serviceName}
-            </p>
-            <p className="text-sm text-dental-200/80 mt-0.5">
-              {selectedService.departmentName}
-            </p>
+      {/* Khung vừa hết chỗ: gợi ý khung thay thế, không tự đổi khi bệnh nhân chưa chọn */}
+      {conflict && (
+        <div role="alert" className="rounded-2xl bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 p-4 space-y-3">
+          <div className="flex gap-2">
+            <AlertTriangle size={16} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+            <div>
+              <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
+                Khung {conflict.time} vừa có người đặt hết chỗ
+              </p>
+              <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5">
+                Hồ sơ và ghi chú của bạn vẫn giữ nguyên. Chọn một khung gần nhất bên dưới rồi xác nhận lại.
+              </p>
+            </div>
           </div>
-
-          {/* Đường cắt răng cưa giữa header và body */}
-          <div className="relative bg-white">
-            <div className="absolute -top-3.5 left-0 right-0 flex justify-between px-3 pointer-events-none">
-              {Array.from({ length: 22 }).map((_, i) => (
-                <div key={i} className="w-3.5 h-3.5 rounded-full bg-neutral-100" />
+          {conflict.loading ? (
+            <p className="text-xs text-amber-800 dark:text-amber-200">Đang tìm khung gần nhất...</p>
+          ) : conflict.alternatives.length === 0 ? (
+            <button type="button" className="btn btn-secondary text-xs" onClick={onBack}>
+              Chọn khung giờ khác
+            </button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {conflict.alternatives.map((alt) => (
+                <button
+                  key={alt.doctorScheduleId}
+                  type="button"
+                  className="btn btn-secondary text-xs min-h-10 tabular-nums"
+                  onClick={() => onPickAlternative(alt)}
+                >
+                  {alt.workDate !== selectedSlot.workDate ? `${dowShort(alt.workDate)} ${fmtDayMonth(alt.workDate)} ` : ""}
+                  {alt.startTime.slice(0, 5)} · còn {alt.remainingSlots} chỗ
+                </button>
               ))}
             </div>
-          </div>
-
-          {/* Body voucher */}
-          <div className="bg-white px-5 pt-6 pb-5">
-            {/* 2-column info grid */}
-            <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-              <div>
-                <p className="text-xs text-neutral-400 mb-0.5">Bác sĩ</p>
-                <p className="font-medium text-neutral-800">{selectedSlot.doctorName}</p>
-              </div>
-              <div>
-                <p className="text-xs text-neutral-400 mb-0.5">Ngày khám</p>
-                <p className="font-medium text-neutral-800">{dateStr}</p>
-              </div>
-              <div>
-                <p className="text-xs text-neutral-400 mb-0.5">Giờ khám</p>
-                <p className="font-medium text-dental-700">
-                  {fmtTime(selectedSlot.startTime)}
-                </p>
-              </div>
-              {selectedSlot.roomName && (
-                <div>
-                  <p className="text-xs text-neutral-400 mb-0.5">Phòng</p>
-                  <p className="font-medium text-neutral-800">{selectedSlot.roomName}</p>
-                </div>
-              )}
-            </div>
-
-            {/* Divider + giá */}
-            <div className="mt-4 pt-3 border-t border-dashed border-dental-100 flex items-center justify-between">
-              <span className="text-xs text-neutral-400">Chi phí dự kiến</span>
-              <span className="text-base font-medium text-dental-600">
-                {selectedService.price > 0
-                  ? selectedService.price.toLocaleString("vi-VN") + "đ"
-                  : "Miễn phí"}
-              </span>
-            </div>
-          </div>
+          )}
         </div>
-      </BookingFlowReveal>
+      )}
 
-      {/* ── Chọn hồ sơ bệnh nhân — card grid thay <select> ── */}
-      <BookingFlowReveal delay={80}>
-        <div className="space-y-2.5">
-          <p className="form-label">Hồ sơ bệnh nhân</p>
+      {/* Tóm tắt ở điện thoại; máy tính đã có cột "Lựa chọn của bạn" */}
+      <div className="lg:hidden rounded-2xl border border-dental-100 bg-dental-50/60 dark:bg-dental-500/10 dark:border-dental-500/20 p-4 space-y-1 text-sm">
+        <p className="font-medium text-neutral-800">{selectedService.serviceName}</p>
+        <p className="text-neutral-600">{fmtLongDate(selectedSlot.workDate)} · {timeRange}</p>
+        <p className="text-neutral-600">
+          {selectedSlot.doctorName}
+          {selectedSlot.roomName ? ` · ${selectedSlot.roomName}` : ""}
+        </p>
+        <p className="text-neutral-600">Chi phí dự kiến: {fmtPrice(selectedService.price)}</p>
+      </div>
 
-          {profiles.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 px-4 py-4 flex items-center justify-between gap-3">
-              <p className="text-sm text-neutral-500">Chưa có hồ sơ bệnh nhân.</p>
-              <button
-                className="btn btn-secondary text-xs shrink-0 flex items-center gap-1"
-                onClick={() => {
-                  saveBookingDraft({ selectedService, selectedSlot, note });
-                  navigate("/patient/profiles");
-                }}
-              >
-                <Plus size={13} /> Tạo hồ sơ
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {profiles.map((p) => {
+      {/* Đặt cho ai: hồ sơ đã có lịch đang mở được khoá sẵn */}
+      <div className="space-y-2.5">
+        <p id="booking-profile-label" className="form-label">Đặt cho ai</p>
+        {profiles.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 px-4 py-4 flex items-center justify-between gap-3">
+            <p className="text-sm text-neutral-500">Chưa có hồ sơ bệnh nhân.</p>
+            <button type="button" className="btn btn-secondary text-xs shrink-0" onClick={onCreateProfile}>
+              <Plus size={13} /> Tạo hồ sơ
+            </button>
+          </div>
+        ) : (
+          <>
+            <div role="radiogroup" aria-labelledby="booking-profile-label" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {visibleProfiles.map((p) => {
                 const selected = p.patientProfileId === selectedProfileId;
-                const relationLabel = RELATIONSHIP_LABELS[p.relationshipType] ?? "Khác";
-                const initials = p.fullName
-                  .split(" ")
-                  .slice(-2)
-                  .map((w) => w[0])
-                  .join("")
-                  .toUpperCase();
+                const lockedDate = profileLocks[p.patientProfileId];
                 return (
                   <button
                     key={p.patientProfileId}
                     type="button"
-                    aria-pressed={selected}
+                    role="radio"
+                    aria-checked={selected}
+                    aria-disabled={!!lockedDate}
+                    disabled={!!lockedDate}
                     onClick={() => setSelectedProfileId(p.patientProfileId)}
                     className={[
-                      "w-full text-left rounded-xl border px-3.5 py-3 transition-all flex items-center gap-3",
-                      selected
-                        ? "border-dental-400 bg-dental-50 ring-2 ring-dental-100"
-                        : "border-neutral-200 bg-white hover:border-dental-200 hover:bg-dental-50/30",
+                      "w-full text-left rounded-xl border px-3.5 py-3 transition-colors flex items-center gap-3",
+                      lockedDate
+                        ? "border-neutral-100 bg-neutral-50 opacity-75 cursor-not-allowed"
+                        : selected
+                          ? "border-dental-500 bg-dental-50 dark:bg-dental-500/15"
+                          : "border-neutral-200 bg-white hover:border-dental-300",
                     ].join(" ")}
                   >
-                    {/* Avatar chữ cái */}
-                    <div
+                    <span
                       className={[
-                        "w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-sm font-medium",
-                        selected
-                          ? "bg-dental-600 text-white"
-                          : "bg-neutral-100 text-neutral-600",
+                        "w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-xs font-semibold",
+                        selected ? "bg-dental-600 text-white" : "bg-dental-100 text-dental-700 dark:bg-dental-500/20 dark:text-dental-200",
                       ].join(" ")}
                     >
-                      {selected ? <Check size={16} strokeWidth={2.5} /> : initials}
-                    </div>
-
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-neutral-800 truncate">
-                        {p.fullName}
-                      </p>
-                      <p className="text-xs text-neutral-400 mt-0.5">
-                        {relationLabel}
-                        {p.defaultProfile && (
-                          <span className="ml-2 text-dental-500">· Mặc định</span>
-                        )}
-                      </p>
-                    </div>
+                      {selected ? <Check size={16} strokeWidth={2.5} aria-hidden="true" /> : initials(p.fullName)}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-medium text-neutral-800 truncate">{p.fullName}</span>
+                      <span className="block text-xs text-neutral-500 mt-0.5">
+                        {RELATIONSHIP_LABELS[p.relationshipType] ?? "Khác"}
+                        {p.defaultProfile ? " · mặc định" : ""}
+                      </span>
+                    </span>
+                    {lockedDate && (
+                      <span className="badge badge-warning text-[10px] shrink-0">Đã có lịch {fmtDayMonth(lockedDate)}</span>
+                    )}
                   </button>
                 );
               })}
             </div>
-          )}
-        </div>
-      </BookingFlowReveal>
-
-      {/* ── Ghi chú ── */}
-      <BookingFlowReveal delay={120}>
-        <div>
-          <label className="form-label" htmlFor="booking-note">
-            Ghi chú <span className="text-neutral-400 font-normal">(không bắt buộc)</span>
-          </label>
-          <textarea
-            id="booking-note"
-            maxLength={500}
-            className="form-input w-full resize-none"
-            rows={2}
-            placeholder="Triệu chứng, yêu cầu đặc biệt..."
-            value={note}
-            onChange={(e) => setNote(e.target.value)}
-          />
-        </div>
-      </BookingFlowReveal>
-
-      {/* ── Trust signals ── */}
-      <BookingFlowReveal delay={150}>
-        <div className="rounded-xl border border-neutral-100 bg-neutral-50 px-4 py-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div className="flex items-center gap-2 text-xs text-neutral-500">
-            <Shield size={14} className="text-dental-400 shrink-0" />
-            <span>Bảo mật thông tin y tế</span>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-neutral-500">
-            <Clock size={14} className="text-dental-400 shrink-0" />
-            <span>Lịch được ghi nhận ngay</span>
-          </div>
-          <div className="flex items-center gap-2 text-xs text-neutral-500">
-            <RefreshCw size={14} className="text-dental-400 shrink-0" />
-            <span>Huỷ trực tuyến trong Lịch hẹn của tôi</span>
-          </div>
-        </div>
-      </BookingFlowReveal>
-
-      {/* ── Action buttons ── */}
-      <BookingFlowReveal delay={180}>
-        <div className="flex gap-3 pt-1">
-          <button className="btn btn-secondary" onClick={onBack}>
-            <ChevronLeft size={14} /> Quay lại
-          </button>
-          <button
-            className="btn btn-primary flex-1"
-            disabled={submitting || (isPatient && !selectedProfileId)}
-            onClick={onSubmit}
-          >
-            {submitting ? (
-              <span className="flex items-center gap-2">
-                <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Đang xử lý...
-              </span>
-            ) : (
-              <>
-                Xác nhận đặt lịch
-                <ChevronRight size={14} />
-              </>
+            {hiddenCount > 0 && (
+              <button type="button" className="text-xs text-dental-700 dark:text-dental-200 underline underline-offset-2" onClick={() => setShowAllProfiles(true)}>
+                Xem thêm {hiddenCount} hồ sơ
+              </button>
             )}
-          </button>
+            <p className="text-xs text-neutral-500">
+              Mỗi hồ sơ chỉ giữ một lịch hẹn đang chờ khám. Hồ sơ đã có lịch được khoá sẵn.
+              {allLocked && " Tất cả hồ sơ đều đang có lịch: huỷ lịch cũ trong Lịch hẹn của tôi hoặc tạo hồ sơ người thân mới."}
+            </p>
+            {allLocked && (
+              <button type="button" className="btn btn-secondary text-xs" onClick={onCreateProfile}>
+                <Plus size={13} /> Tạo hồ sơ người thân
+              </button>
+            )}
+          </>
+        )}
+      </div>
+
+      <div>
+        <label className="form-label" htmlFor="booking-note">
+          Ghi chú cho bác sĩ <span className="text-neutral-400 font-normal">(không bắt buộc)</span>
+        </label>
+        <textarea
+          id="booking-note"
+          maxLength={NOTE_MAX}
+          className="form-input w-full resize-none"
+          rows={2}
+          placeholder="Triệu chứng, yêu cầu đặc biệt..."
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-describedby="booking-note-count"
+        />
+        <p id="booking-note-count" className="text-xs text-neutral-400 text-right mt-1 tabular-nums">
+          {note.length}/{NOTE_MAX}
+        </p>
+      </div>
+
+      <p className="rounded-xl bg-neutral-50 px-4 py-3 text-xs text-neutral-600 leading-relaxed">
+        Lịch được ghi nhận ngay sau khi bấm xác nhận. Bạn có thể huỷ trong mục Lịch hẹn của tôi trước ngày khám.
+        Đổi lịch chỉ áp dụng cho lịch tái khám do bác sĩ hẹn.
+      </p>
+
+      {/* Thanh hành động dính đáy màn hình khi cuộn, để nút xác nhận không bị đẩy xuống dưới danh sách hồ sơ dài */}
+      <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-3 bg-white border-t border-neutral-100 flex items-center gap-3 z-10">
+        <button type="button" className="btn btn-secondary" onClick={onBack} disabled={submitting}>
+          <ChevronLeft size={14} /> Quay lại
+        </button>
+        <div className="hidden sm:block flex-1 min-w-0 text-xs text-neutral-500 truncate">
+          {fmtLongDate(selectedSlot.workDate)} · {timeRange}
         </div>
-      </BookingFlowReveal>
+        <button
+          type="button"
+          className="btn btn-primary flex-1 sm:flex-none"
+          disabled={submitting || (isPatient && (!selectedProfileId || selectedLocked)) || !!conflict}
+          onClick={onSubmit}
+        >
+          {submitting ? (
+            <span className="flex items-center gap-2">
+              <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full motion-safe:animate-spin" />
+              Đang xử lý...
+            </span>
+          ) : (
+            "Xác nhận đặt lịch"
+          )}
+        </button>
+      </div>
     </div>
   );
 }

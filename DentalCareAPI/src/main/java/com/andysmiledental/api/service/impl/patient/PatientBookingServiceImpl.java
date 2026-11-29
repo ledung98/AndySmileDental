@@ -6,6 +6,7 @@ import com.andysmiledental.api.dto.request.booking.RescheduleBookingRequest;
 import com.andysmiledental.api.dto.response.admin.DentalServiceResponse;
 import com.andysmiledental.api.dto.response.booking.AvailableDoctorResponse;
 import com.andysmiledental.api.dto.response.booking.AvailableSlotResponse;
+import com.andysmiledental.api.dto.response.booking.AvailabilitySummaryResponse;
 import com.andysmiledental.api.dto.response.booking.BookingResponse;
 import com.andysmiledental.api.entity.*;
 import com.andysmiledental.api.exception.BadRequestException;
@@ -16,10 +17,12 @@ import com.andysmiledental.api.dto.request.booking.CancelBookingRequest;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.interfaces.patient.IPatientBookingService;
+import com.andysmiledental.api.service.impl.shared.IdempotencyService;
 import com.andysmiledental.api.sse.BookingSsePublisher;
 import com.andysmiledental.api.sse.NotificationSsePublisher;
 import com.andysmiledental.api.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
@@ -65,6 +68,11 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
     private final INotificationService notificationService;
     private final BookingSsePublisher bookingSsePublisher;
     private final NotificationSsePublisher notificationSsePublisher;
+    private final IdempotencyService idempotencyService;
+
+    // Số ngày tối đa một lần hỏi tóm tắt lịch (đủ hiện một tháng lịch kèm vài ngày đầu tháng sau)
+    @Value("${app.booking.availability.max-days:62}")
+    private int availabilityMaxDays;
 
 
     @Override
@@ -130,6 +138,7 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                         .doctorAvatarUrl(ds.getDoctor().getAvatarUrl())
                         .workDate(ds.getWorkDate())
                         .startTime(ds.getStartTime())
+                        .endTime(ds.getEndTime())
                         .remainingSlots(ds.getMaxSlots() - ds.getCurrentSlots())
                         .roomName(ds.getRoom() != null ? ds.getRoom().getRoomName() : null)
                         .serviceName(ds.getService().getServiceName())
@@ -137,15 +146,76 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .collect(Collectors.toList());
     }
 
+    // Tóm tắt lịch theo khoảng ngày: đếm khung còn chỗ, chưa qua giờ, theo từng ngày.
+    // Dùng cho dải 7 ngày, lịch tháng và nút "Lịch sớm nhất" ở luồng đặt lịch.
+    @Override
+    public AvailabilitySummaryResponse getAvailabilitySummary(Integer serviceId, LocalDate fromDate,
+                                                              LocalDate toDate, String doctorStaffId) {
+        LocalDate today = LocalDate.now(CLINIC_ZONE);
+        LocalDate from = fromDate == null || fromDate.isBefore(today) ? today : fromDate;
+        if (toDate == null || toDate.isBefore(from)) {
+            throw new BadRequestException("Ngày kết thúc phải từ ngày bắt đầu trở đi");
+        }
+        LocalDate maxTo = from.plusDays(availabilityMaxDays - 1L);
+        LocalDate to = toDate.isAfter(maxTo) ? maxTo : toDate;
+        String doctorFilter = doctorStaffId == null || doctorStaffId.isBlank() ? null : doctorStaffId;
+
+        List<DoctorSchedule> slots = doctorScheduleRepository
+                .findAvailableSlotsInRange(serviceId, from, to, doctorFilter)
+                .stream()
+                .filter(slot -> !isSlotStarted(slot))
+                .collect(Collectors.toList());
+
+        // Gom theo ngày, giữ thứ tự ngày tăng dần
+        Map<LocalDate, List<DoctorSchedule>> byDate = slots.stream()
+                .collect(Collectors.groupingBy(DoctorSchedule::getWorkDate, TreeMap::new, Collectors.toList()));
+        List<AvailabilitySummaryResponse.DayAvailability> days = byDate.entrySet().stream()
+                .map(entry -> AvailabilitySummaryResponse.DayAvailability.builder()
+                        .workDate(entry.getKey())
+                        .slotCount(entry.getValue().size())
+                        .doctorCount((int) entry.getValue().stream()
+                                .map(ds -> ds.getDoctor().getStaffId()).distinct().count())
+                        .earliestTime(entry.getValue().get(0).getStartTime())
+                        .build())
+                .collect(Collectors.toList());
+
+        DoctorSchedule earliest = slots.isEmpty() ? null : slots.get(0);
+        return AvailabilitySummaryResponse.builder()
+                .fromDate(from)
+                .toDate(to)
+                .earliestDate(earliest != null ? earliest.getWorkDate() : null)
+                .earliestTime(earliest != null ? earliest.getStartTime() : null)
+                .lastOpenDate(doctorScheduleRepository.findLastOpenDate(serviceId, doctorFilter))
+                .days(days)
+                .build();
+    }
+
     // BƯỚC 4: Tạo booking
 
     @Override
     @Transactional
-    public BookingResponse createBooking(CreateBookingRequest request, String accountId) {
+    public BookingResponse createBooking(CreateBookingRequest request, String accountId, String idempotencyKey) {
 
-        // 1. Fetch Account lên trước để dùng cho lịch sử đổi trạng thái và gửi thông báo
-        Account account = accountRepository.findById(accountId)
+        // 1. Fetch Account lên trước để dùng cho lịch sử đổi trạng thái và gửi thông báo.
+        // Có Idempotency-Key thì khoá account trước, để hai request cùng key không cùng tạo bản ghi idempotency.
+        boolean useIdempotency = idempotencyKey != null && !idempotencyKey.isBlank();
+        Account account = (useIdempotency
+                ? accountRepository.findByIdWithLock(accountId)
+                : accountRepository.findById(accountId))
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản người dùng"));
+
+        // Gửi lại cùng key và cùng nội dung (mạng chập chờn, bấm lại) thì trả đúng booking đã tạo,
+        // không tạo booking thứ hai, không tăng current_slots, không gửi thông báo lần nữa
+        IdempotencyService.IdempotencyDecision idempotency = null;
+        if (useIdempotency) {
+            idempotency = idempotencyService.begin(accountId, "PATIENT_CREATE_BOOKING", idempotencyKey,
+                    canonicalCreatePayload(request));
+            if (idempotency.replay()) {
+                Booking replayBooking = bookingRepository.findById(idempotency.record().getResourceId())
+                        .orElseThrow(() -> new NotFoundException("Không tìm thấy lịch hẹn đã tạo"));
+                return mapToBookingResponse(replayBooking);
+            }
+        }
 
         // Kiểm tra tài khoản có bị khoá do bỏ hẹn nhiều lần không — nếu có thì chặn đặt lịch ngay
         if (account.isLocked()) {
@@ -184,8 +254,11 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
 
         // 5. Tìm kiếm DoctorSchedule phù hợp
         DoctorSchedule schedule;
+        boolean hasChosenSlot = request.getDoctorScheduleId() != null && !request.getDoctorScheduleId().isBlank();
 
-        if (bookingType == 0) {
+        // Bệnh nhân đã chọn khung cụ thể thì dùng đúng khung đó cho mọi loại lịch, kể cả tư vấn.
+        // Chỉ tự gán khung tư vấn ít người nhất khi request không gửi khung (client cũ chỉ gửi workDate).
+        if (bookingType == 0 && !hasChosenSlot) {
             if (request.getWorkDate() == null || request.getWorkDate().isBlank()) {
                 throw new BadRequestException("Vui lòng chọn ngày khám tư vấn cụ thể");
             }
@@ -209,10 +282,9 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             schedule = doctorScheduleRepository.findByIdWithLock(consultSlots.get(0).getDoctorScheduleId())
                     .orElseThrow(() -> new NotFoundException("Slot tư vấn không còn khả dụng"));
         } else {
-            if (request.getDoctorScheduleId() == null || request.getDoctorScheduleId().isBlank()) {
+            if (!hasChosenSlot) {
                 throw new BadRequestException("Vui lòng chọn slot khám cụ thể từ danh sách của bác sĩ");
             }
-
 
             // Thread B phải đợi thread A commit trước, sau đó mới đọc được current_slots đã tăng.
             schedule = doctorScheduleRepository.findByIdWithLock(request.getDoctorScheduleId())
@@ -221,6 +293,11 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             schedule.getDoctor().getStaffId();
             schedule.getService().getServiceId();
             if (schedule.getRoom() != null) schedule.getRoom().getRoomName();
+            // Khung phải thuộc đúng dịch vụ bệnh nhân đã chọn ở bước 1
+            if (request.getServiceId() != null
+                    && !request.getServiceId().equals(schedule.getService().getServiceId())) {
+                throw new BadRequestException("Khung giờ được chọn không thuộc dịch vụ đã chọn");
+            }
         }
 
         // 6. Kiểm tra tính khả dụng của Slot
@@ -320,7 +397,24 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         bookingSsePublisher.publish(SseEventType.BOOKING_CREATED, booking.getBookingId(),
                 BookingStatus.BOOKED.name(), doctorAccountId, false, false);
 
+        if (idempotency != null) {
+            idempotencyService.succeed(idempotency, "BOOKING", booking.getBookingId());
+        }
         return mapToBookingResponse(booking);
+    }
+
+    // Nội dung chuẩn hoá của yêu cầu đặt lịch để so khớp khi gửi lại cùng Idempotency-Key
+    private String canonicalCreatePayload(CreateBookingRequest request) {
+        return "patientProfileId=" + trimOrEmpty(request.getPatientProfileId())
+                + "&doctorScheduleId=" + trimOrEmpty(request.getDoctorScheduleId())
+                + "&bookingType=" + request.getBookingType()
+                + "&serviceId=" + request.getServiceId()
+                + "&workDate=" + trimOrEmpty(request.getWorkDate())
+                + "&note=" + trimOrEmpty(request.getNote());
+    }
+
+    private static String trimOrEmpty(String value) {
+        return value == null ? "" : value.trim();
     }
 
     // LỊCH SỬ BOOKING
@@ -383,7 +477,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             DoctorSchedule ds = booking.getDoctorSchedule();
             builder.doctorScheduleId(ds.getDoctorScheduleId())
                     .workDate(ds.getWorkDate())
-                    .startTime(ds.getStartTime());
+                    .startTime(ds.getStartTime())
+                    .endTime(ds.getEndTime());
 
             if (ds.getDoctor() != null) {
                 builder.doctorStaffId(ds.getDoctor().getStaffId())
@@ -552,6 +647,7 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                         .doctorAvatarUrl(ds.getDoctor().getAvatarUrl())
                         .workDate(ds.getWorkDate())
                         .startTime(ds.getStartTime())
+                        .endTime(ds.getEndTime())
                         .remainingSlots(ds.getMaxSlots() - ds.getCurrentSlots())
                         .roomName(ds.getRoom() != null ? ds.getRoom().getRoomName() : null)
                         .serviceName(ds.getService().getServiceName())

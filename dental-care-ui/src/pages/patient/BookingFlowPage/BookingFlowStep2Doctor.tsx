@@ -1,185 +1,157 @@
-import { Search, User, ChevronLeft, Zap } from "lucide-react";
-import type { AvailableDoctorItem } from "../../../api/bookingPublicApi";
-import { DEGREE_LABELS, DOCTOR_AVATAR_BG, DOCTOR_AVATAR_TEXT, todayIso } from "./bookingFlowConstants";
+import { Search, User, ChevronLeft, ChevronRight, Zap } from "lucide-react";
+import type { AvailableDoctorItem, DentalServiceItem } from "../../../api/bookingPublicApi";
+import { doctorDisplayName } from "./bookingFlowConstants";
 import BookingFlowReveal from "./BookingFlowReveal";
-import { formatDoctorName } from "../../../utils/formatUtils";
+import BookingFlowDatePicker from "./BookingFlowDatePicker";
 import { BookingFlowCardSkeleton } from "./BookingFlowStepBar";
+import { fmtLongDate } from "./bookingFlowDates";
 
 interface Step2DoctorProps {
+  service: DentalServiceItem;
   loading: boolean;
   doctors: AvailableDoctorItem[];
   workDate: string;
+  selectedDoctorId: string | null;
   doctorSearch: string;
   setDoctorSearch: (v: string) => void;
   onDateChange: (val: string) => void;
-  onFetchDoctors: () => void;
-  // Thêm doctorName để orchestrator lưu vào breadcrumb
   onSelectDoctor: (staffId: string | null, doctorName?: string) => void;
   onBack: () => void;
 }
 
+// Bước "Bác sĩ và ngày": dải ngày có số khung trống của mọi bác sĩ, rồi chọn bác sĩ khám ngày đó.
+// Ngày không còn lịch bị khoá sẵn trên dải nên bệnh nhân không đi vào ngõ cụt.
 export default function BookingFlowStep2Doctor({
+  service,
   loading,
   doctors,
   workDate,
+  selectedDoctorId,
   doctorSearch,
   setDoctorSearch,
   onDateChange,
-  onFetchDoctors,
   onSelectDoctor,
   onBack,
 }: Step2DoctorProps) {
-  // Lọc bác sĩ theo ô tìm kiếm
   const filteredDoctors = doctors.filter(
-    (doc) =>
-      !doctorSearch.trim() ||
-      doc.fullName.toLowerCase().includes(doctorSearch.trim().toLowerCase())
+    (doc) => !doctorSearch.trim() || doc.fullName.toLowerCase().includes(doctorSearch.trim().toLowerCase()),
   );
+  const totalSlots = doctors.reduce((sum, d) => sum + d.availableSlotCount, 0);
 
   return (
-    <div className="space-y-5">
-      {/* Header row */}
-      <div className="flex items-center gap-2">
-        <User size={18} className="text-dental-500 shrink-0" />
-        <h2 className="font-medium text-neutral-700">Chọn bác sĩ và ngày khám</h2>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-lg font-medium text-neutral-800">Chọn ngày và bác sĩ</h2>
+        <p className="text-sm text-neutral-500 mt-0.5">
+          {service.serviceName}
+          {service.durationMinutes ? ` · ${service.durationMinutes} phút` : ""}
+        </p>
       </div>
 
-      {/* Chọn ngày — reactive: onChange tự fetch, không cần nút "Tìm" */}
-      <div className="flex flex-col sm:flex-row gap-3">
-        <div className="flex-1">
-          <label htmlFor="booking-work-date" className="text-xs text-neutral-500 mb-1.5 block font-medium">Ngày khám</label>
-          <input
-            id="booking-work-date"
-            type="date"
-            className="form-input w-full text-sm"
-            value={workDate}
-            min={todayIso()}
-            onChange={(e) => onDateChange(e.target.value)}
-          />
-        </div>
-        <div className="flex-1">
-          <label htmlFor="booking-doctor-search" className="text-xs text-neutral-500 mb-1.5 block font-medium">Tìm bác sĩ</label>
-          <div className="relative">
-            <Search
-              size={15}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
-            />
-            <input
-              id="booking-doctor-search"
-              type="text"
-              className="form-input form-input-icon-left w-full text-sm"
-              placeholder="Tìm theo tên..."
-              value={doctorSearch}
-              onChange={(e) => setDoctorSearch(e.target.value)}
-            />
-          </div>
-        </div>
-      </div>
+      <BookingFlowDatePicker
+        serviceId={service.serviceId}
+        doctorStaffId={null}
+        value={workDate}
+        onChange={onDateChange}
+        autoSelectEarliest
+      />
 
-      {loading ? (
-        <BookingFlowCardSkeleton count={3} />
-      ) : (
-        <div className="space-y-3">
-          {/* Card "Bất kỳ bác sĩ" — nổi bật hơn với card-accent + icon Zap */}
-          {!doctorSearch.trim() && (
-            <BookingFlowReveal>
-              <button
-                onClick={() => onSelectDoctor(null, "Bất kỳ bác sĩ")}
-                className="w-full text-left rounded-2xl border border-dental-200 bg-dental-50/50 hover:bg-dental-50 hover:border-dental-300 hover:shadow-sm transition-all p-4 group"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-dental-100 flex items-center justify-center shrink-0 group-hover:bg-dental-200 transition-colors">
-                      <Zap size={18} className="text-dental-600" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <p className="font-medium text-dental-800 text-sm">Bất kỳ bác sĩ</p>
-                        <span className="badge badge-success text-[10px]">Tối ưu nhất</span>
-                      </div>
-                      <p className="text-xs text-neutral-500 mt-0.5">
-                        Hệ thống tự chọn bác sĩ phù hợp và sắp xếp lịch sớm nhất cho bạn
-                      </p>
-                    </div>
-                  </div>
-                  <ChevronLeft size={16} className="text-dental-400 rotate-180 shrink-0" />
-                </div>
-              </button>
-            </BookingFlowReveal>
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-end gap-3 justify-between">
+          <p className="text-sm font-medium text-neutral-700">
+            Bác sĩ nhận lịch {workDate ? fmtLongDate(workDate) : ""}
+          </p>
+          {doctors.length > 3 && (
+            <div className="relative sm:w-64">
+              <label htmlFor="booking-doctor-search" className="sr-only">Tìm bác sĩ theo tên</label>
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none" />
+              <input
+                id="booking-doctor-search"
+                type="search"
+                className="form-input form-input-icon-left w-full text-sm"
+                placeholder="Tìm theo tên..."
+                value={doctorSearch}
+                onChange={(e) => setDoctorSearch(e.target.value)}
+              />
+            </div>
           )}
+        </div>
 
-          {/* Danh sách bác sĩ cụ thể */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {filteredDoctors.map((doc, i) => {
-              // Gắn học vị theo degree, nếu tên trong dữ liệu đã có học vị thì giữ nguyên để không lặp
-              const displayName = doc.degree != null
-                ? formatDoctorName(doc.fullName, DEGREE_LABELS[doc.degree] + ".")
-                : doc.fullName;
-              return (
-                <BookingFlowReveal key={doc.staffId} delay={(i + 1) * 60}>
-                  <button
-                    onClick={() => onSelectDoctor(doc.staffId, displayName)}
-                    className="card w-full text-left hover:border-dental-300 hover:bg-dental-50/50 hover:shadow-sm transition-all cursor-pointer p-4"
-                  >
-                    <div className="flex items-center gap-3">
+        {loading ? (
+          <BookingFlowCardSkeleton count={2} />
+        ) : doctors.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-8 px-4 text-center">
+            <User size={18} className="text-neutral-400 mx-auto mb-2" aria-hidden="true" />
+            <p className="text-sm font-medium text-neutral-600">Ngày này chưa có bác sĩ nhận lịch dịch vụ này</p>
+            <p className="text-xs text-neutral-500 mt-1">Chọn một ngày có ghi số khung trên dải ngày phía trên.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {!doctorSearch.trim() && doctors.length > 1 && (
+              <BookingFlowReveal>
+                <button
+                  type="button"
+                  aria-pressed={selectedDoctorId === null}
+                  onClick={() => onSelectDoctor(null, "Bất kỳ bác sĩ")}
+                  className="w-full text-left rounded-2xl border border-dental-200 bg-dental-50/50 hover:bg-dental-50 hover:border-dental-300 dark:bg-dental-500/10 dark:border-dental-500/30 transition-colors p-4 flex items-center gap-3"
+                >
+                  <div className="w-10 h-10 rounded-xl bg-dental-100 dark:bg-dental-500/20 flex items-center justify-center shrink-0">
+                    <Zap size={18} className="text-dental-600 dark:text-dental-300" aria-hidden="true" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-dental-800 dark:text-dental-100 text-sm">Bất kỳ bác sĩ</p>
+                    <p className="text-xs text-neutral-500 mt-0.5">
+                      Xem chung {totalSlots} khung trống của {doctors.length} bác sĩ, chọn giờ hợp nhất
+                    </p>
+                  </div>
+                  <ChevronRight size={16} className="text-dental-400 shrink-0" aria-hidden="true" />
+                </button>
+              </BookingFlowReveal>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {filteredDoctors.map((doc, i) => {
+                const name = doctorDisplayName(doc);
+                return (
+                  <BookingFlowReveal key={doc.staffId} delay={(i + 1) * 60}>
+                    <button
+                      type="button"
+                      aria-pressed={selectedDoctorId === doc.staffId}
+                      onClick={() => onSelectDoctor(doc.staffId, name)}
+                      className="card w-full text-left hover:border-dental-300 hover:bg-dental-50/50 dark:hover:bg-dental-500/10 transition-colors cursor-pointer p-4 flex items-center gap-3"
+                    >
                       {doc.avatarUrl ? (
-                        <img
-                          src={doc.avatarUrl}
-                          className="w-10 h-10 rounded-xl object-cover shrink-0"
-                          alt=""
-                        />
+                        <img src={doc.avatarUrl} className="w-11 h-11 rounded-xl object-cover shrink-0" alt="" />
                       ) : (
-                        <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            DOCTOR_AVATAR_BG[i % DOCTOR_AVATAR_BG.length]
-                          }`}
-                        >
-                          <span
-                            className={`font-medium text-sm ${
-                              DOCTOR_AVATAR_TEXT[i % DOCTOR_AVATAR_TEXT.length]
-                            }`}
-                          >
+                        <div className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 bg-dental-100 dark:bg-dental-500/20">
+                          <span className="font-medium text-sm text-dental-700 dark:text-dental-200">
                             {doc.fullName.charAt(0).toUpperCase()}
                           </span>
                         </div>
                       )}
-                      <div className="min-w-0">
-                        <p className="font-medium text-neutral-800 text-sm truncate">
-                          {displayName}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-medium text-neutral-800 text-sm truncate">{name}</p>
+                        <p className="text-xs text-neutral-500 mt-0.5 truncate">
+                          {doc.departmentName}
+                          {doc.experienceYears ? ` · ${doc.experienceYears} năm kinh nghiệm` : ""}
                         </p>
-                        <p className="text-xs text-neutral-400 mt-0.5">{doc.departmentName}</p>
                       </div>
-                    </div>
-                  </button>
-                </BookingFlowReveal>
-              );
-            })}
+                      <span className="text-xs font-medium text-dental-700 dark:text-dental-200 shrink-0 tabular-nums">
+                        {doc.availableSlotCount} khung
+                      </span>
+                    </button>
+                  </BookingFlowReveal>
+                );
+              })}
+            </div>
+            {filteredDoctors.length === 0 && (
+              <p className="text-sm text-neutral-500">Không có bác sĩ nào khớp "{doctorSearch.trim()}".</p>
+            )}
           </div>
+        )}
+      </div>
 
-          {/* Empty state khi không có bác sĩ */}
-          {!loading && doctors.length === 0 && (
-            <BookingFlowReveal>
-              <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center">
-                <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                  <User size={18} className="text-neutral-400" />
-                </div>
-                <p className="text-sm font-medium text-neutral-600">Không có bác sĩ khả dụng</p>
-                <p className="text-xs text-neutral-400 mt-1 max-w-xs mx-auto">
-                  Không có bác sĩ nào trống lịch vào ngày này. Thử đổi ngày khám hoặc chọn "Bất kỳ bác sĩ".
-                </p>
-                <button
-                  className="btn btn-secondary text-xs mt-4"
-                  onClick={() => setTimeout(onFetchDoctors, 0)}
-                >
-                  Thử lại
-                </button>
-              </div>
-            </BookingFlowReveal>
-          )}
-        </div>
-      )}
-
-      <button className="btn btn-secondary text-sm" onClick={onBack}>
+      <button type="button" className="btn btn-secondary text-sm" onClick={onBack}>
         <ChevronLeft size={14} /> Quay lại
       </button>
     </div>

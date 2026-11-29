@@ -5,6 +5,7 @@ import com.andysmiledental.api.dto.request.booking.CreateBookingRequest;
 import com.andysmiledental.api.dto.request.booking.RescheduleBookingRequest;
 import com.andysmiledental.api.dto.response.booking.AvailableDoctorResponse;
 import com.andysmiledental.api.dto.response.booking.AvailableSlotResponse;
+import com.andysmiledental.api.dto.response.booking.AvailabilitySummaryResponse;
 import com.andysmiledental.api.dto.response.booking.BookingResponse;
 import com.andysmiledental.api.dto.response.admin.DentalServiceResponse;
 import org.springframework.data.domain.Page;
@@ -21,7 +22,12 @@ public interface IPatientBookingService {
 
     List<AvailableSlotResponse> getAvailableSlots(Integer serviceId, LocalDate workDate, String doctorStaffId);
 
-    BookingResponse createBooking(CreateBookingRequest request, String accountId);
+    // Tóm tắt số khung còn trống theo ngày trong khoảng [fromDate, toDate] cho dải ngày và lịch tháng
+    AvailabilitySummaryResponse getAvailabilitySummary(Integer serviceId, LocalDate fromDate, LocalDate toDate,
+                                                       String doctorStaffId);
+
+    // idempotencyKey có thể null: không có thì xử lý như trước, có thì gửi lại an toàn
+    BookingResponse createBooking(CreateBookingRequest request, String accountId, String idempotencyKey);
 
     Page<BookingResponse> getMyBookings(String accountId, Integer status, Pageable pageable);
 

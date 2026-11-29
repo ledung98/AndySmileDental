@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CalendarX2, Search } from "lucide-react";
 import { getMyBookings } from "../../../api/bookingPublicApi";
@@ -24,8 +24,9 @@ const VISIBLE_STATUSES = [0, 1, 2, 3, 4, 7, 8];
 const PAGE_SIZE_DISPLAY = 10;
 
 // Tab lọc trạng thái — hiển thị tiếng Việt cho bệnh nhân, value là mảng ordinal tương ứng
+// Mặc định "Sắp tới": mọi lịch chưa hoàn thành, ngày gần nhất lên trước (lịch đã xong nằm ở tab "Hoàn thành")
 const STATUS_TABS: { label: string; statuses: number[] | "all" }[] = [
-  { label: "Tất cả",            statuses: "all" },
+  { label: "Sắp tới",           statuses: [0, 1, 2, 3, 7, 8] },
   { label: "Chờ chọn giờ",      statuses: [8] },
   { label: "Chờ xác nhận",      statuses: [0] },
   { label: "Đã xác nhận",       statuses: [1] },
@@ -33,7 +34,12 @@ const STATUS_TABS: { label: string; statuses: number[] | "all" }[] = [
   { label: "Đang được xử lý",   statuses: [3] },
   { label: "Chờ thanh toán",    statuses: [7] },
   { label: "Hoàn thành",        statuses: [4] },
+  { label: "Tất cả",            statuses: "all" },
 ];
+
+// Thời điểm khám để sắp xếp; lịch chưa có giờ (chờ chọn giờ) dùng ngày gợi ý
+const bookingMoment = (b: BookingResult) =>
+  `${b.workDate ?? b.suggestedDate ?? "9999-12-31"}T${b.startTime ?? "00:00:00"}`;
 
 function CardSkeleton() {
   return (
@@ -110,10 +116,15 @@ export default function MyBookingsPage() {
         const next = (await getMyBookings({ page: nextPage, size: FETCH_SIZE })).data.data;
         all.push(...next.content);
       }
-      // Lịch tái khám chờ chọn giờ đưa lên đầu để bệnh nhân thấy việc cần làm
+      // Lịch chờ chọn giờ lên đầu (việc cần làm), rồi lịch chưa xong theo ngày gần nhất, lịch đã xong mới nhất trước
+      const rank = (b: BookingResult) => (b.bookingStatus === 8 ? 0 : b.bookingStatus === 4 ? 2 : 1);
       const visible = all
         .filter(b => VISIBLE_STATUSES.includes(b.bookingStatus))
-        .sort((a, b) => Number(b.bookingStatus === 8) - Number(a.bookingStatus === 8));
+        .sort((a, b) => {
+          if (rank(a) !== rank(b)) return rank(a) - rank(b);
+          const cmp = bookingMoment(a).localeCompare(bookingMoment(b));
+          return rank(a) === 2 ? -cmp : cmp;
+        });
       setAllBookings(visible);
       setLoadError(null);
       // Ghi nhận thời điểm cập nhật gần nhất để hiện live dot
@@ -133,6 +144,20 @@ export default function MyBookingsPage() {
     pollRef.current = setInterval(() => fetchBookings(true), POLL_INTERVAL_MS);
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
   }, [fetchBookings]);
+
+  // Đi từ thông báo "Cần chọn giờ tái khám" (?pick=bookingId): mở thẳng modal chọn giờ của lịch đó
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pickId = searchParams.get("pick");
+  useEffect(() => {
+    if (!pickId || loading) return;
+    const target = allBookings.find(b => b.bookingId === pickId);
+    setSearchParams({}, { replace: true });
+    if (target && [0, 1, 8].includes(target.bookingStatus) && target.suggestedDate) {
+      setRescheduleTarget(target);
+    } else if (!target) {
+      toast.info("Lịch tái khám này đã được xử lý hoặc không còn trong danh sách");
+    }
+  }, [pickId, loading, allBookings, setSearchParams]);
 
   // Reset về trang 0 khi filter thay đổi
   useEffect(() => { setPage(0); }, [search, activeTab]);

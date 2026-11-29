@@ -1,12 +1,12 @@
 // Orchestrator PatientProfilesPage — chỉ lo layout và render, không chứa logic API
 // Logic nghiệp vụ nằm trong usePatientProfiles, modal nằm trong ProfileModal
 
+import { loadBookingDraft } from "../BookingFlowPage/bookingFlowDraft";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeftCircle, UserPlus, Pencil } from "lucide-react";
 import { usePatientProfiles } from "./usePatientProfiles";
 import ProfileModal from "./ProfileModal";
 import {
-  BOOKING_DRAFT_KEY,
   GENDER_LABELS,
   RELATIONSHIP_LABELS,
   PLAN_TYPE_LABEL,
@@ -38,7 +38,9 @@ function Skeleton({ className }: { className?: string }) {
 
 export default function PatientProfilesPage() {
   const navigate = useNavigate();
-  const hasBookingDraft = !!sessionStorage.getItem(BOOKING_DRAFT_KEY);
+  // Chỉ hiện "quay lại đặt lịch" khi bệnh nhân rẽ sang đây từ bước xác nhận và bản nháp còn hạn
+  const bookingDraft = loadBookingDraft();
+  const hasBookingDraft = !!bookingDraft && bookingDraft.step === 3;
 
   const {
     profiles,

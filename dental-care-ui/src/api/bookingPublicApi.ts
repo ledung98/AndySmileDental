@@ -91,9 +91,40 @@ export const getPublicSlots = (serviceId: number, workDate: string, doctorStaffI
     params: { serviceId, workDate, doctorStaffId },
   })
 
+// Tóm tắt lịch còn trống theo ngày: dùng cho dải 7 ngày, lịch tháng và nút "Lịch sớm nhất"
+export interface AvailabilityDay {
+  workDate: string
+  slotCount: number
+  doctorCount: number
+  earliestTime: string
+}
+
+export interface AvailabilitySummary {
+  fromDate: string
+  toDate: string
+  earliestDate: string | null
+  earliestTime: string | null
+  // Ngày xa nhất đã mở lịch; sau ngày này hiển thị "Chưa mở"
+  lastOpenDate: string | null
+  days: AvailabilityDay[]
+}
+
+export const getPublicAvailability = (
+  serviceId: number,
+  fromDate: string,
+  toDate: string,
+  doctorStaffId?: string,
+) =>
+  axiosInstance.get<ApiResponse<AvailabilitySummary>>('/public/booking/availability', {
+    params: { serviceId, fromDate, toDate, doctorStaffId },
+  })
+
 // Bước 4: tạo booking cho bệnh nhân đã đăng nhập — cần token PATIENT
-export const createPatientBooking = (data: CreatePatientBookingPayload) =>
-  axiosInstance.post<ApiResponse<BookingResult>>('/patient/bookings', data)
+// idempotencyKey giữ nguyên khi bấm lại cùng một lựa chọn để Backend trả lại đúng lịch đã tạo, không tạo trùng
+export const createPatientBooking = (data: CreatePatientBookingPayload, idempotencyKey: string) =>
+  axiosInstance.post<ApiResponse<BookingResult>>('/patient/bookings', data, {
+    headers: { 'Idempotency-Key': idempotencyKey },
+  })
 
 // Lấy danh sách profile của bệnh nhân đang đăng nhập — dùng ở bước 4
 export const getMyProfiles = () =>

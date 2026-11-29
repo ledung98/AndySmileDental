@@ -42,6 +42,8 @@ public class BookingResponse {
     private String serviceName;
     private LocalDate workDate;
     private LocalTime startTime;
+    // Giờ kết thúc của khung, dùng cho trang thành công và Google Calendar
+    private LocalTime endTime;
     private String roomName;
 
     // Thông tin bệnh nhân profile
