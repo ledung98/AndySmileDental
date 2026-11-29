@@ -32,12 +32,14 @@ export default function BookingFlowReveal({
     return () => observer.disconnect();
   }, []);
 
+  // Giới hạn độ trễ 400ms để danh sách dài không phải chờ gần 1 giây mới hiện thẻ cuối.
+  // Người dùng bật giảm chuyển động thì hiện ngay, không trượt.
   return (
     <div
       ref={ref}
-      style={{ transitionDelay: `${delay}ms` }}
-      className={`transition-all duration-500 ease-out ${
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6"
+      style={{ transitionDelay: `${Math.min(delay, 400)}ms` }}
+      className={`transition-all duration-500 ease-out motion-reduce:transition-none motion-reduce:transform-none ${
+        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-6 motion-reduce:opacity-100"
       } ${className}`}
     >
       {children}

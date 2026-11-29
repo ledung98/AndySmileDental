@@ -120,7 +120,7 @@ export default function BookingFlowStep4Confirm({
       {/* ── Chọn hồ sơ bệnh nhân — card grid thay <select> ── */}
       <BookingFlowReveal delay={80}>
         <div className="space-y-2.5">
-          <label className="form-label">Hồ sơ bệnh nhân</label>
+          <p className="form-label">Hồ sơ bệnh nhân</p>
 
           {profiles.length === 0 ? (
             <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 px-4 py-4 flex items-center justify-between gap-3">
@@ -149,6 +149,8 @@ export default function BookingFlowStep4Confirm({
                 return (
                   <button
                     key={p.patientProfileId}
+                    type="button"
+                    aria-pressed={selected}
                     onClick={() => setSelectedProfileId(p.patientProfileId)}
                     className={[
                       "w-full text-left rounded-xl border px-3.5 py-3 transition-all flex items-center gap-3",
@@ -191,10 +193,12 @@ export default function BookingFlowStep4Confirm({
       {/* ── Ghi chú ── */}
       <BookingFlowReveal delay={120}>
         <div>
-          <label className="form-label">
+          <label className="form-label" htmlFor="booking-note">
             Ghi chú <span className="text-neutral-400 font-normal">(không bắt buộc)</span>
           </label>
           <textarea
+            id="booking-note"
+            maxLength={500}
             className="form-input w-full resize-none"
             rows={2}
             placeholder="Triệu chứng, yêu cầu đặc biệt..."
@@ -212,12 +216,12 @@ export default function BookingFlowStep4Confirm({
             <span>Bảo mật thông tin y tế</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-neutral-500">
-            <RefreshCw size={14} className="text-dental-400 shrink-0" />
-            <span>Đổi lịch dễ dàng</span>
+            <Clock size={14} className="text-dental-400 shrink-0" />
+            <span>Lịch được ghi nhận ngay</span>
           </div>
           <div className="flex items-center gap-2 text-xs text-neutral-500">
-            <Clock size={14} className="text-dental-400 shrink-0" />
-            <span>Không phí hủy trước 2 giờ</span>
+            <RefreshCw size={14} className="text-dental-400 shrink-0" />
+            <span>Huỷ trực tuyến trong Lịch hẹn của tôi</span>
           </div>
         </div>
       </BookingFlowReveal>

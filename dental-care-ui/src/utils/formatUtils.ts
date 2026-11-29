@@ -22,6 +22,14 @@ export function formatDate(iso: string): string {
   return new Date(iso + "T00:00:00").toLocaleDateString("vi-VN");
 }
 
+// Đổi Date sang "YYYY-MM-DD" theo giờ máy người dùng.
+// Không dùng toISOString() vì hàm đó đổi về UTC, ở múi giờ +7 sẽ lùi 1 ngày.
+export function toLocalIso(d: Date): string {
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
+}
+
 // Trả về ngày hôm nay dạng "YYYY-MM-DD" theo giờ máy người dùng — dùng làm default cho ô lọc ngày
 export function todayStr(): string {
   const d = new Date();

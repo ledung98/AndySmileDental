@@ -82,6 +82,9 @@ export default function BookingFlowStep3Slot({
 
         {/* Toggle "Chỉ còn trống" dạng switch */}
         <button
+          type="button"
+          role="switch"
+          aria-checked={slotAvailableOnly}
           onClick={() => setSlotAvailableOnly((v) => !v)}
           className="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-neutral-200 bg-white hover:border-dental-200 transition-colors shrink-0"
         >
@@ -174,7 +177,7 @@ export default function BookingFlowStep3Slot({
                     ) : isFull ? (
                       <span className="badge badge-neutral">Hết chỗ</span>
                     ) : isLow ? (
-                      <span className="badge badge-warning animate-pulse">
+                      <span className="badge badge-warning motion-safe:animate-pulse">
                         Còn {slot.remainingSlots} chỗ
                       </span>
                     ) : (

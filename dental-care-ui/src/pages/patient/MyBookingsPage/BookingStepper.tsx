@@ -17,7 +17,8 @@ interface BookingStepperProps {
 }
 
 export default function BookingStepper({ status }: BookingStepperProps) {
-  if (status === 5 || status === 6) return null;
+  // Huỷ, không đến, chờ chọn giờ tái khám (8) không hiện tiến trình
+  if (status === 5 || status === 6 || status === 8) return null;
 
   // Tìm bước đang active: bước cao nhất mà status hiện tại thuộc danh sách của nó
   let activeStep = -1;
@@ -67,7 +68,7 @@ export default function BookingStepper({ status }: BookingStepperProps) {
                   className={[
                     "w-6 h-6 rounded-full flex items-center justify-center transition-colors",
                     isDone    ? "bg-dental-500"      : "",
-                    isActive  ? "bg-dental-primary"  : "",
+                    isActive  ? "bg-dental-600"      : "",
                     isPending ? "bg-neutral-100"     : "",
                   ].join(" ")}
                 >
@@ -83,8 +84,8 @@ export default function BookingStepper({ status }: BookingStepperProps) {
                   className={[
                     "text-center leading-tight text-[10px] w-20",
                     isDone    ? "text-dental-600"                 : "",
-                    isActive  ? "text-dental-primary font-medium" : "",
-                    isPending ? "text-neutral-300"                : "",
+                    isActive  ? "text-dental-700 font-medium"     : "",
+                    isPending ? "text-neutral-500"                : "",
                   ].join(" ")}
                 >
                   {step.label}

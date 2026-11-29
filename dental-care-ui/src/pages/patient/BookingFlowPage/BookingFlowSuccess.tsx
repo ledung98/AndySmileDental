@@ -6,9 +6,13 @@ import BookingFlowReveal from "./BookingFlowReveal";
 
 interface BookingFlowSuccessProps {
   bookingResult: BookingResult;
+  // Thời lượng dịch vụ (phút) để tính giờ kết thúc thật cho Google Calendar
+  durationMinutes?: number;
+  // Đưa luồng đặt lịch về bước 1; navigate("/booking") không remount vì đang ở đúng route này
+  onRestart: () => void;
 }
 
-export default function BookingFlowSuccess({ bookingResult }: BookingFlowSuccessProps) {
+export default function BookingFlowSuccess({ bookingResult, durationMinutes, onRestart }: BookingFlowSuccessProps) {
   const navigate = useNavigate();
 
   const dateStr = new Date(bookingResult.workDate + "T00:00:00").toLocaleDateString("vi-VN", {
@@ -18,12 +22,13 @@ export default function BookingFlowSuccess({ bookingResult }: BookingFlowSuccess
     year: "numeric",
   });
 
-  // Link thêm vào Google Calendar — chỉ dùng startTime, đặt cứng 30 phút cho endTime làmốc calendar
+  // Link thêm vào Google Calendar: giờ kết thúc = giờ bắt đầu + thời lượng dịch vụ (không có thì 30 phút)
+  const calendarMinutes = durationMinutes && durationMinutes > 0 ? durationMinutes : 30;
   const startDt = bookingResult.workDate.replace(/-/g, "") + "T" +
     bookingResult.startTime.replace(/:/g, "").slice(0, 6);
   const endDt = (() => {
     const [h, m] = bookingResult.startTime.split(":").map(Number);
-    const totalMin = h * 60 + m + 30;
+    const totalMin = Math.min(h * 60 + m + calendarMinutes, 23 * 60 + 59);
     const eh = Math.floor(totalMin / 60).toString().padStart(2, "0");
     const em = (totalMin % 60).toString().padStart(2, "0");
     return bookingResult.workDate.replace(/-/g, "") + "T" + eh + em + "00";
@@ -32,7 +37,8 @@ export default function BookingFlowSuccess({ bookingResult }: BookingFlowSuccess
     `https://calendar.google.com/calendar/render?action=TEMPLATE` +
     `&text=${encodeURIComponent("Khám nha khoa - " + bookingResult.serviceName)}` +
     `&dates=${startDt}/${endDt}` +
-    `&details=${encodeURIComponent("Bác sĩ: " + bookingResult.doctorName + "\nMã lịch: " + bookingResult.bookingCode)}`;
+    `&details=${encodeURIComponent("Bác sĩ: " + bookingResult.doctorName + "\nMã lịch: " + bookingResult.bookingCode)}` +
+    `&ctz=Asia/Ho_Chi_Minh`;
 
   return (
     <div className="min-h-screen bg-neutral-50">
@@ -41,12 +47,12 @@ export default function BookingFlowSuccess({ bookingResult }: BookingFlowSuccess
         {/* Icon thành công + tiêu đề */}
         <BookingFlowReveal>
           <div className="text-center space-y-3">
-            <div className="w-20 h-20 rounded-full bg-dental-100 border-4 border-dental-200 flex items-center justify-center mx-auto shadow-sm animate-bounce">
+            <div className="w-20 h-20 rounded-full bg-dental-100 border-4 border-dental-200 flex items-center justify-center mx-auto shadow-sm motion-safe:animate-bounce">
               <Check size={36} className="text-dental-600" strokeWidth={2.5} />
             </div>
             <h2 className="text-2xl font-medium text-neutral-900">Đặt lịch thành công!</h2>
             <p className="text-sm text-neutral-500 max-w-xs mx-auto">
-              Phòng khám sẽ liên hệ xác nhận lịch hẹn sớm nhất có thể.
+              Phòng khám đã ghi nhận lịch hẹn. Thông báo xác nhận đã gửi vào mục Thông báo của bạn.
             </p>
           </div>
         </BookingFlowReveal>
@@ -120,7 +126,7 @@ export default function BookingFlowSuccess({ bookingResult }: BookingFlowSuccess
               </li>
               <li className="flex items-start gap-2">
                 <Check size={12} className="text-dental-500 mt-0.5 shrink-0" />
-                <span>Thông báo cho phòng khám nếu cần đổi hoặc hủy lịch trước 2 giờ</span>
+                <span>Nếu không đến được, hãy huỷ lịch trong mục Lịch hẹn của tôi để nhường chỗ cho người khác</span>
               </li>
             </ul>
           </div>
@@ -139,7 +145,7 @@ export default function BookingFlowSuccess({ bookingResult }: BookingFlowSuccess
             <div className="flex gap-2.5">
               <button
                 className="btn btn-secondary flex-1"
-                onClick={() => navigate("/booking")}
+                onClick={onRestart}
               >
                 <RotateCcw size={14} /> Đặt lịch mới
               </button>

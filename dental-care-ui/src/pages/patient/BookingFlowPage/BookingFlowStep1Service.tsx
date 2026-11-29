@@ -101,6 +101,7 @@ export default function BookingFlowStep1Service({
           </div>
           {departmentOptions.length > 0 && (
             <select
+              aria-label="Lọc theo khoa"
               className="form-input text-sm py-1.5"
               style={{ width: "auto" }}
               value={departmentFilter}
@@ -122,7 +123,8 @@ export default function BookingFlowStep1Service({
             className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
           />
           <input
-            type="text"
+            type="search"
+            aria-label="Tìm dịch vụ theo tên"
             className="form-input form-input-icon-left text-sm"
             placeholder="Tìm dịch vụ theo tên..."
             value={serviceSearch}

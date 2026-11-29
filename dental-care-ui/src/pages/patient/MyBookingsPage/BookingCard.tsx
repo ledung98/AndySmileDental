@@ -18,7 +18,9 @@ const fmtDateShort = (iso: string): string => {
 
 const fmtTime = (t: string): string => t?.slice(0, 5) ?? "";
 
-function isPastWorkDate(workDate: string): boolean {
+function isPastWorkDate(workDate: string | null | undefined): boolean {
+  // Booking chưa gắn slot (chờ chọn giờ) không có workDate, không tính là quá hạn
+  if (!workDate) return false;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   return new Date(`${workDate}T00:00:00`).getTime() < today.getTime();
@@ -37,6 +39,7 @@ function getStatusBadge(status: number, isPast: boolean): { label: string; cls: 
     case 4: return { label: "Hoàn thành",        cls: "badge badge-success" };
     case 5: return { label: "Đã hủy",            cls: "badge badge-danger" };
     case 6: return { label: "Không đến",         cls: "badge badge-danger" };
+    case 8: return { label: "Chờ chọn giờ",      cls: "badge badge-warning" };
     default: return { label: "Không rõ",        cls: "badge" };
   }
 }
@@ -54,18 +57,21 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
   const badge = getStatusBadge(b.bookingStatus, past);
 
   const canCancel = !past && (b.bookingStatus === 0 || b.bookingStatus === 1);
+  // Lịch tái khám hệ thống tạo nhưng chưa có giờ: bệnh nhân cần tự chọn giờ
+  const needsSlot = b.bookingStatus === 8 || (!!b.suggestedDate && !b.doctorScheduleId && b.bookingStatus === 0);
 
   // Dời lịch: chỉ áp dụng cho booking tái khám được hệ thống tạo tự động (có suggestedDate),
   // và ngày hiện tại nằm trong khung suggestedDate ±7 ngày.
   const canReschedule = (() => {
     if (!b.suggestedDate) return false;
-    if (b.bookingStatus !== 0 && b.bookingStatus !== 1) return false;
+    if (b.bookingStatus !== 0 && b.bookingStatus !== 1 && b.bookingStatus !== 8) return false;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const suggested = new Date(b.suggestedDate + "T00:00:00");
     const diffMs  = suggested.getTime() - today.getTime();
     const diffDays = diffMs / (1000 * 60 * 60 * 24);
-    return diffDays >= -7 && diffDays <= 7;
+    // Chưa có giờ thì cho chọn đến hết khung +7 ngày; đã có giờ thì giữ quy tắc +/- 7 ngày quanh hôm nay
+    return needsSlot ? diffDays >= -7 : diffDays >= -7 && diffDays <= 7;
   })();
 
   return (
@@ -85,14 +91,18 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
       </div>
 
       {/* Block ngày giờ nổi bật */}
-      <div className="flex items-center gap-3 p-3 rounded-xl bg-dental-50/60 border border-dental-100/50">
-        <div className="p-2 rounded-lg bg-dental-500 text-white shrink-0">
+      <div className="flex items-center gap-3 p-3 rounded-xl bg-dental-50/60 border border-dental-100/50 dark:bg-dental-500/10 dark:border-dental-500/20">
+        <div className="p-2 rounded-lg bg-dental-600 text-white shrink-0">
           <Calendar className="h-4 w-4" />
         </div>
         <div>
-          <p className="text-[10px] text-dental-600 font-medium uppercase tracking-wider">Thời gian khám</p>
-          <p className="text-sm text-dental-900 font-medium mt-0.5">
-            {fmtTime(b.startTime)} • {fmtDate(b.workDate)}
+          <p className="text-[10px] text-dental-700 dark:text-dental-300 font-medium uppercase tracking-wider">
+            {needsSlot ? "Bác sĩ hẹn tái khám khoảng" : "Thời gian khám"}
+          </p>
+          <p className="text-sm text-dental-900 dark:text-dental-100 font-medium mt-0.5">
+            {needsSlot
+              ? fmtDate(b.suggestedDate ?? "")
+              : `${fmtTime(b.startTime)} • ${fmtDate(b.workDate)}`}
           </p>
         </div>
       </div>
@@ -109,21 +119,23 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
             <span>{b.roomName}</span>
           </div>
         )}
-        <div className="flex items-center gap-2">
-          <Clock size={14} className="text-neutral-400 shrink-0" />
-          <span className="text-neutral-500 text-xs">Lịch bắt đầu từ {fmtTime(b.startTime)}</span>
-        </div>
+        {!needsSlot && (
+          <div className="flex items-center gap-2">
+            <Clock size={14} className="text-neutral-400 shrink-0" />
+            <span className="text-neutral-500 text-xs">Lịch bắt đầu từ {fmtTime(b.startTime)}</span>
+          </div>
+        )}
       </div>
 
       {/* Tên dịch vụ — dùng dental token */}
       <div>
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-dental-50 text-dental-800 border border-dental-100">
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-dental-50 text-dental-800 border border-dental-100 dark:bg-dental-500/10 dark:text-dental-200 dark:border-dental-500/20">
           {b.serviceName}
         </span>
       </div>
 
       {/* Banner ngày gợi ý tái khám */}
-      {b.suggestedDate && !past && (
+      {b.suggestedDate && !past && !needsSlot && (
         <div className="flex items-center gap-2 text-xs bg-dental-50 border border-dental-100 rounded-xl px-3 py-2">
           <CalendarDays size={12} className="text-dental-500 shrink-0" />
           <span className="text-dental-700">
@@ -145,14 +157,20 @@ export default function BookingCard({ booking: b, onCancel, onReschedule }: Book
       )}
 
       {/* Nút hành động */}
+      {needsSlot && (
+        <p className="text-xs text-neutral-500">
+          Hệ thống chưa tìm được giờ phù hợp. Chọn giờ trong khoảng 7 ngày trước hoặc sau ngày bác sĩ hẹn.
+        </p>
+      )}
+
       {(canCancel || canReschedule) && (
         <div className="flex justify-end gap-2 pt-1">
           {canReschedule && (
             <button
-              className="btn btn-secondary text-xs py-1.5 px-3"
+              className={`btn ${needsSlot ? "btn-primary" : "btn-secondary"} text-xs py-1.5 px-3`}
               onClick={() => onReschedule(b)}
             >
-              {b.suggestedDate ? "Dời lịch tái khám" : "Dời lịch hẹn"}
+              {needsSlot ? "Chọn giờ tái khám" : b.suggestedDate ? "Dời lịch tái khám" : "Dời lịch hẹn"}
             </button>
           )}
           {canCancel && (

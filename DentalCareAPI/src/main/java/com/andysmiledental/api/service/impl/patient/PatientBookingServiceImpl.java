@@ -396,6 +396,18 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             if (ds.getRoom() != null) {
                 builder.roomName(ds.getRoom().getRoomName());
             }
+        } else {
+            // Booking tái khám chưa chọn giờ: hiện bác sĩ và tên kế hoạch để bệnh nhân nhận ra lịch nào
+            TreatmentPlan plan = booking.getTreatmentPlan() != null
+                    ? booking.getTreatmentPlan() : booking.getSourceTreatmentPlan();
+            if (plan != null) {
+                if (plan.getDoctor() != null) {
+                    builder.doctorStaffId(plan.getDoctor().getStaffId())
+                            .doctorName(plan.getDoctor().getFullName())
+                            .doctorAvatarUrl(plan.getDoctor().getAvatarUrl());
+                }
+                builder.serviceName(plan.getPlanTitle());
+            }
         }
 
         return builder.build();
@@ -421,6 +433,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             case 4 -> "Hoàn thành";
             case 5 -> "Đã huỷ";
             case 6 -> "Không đến";
+            case 7 -> "Chờ thanh toán";
+            case 8 -> "Chờ chọn giờ tái khám";
             default -> "Không xác định";
         };
     }
@@ -521,8 +535,10 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             throw new BadRequestException("Ngày chọn phải nằm trong khoảng " + suggested.minusDays(7) + " đến " + suggested.plusDays(7));
         }
 
+        // Booking tái khám chưa gắn slot (trạng thái 8 hoặc hẹn định kỳ) lấy bác sĩ theo kế hoạch điều trị
         String doctorStaffId = booking.getDoctorSchedule() != null
-                ? booking.getDoctorSchedule().getDoctor().getStaffId() : null;
+                ? booking.getDoctorSchedule().getDoctor().getStaffId()
+                : resolvePlanDoctorId(booking);
         if (doctorStaffId == null) {
             throw new BadRequestException("Booking không có thông tin bác sĩ");
         }
@@ -557,10 +573,10 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             throw new AccessDeniedException("Bạn không có quyền dời lịch booking này");
         }
 
-        // Chỉ cho dời khi booking đang PENDING(0) hoặc BOOKED(1)
+        // Cho dời khi booking đang PENDING(0), BOOKED(1) hoặc chờ chọn giờ tái khám PENDING_SLOT_SELECTION(8)
         int status = booking.getBookingStatus();
-        if (status != 0 && status != 1) {
-            throw new BadRequestException("Chỉ có thể dời lịch khi booking đang chờ xác nhận hoặc đã xác nhận");
+        if (status != 0 && status != 1 && status != 8) {
+            throw new BadRequestException("Chỉ có thể dời lịch khi booking đang chờ xác nhận, đã xác nhận hoặc đang chờ chọn giờ");
         }
 
         // Booking phải có suggestedDate — tức là do hệ thống tạo tự động sau markSessionDone
@@ -570,7 +586,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
 
         DoctorSchedule currentSlot = booking.getDoctorSchedule();
         if (currentSlot == null) {
-            throw new BadRequestException("Booking chưa gắn với slot hiện tại");
+            // Booking tái khám chưa có slot: bệnh nhân chọn giờ lần đầu
+            return assignFirstSlot(booking, accountId, request.getNewDoctorScheduleId());
         }
         String oldSlotId = currentSlot.getDoctorScheduleId();
         String newSlotId = request.getNewDoctorScheduleId();
@@ -655,6 +672,96 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         bookingSsePublisher.publishArrivalsChanged(bookingId, booking.getBookingStatus(),
                 oldSlot.getDoctor().getStaffId(), newSlot.getDoctor().getStaffId());
         return mapToBookingResponse(booking);
+    }
+
+    // Gán slot lần đầu cho booking tái khám chưa có slot (trạng thái 8 hoặc hẹn định kỳ PENDING):
+    // khoá slot mới, kiểm tra khung ngày gợi ý +/- 7, đúng bác sĩ phụ trách, còn chỗ, rồi chuyển sang BOOKED
+    private BookingResponse assignFirstSlot(Booking booking, String accountId, String newSlotId) {
+        if (newSlotId == null || newSlotId.isBlank()) {
+            throw new BadRequestException("Vui lòng chọn khung giờ tái khám");
+        }
+        DoctorSchedule newSlot = doctorScheduleRepository.findByIdWithLock(newSlotId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy slot: " + newSlotId));
+
+        // Chỉ nhận slot của bác sĩ phụ trách kế hoạch điều trị
+        String planDoctorId = resolvePlanDoctorId(booking);
+        if (planDoctorId != null && !planDoctorId.equals(newSlot.getDoctor().getStaffId())) {
+            throw new BadRequestException("Khung giờ được chọn không thuộc bác sĩ phụ trách kế hoạch điều trị");
+        }
+
+        // Ngày slot phải nằm trong suggested_date +/- 7 ngày
+        LocalDate suggested = booking.getSuggestedDate();
+        LocalDate newDate = newSlot.getWorkDate();
+        if (newDate.isBefore(suggested.minusDays(7)) || newDate.isAfter(suggested.plusDays(7))) {
+            throw new BadRequestException(
+                    "Ngày khám mới phải nằm trong khoảng "
+                    + suggested.minusDays(7) + " đến " + suggested.plusDays(7));
+        }
+
+        // Slot phải còn chỗ, đã duyệt, đang active và chưa qua giờ
+        long reservations = bookingRepository.countReservationsByScheduleId(newSlot.getDoctorScheduleId());
+        if (reservations >= newSlot.getMaxSlots()) {
+            throw new ConflictException("Slot này đã đầy, vui lòng chọn slot khác");
+        }
+        if (newSlot.getConfirmStatus() != 2 || newSlot.getStatus() != 0 || !newSlot.isActive()) {
+            throw new BadRequestException("Slot được chọn không khả dụng");
+        }
+        if (isSlotStarted(newSlot)) {
+            throw new BadRequestException("Khung giờ này đã qua, vui lòng chọn khung giờ khác");
+        }
+
+        Account account = accountRepository.findById(accountId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản"));
+
+        // Gán slot và chuyển trạng thái sang BOOKED, ghi lịch sử nếu trạng thái thay đổi
+        int oldStatus = booking.getBookingStatus();
+        booking.setDoctorSchedule(newSlot);
+        booking.setBookingStatus(1); // BOOKED
+        bookingRepository.save(booking);
+        if (oldStatus != 1) {
+            bookingStatusHistoryRepository.save(BookingStatusHistory.builder()
+                    .id(UUID.randomUUID().toString())
+                    .booking(booking)
+                    .oldStatus(oldStatus)
+                    .newStatus(1)
+                    .changedBy(account)
+                    .note("Bệnh nhân chọn giờ tái khám")
+                    .build());
+        }
+
+        newSlot.setCurrentSlots(newSlot.getCurrentSlots() + 1);
+        if (newSlot.getCurrentSlots() >= newSlot.getMaxSlots()) {
+            newSlot.setStatus(1); // FULL
+        }
+        doctorScheduleRepository.save(newSlot);
+
+        // Thông báo xác nhận đã chọn giờ tái khám
+        String newDateStr = newDate.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        notificationRepository.save(Notification.builder()
+                .notificationId(UUID.randomUUID().toString())
+                .account(account)
+                .title("Đã chọn giờ tái khám")
+                .content(String.format("Lịch tái khám mã %s vào ngày %s (%s) với %s.",
+                        booking.getBookingCode(), newDateStr, newSlot.getStartTime(),
+                        withDoctorTitle(newSlot.getDoctor().getFullName())))
+                .notificationType(0)
+                .referenceId(booking.getBookingId())
+                .read(false)
+                .build());
+        notificationSsePublisher.publish(accountId);
+
+        // Booking vừa có slot nên xuất hiện trong danh sách lịch đến khám của ngày mới
+        bookingSsePublisher.publishArrivalsChanged(booking.getBookingId(), booking.getBookingStatus(),
+                newSlot.getDoctor().getStaffId());
+        return mapToBookingResponse(booking);
+    }
+
+    // Lấy staffId bác sĩ phụ trách từ kế hoạch điều trị gắn với booking (tái khám hoặc hẹn định kỳ)
+    private String resolvePlanDoctorId(Booking booking) {
+        TreatmentPlan plan = booking.getTreatmentPlan() != null
+                ? booking.getTreatmentPlan() : booking.getSourceTreatmentPlan();
+        if (plan == null || plan.getDoctor() == null) return null;
+        return plan.getDoctor().getStaffId();
     }
 
 }

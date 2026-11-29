@@ -67,7 +67,7 @@ export default function CancelModal({ booking, onClose, onSuccess }: CancelModal
         <div className="space-y-1.5">
           <label className="text-sm font-medium text-neutral-700">Lý do hủy *</label>
           <textarea
-            className="w-full border border-neutral-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-teal-400"
+            className="w-full border border-neutral-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-dental-400"
             rows={3}
             placeholder="Nhập lý do bạn hủy lịch..."
             value={reason}

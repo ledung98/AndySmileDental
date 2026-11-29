@@ -408,8 +408,12 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
         if (!preferences.isEmpty()) {
             for (PatientBookingPreference pref : preferences) {
                 LocalDate candidate = findDateWithDayOfWeek(targetDate, pref.getPreferredDayOfWeek());
+                // Bỏ qua ngày hôm nay trở về trước để không gán vào khung giờ đã trôi qua
+                if (!candidate.isAfter(LocalDate.now())) continue;
+                // Dùng query không lọc dịch vụ: kế hoạch điều trị không gắn dịch vụ cụ thể,
+                // truyền serviceId = null vào findAvailableSlots làm điều kiện "= null" luôn rỗng
                 List<DoctorSchedule> slots = doctorScheduleRepository
-                        .findAvailableSlots(null, candidate, doctor.getStaffId());
+                        .findRescheduleAvailableSlots(doctor.getStaffId(), candidate);
                 targetSlot = slots.stream()
                         .filter(s -> s.getStartTime().getHour() == pref.getPreferredHour())
                         .findFirst().orElse(null);
@@ -422,8 +426,9 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
             for (int delta = 0; delta <= 7; delta++) {
                 for (int sign : new int[]{0, 1, -1}) {
                     LocalDate candidate = targetDate.plusDays((long) delta * sign);
+                    if (!candidate.isAfter(LocalDate.now())) continue;
                     List<DoctorSchedule> slots = doctorScheduleRepository
-                            .findAvailableSlots(null, candidate, doctor.getStaffId());
+                            .findRescheduleAvailableSlots(doctor.getStaffId(), candidate);
                     if (!slots.isEmpty()) {
                         targetSlot = slots.get(0);
                         break;
@@ -461,7 +466,9 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
                         .notificationId(UUID.randomUUID().toString())
                         .account(patientProfile.getAccount())
                         .title("Cần chọn giờ tái khám")
-                        .content("Hệ thống không tìm được slot phù hợp. Vui lòng chọn giờ tái khám trong vòng " + intervalDays + " ngày tới.")
+                        .content("Bác sĩ hẹn tái khám khoảng ngày "
+                                + targetDate.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                                + ". Vào mục Lịch hẹn của tôi để chọn giờ phù hợp trong khoảng 7 ngày trước hoặc sau ngày này.")
                         .notificationType(4)
                         .referenceId(pending.getBookingId())
                         .read(false)

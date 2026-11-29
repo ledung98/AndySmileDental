@@ -55,6 +55,7 @@ export default function BookingFlowLoginModal({ onSuccess, onClose }: BookingFlo
             className="text-neutral-400 hover:text-neutral-600 bg-transparent border-0 cursor-pointer"
             onClick={onClose}
             disabled={submitting}
+            aria-label="Đóng"
           >
             <X size={20} />
           </button>
@@ -68,8 +69,10 @@ export default function BookingFlowLoginModal({ onSuccess, onClose }: BookingFlo
         {/* Form */}
         <div className="space-y-3">
           <div>
-            <label className="form-label">Số điện thoại hoặc email</label>
+            <label className="form-label" htmlFor="booking-login-id">Số điện thoại hoặc email</label>
             <input
+              id="booking-login-id"
+              autoComplete="username"
               className="form-input w-full"
               placeholder="0901234567 hoặc email@example.com"
               value={identifier}
@@ -79,8 +82,10 @@ export default function BookingFlowLoginModal({ onSuccess, onClose }: BookingFlo
             />
           </div>
           <div>
-            <label className="form-label">Mật khẩu</label>
+            <label className="form-label" htmlFor="booking-login-password">Mật khẩu</label>
             <input
+              id="booking-login-password"
+              autoComplete="current-password"
               type="password"
               className="form-input w-full"
               placeholder="Nhập mật khẩu..."

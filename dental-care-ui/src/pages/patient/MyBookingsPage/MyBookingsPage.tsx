@@ -18,13 +18,15 @@ const POLL_INTERVAL_MS = 30_000;
 const FETCH_SIZE = 50;
 
 // Giữ DONE trên trang để bệnh nhân thấy bước hoàn thành sau khi thu tiền hoặc kết thúc ca không thu.
-const VISIBLE_STATUSES = [0, 1, 2, 3, 4, 7];
+// 8 = lịch tái khám hệ thống tạo nhưng chưa có giờ, bệnh nhân phải chọn giờ tại đây.
+const VISIBLE_STATUSES = [0, 1, 2, 3, 4, 7, 8];
 
 const PAGE_SIZE_DISPLAY = 10;
 
 // Tab lọc trạng thái — hiển thị tiếng Việt cho bệnh nhân, value là mảng ordinal tương ứng
 const STATUS_TABS: { label: string; statuses: number[] | "all" }[] = [
   { label: "Tất cả",            statuses: "all" },
+  { label: "Chờ chọn giờ",      statuses: [8] },
   { label: "Chờ xác nhận",      statuses: [0] },
   { label: "Đã xác nhận",       statuses: [1] },
   { label: "Đã đến phòng khám", statuses: [2] },
@@ -108,7 +110,10 @@ export default function MyBookingsPage() {
         const next = (await getMyBookings({ page: nextPage, size: FETCH_SIZE })).data.data;
         all.push(...next.content);
       }
-      const visible = all.filter(b => VISIBLE_STATUSES.includes(b.bookingStatus));
+      // Lịch tái khám chờ chọn giờ đưa lên đầu để bệnh nhân thấy việc cần làm
+      const visible = all
+        .filter(b => VISIBLE_STATUSES.includes(b.bookingStatus))
+        .sort((a, b) => Number(b.bookingStatus === 8) - Number(a.bookingStatus === 8));
       setAllBookings(visible);
       setLoadError(null);
       // Ghi nhận thời điểm cập nhật gần nhất để hiện live dot
@@ -157,15 +162,16 @@ export default function MyBookingsPage() {
   async function handleConfirmReschedule(newScheduleId: string) {
     if (!rescheduleTarget) return;
     const current = allBookings.find(b => b.bookingId === rescheduleTarget.bookingId);
-    if (!current || (current.bookingStatus !== 0 && current.bookingStatus !== 1)) {
+    if (!current || ![0, 1, 8].includes(current.bookingStatus)) {
       setRescheduleTarget(null);
       toast.warning("Trạng thái lịch hẹn đã thay đổi. Vui lòng xem thông tin mới nhất.");
       return;
     }
     setSubmitting(true);
     try {
+      const isFirstPick = !rescheduleTarget.doctorScheduleId;
       await rescheduleBooking(rescheduleTarget.bookingId, { newDoctorScheduleId: newScheduleId });
-      toast.success("Dời lịch tái khám thành công");
+      toast.success(isFirstPick ? "Đã chọn giờ tái khám" : "Dời lịch tái khám thành công");
       setRescheduleTarget(null);
       fetchBookings();
     } catch (err) {
@@ -217,7 +223,7 @@ export default function MyBookingsPage() {
           {lastUpdated && !loading && (
             <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-neutral-50 border border-neutral-100 shrink-0">
               <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-dental-400 opacity-75" />
+                <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-dental-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-dental-500" />
               </span>
               <span className="text-xs text-neutral-600 font-medium">

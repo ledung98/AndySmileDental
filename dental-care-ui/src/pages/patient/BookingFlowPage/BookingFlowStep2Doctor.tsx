@@ -47,8 +47,9 @@ export default function BookingFlowStep2Doctor({
       {/* Chọn ngày — reactive: onChange tự fetch, không cần nút "Tìm" */}
       <div className="flex flex-col sm:flex-row gap-3">
         <div className="flex-1">
-          <label className="text-xs text-neutral-500 mb-1.5 block font-medium">Ngày khám</label>
+          <label htmlFor="booking-work-date" className="text-xs text-neutral-500 mb-1.5 block font-medium">Ngày khám</label>
           <input
+            id="booking-work-date"
             type="date"
             className="form-input w-full text-sm"
             value={workDate}
@@ -57,13 +58,14 @@ export default function BookingFlowStep2Doctor({
           />
         </div>
         <div className="flex-1">
-          <label className="text-xs text-neutral-500 mb-1.5 block font-medium">Tìm bác sĩ</label>
+          <label htmlFor="booking-doctor-search" className="text-xs text-neutral-500 mb-1.5 block font-medium">Tìm bác sĩ</label>
           <div className="relative">
             <Search
               size={15}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
             />
             <input
+              id="booking-doctor-search"
               type="text"
               className="form-input form-input-icon-left w-full text-sm"
               placeholder="Tìm theo tên..."

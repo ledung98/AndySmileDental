@@ -12,13 +12,17 @@ export default function BookingFlowStepBar({ current }: StepBarProps) {
   const steps = ["Dịch vụ", "Bác sĩ", "Khung giờ", "Xác nhận"];
 
   return (
-    <div className="flex items-center w-full">
+    <ol className="flex items-center w-full list-none m-0 p-0" aria-label="Các bước đặt lịch">
       {steps.map((label, i) => {
         const done = i < current;
         const active = i === current;
 
         return (
-          <div key={i} className="flex items-center flex-1 last:flex-none">
+          <li
+            key={i}
+            className="flex items-center flex-1 last:flex-none"
+            aria-current={active ? "step" : undefined}
+          >
             {/* Vòng tròn bước */}
             <div className="flex flex-col items-center shrink-0">
               <div
@@ -31,18 +35,18 @@ export default function BookingFlowStepBar({ current }: StepBarProps) {
                     : "border-neutral-300 text-neutral-500 bg-white",
                 ].join(" ")}
               >
-                {done ? <Check size={15} strokeWidth={2.5} /> : i + 1}
+                {done ? <Check size={15} strokeWidth={2.5} aria-hidden="true" /> : i + 1}
               </div>
 
-              {/* Label: desktop hiện tất cả, mobile chỉ hiện bước active */}
+              {/* Label: desktop hiện tất cả, mobile chỉ hiện bước active; bước ẩn vẫn đọc được bằng trình đọc màn hình */}
               <span
                 className={[
                   "text-xs mt-1.5 font-medium whitespace-nowrap transition-colors duration-200",
                   active
                     ? "text-dental-600 block"
                     : done
-                    ? "text-dental-400 hidden sm:block"
-                    : "text-neutral-400 hidden sm:block",
+                    ? "text-dental-600 sr-only sm:not-sr-only sm:block"
+                    : "text-neutral-500 sr-only sm:not-sr-only sm:block",
                 ].join(" ")}
               >
                 {label}
@@ -65,10 +69,10 @@ export default function BookingFlowStepBar({ current }: StepBarProps) {
                 />
               </div>
             )}
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 }
 

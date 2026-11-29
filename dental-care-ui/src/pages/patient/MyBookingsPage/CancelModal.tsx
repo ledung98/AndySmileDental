@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import DialogA11y from "../../../components/shared/DialogA11y";
 
 interface CancelModalProps {
@@ -37,7 +38,8 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
   const isCustom = selectedChip === "Khác";
   const canSubmit = !submitting && reason.trim().length > 0;
 
-  return (
+  // Portal ra body vì khung trang có transform làm position fixed bị gò vào vùng nội dung
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 px-4">
       <DialogA11y onClose={onClose} />
       <div className="bg-surface-raised rounded-2xl border border-neutral-200 w-full max-w-md p-6 space-y-4">
@@ -51,18 +53,19 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
         <div className="space-y-3">
           {/* Chip lý do gợi ý — giúp bệnh nhân chọn nhanh, không phải nhập từ đầu */}
           <div>
-            <label className="form-label">Lý do hủy</label>
-            <div className="flex flex-wrap gap-2 mt-1.5">
+            <p id="cancel-reason-label" className="form-label">Lý do hủy</p>
+            <div role="group" aria-labelledby="cancel-reason-label" className="flex flex-wrap gap-2 mt-1.5">
               {CANCEL_REASON_CHIPS.map((chip) => (
                 <button
                   key={chip}
                   type="button"
                   disabled={submitting}
+                  aria-pressed={selectedChip === chip}
                   onClick={() => handleChipClick(chip)}
                   className={[
-                    "px-3 py-1 rounded-full text-[13px] border transition-colors",
+                    "px-3 py-1 min-h-9 rounded-full text-[13px] border transition-colors",
                     selectedChip === chip
-                      ? "bg-accent-50 border-accent-500 text-accent-700"
+                      ? "bg-dental-50 border-dental-500 text-dental-700"
                       : "bg-surface-raised border-neutral-200 text-neutral-600",
                     submitting ? "cursor-not-allowed" : "cursor-pointer",
                   ].join(" ")}
@@ -74,7 +77,10 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
           </div>
 
           {/* Textarea: luôn hiện nhưng placeholder đổi theo ngữ cảnh */}
+          <label htmlFor="cancel-reason" className="sr-only">Lý do hủy chi tiết</label>
           <textarea
+            id="cancel-reason"
+            maxLength={500}
             className="form-input w-full resize-none"
             rows={3}
             placeholder={
@@ -113,6 +119,7 @@ export default function CancelModal({ bookingCode, submitting, onConfirm, onClos
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

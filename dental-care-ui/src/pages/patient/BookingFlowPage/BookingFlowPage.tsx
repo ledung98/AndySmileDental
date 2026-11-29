@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
@@ -71,6 +71,13 @@ export default function BookingFlowPage() {
 
   // Modal đăng nhập inline
   const [showLoginModal, setShowLoginModal] = useState(false);
+  // Dịch vụ khách bấm khi chưa đăng nhập: giữ lại để chọn tiếp ngay sau khi đăng nhập xong
+  const [pendingService, setPendingService] = useState<DentalServiceItem | null>(null);
+
+  // Card chứa các bước: dùng để cuộn lên đầu và chuyển focus khi đổi bước
+  const cardRef = useRef<HTMLDivElement>(null);
+  const stepContentRef = useRef<HTMLDivElement>(null);
+  const firstRenderRef = useRef(true);
 
   // Kết quả booking — khi có giá trị thì hiển thị màn hình thành công
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
@@ -138,10 +145,26 @@ export default function BookingFlowPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPatient]);
 
+  // Đổi bước: nếu đầu card đã trôi khỏi màn hình thì cuộn lên, rồi đưa focus vào nội dung bước mới
+  useEffect(() => {
+    if (firstRenderRef.current) {
+      firstRenderRef.current = false;
+      return;
+    }
+    const card = cardRef.current;
+    if (card && card.getBoundingClientRect().top < 0) {
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      card.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+    }
+    stepContentRef.current?.focus({ preventScroll: true });
+  }, [step]);
+
   // Xử lý chọn dịch vụ ở bước 1
   const handleSelectService = (svc: DentalServiceItem) => {
     if (!isPatient) {
-      toast.error("Vui lòng đăng nhập để tiếp tục đặt lịch");
+      // Chưa đăng nhập: mở modal đăng nhập và nhớ dịch vụ vừa bấm
+      setPendingService(svc);
+      setShowLoginModal(true);
       return;
     }
     setSelectedService(svc);
@@ -207,6 +230,28 @@ export default function BookingFlowPage() {
     }, 0);
   };
 
+  // Đăng nhập xong từ modal: tiếp tục với dịch vụ khách đã bấm trước đó
+  useEffect(() => {
+    if (!isPatient || !pendingService) return;
+    const svc = pendingService;
+    setPendingService(null);
+    handleSelectService(svc);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPatient, pendingService]);
+
+  // Đặt lịch mới từ trang thành công: đưa toàn bộ luồng về bước 1
+  const handleRestart = () => {
+    setBookingResult(null);
+    setSelectedService(null);
+    setSelectedDoctorId(null);
+    setSelectedDoctorName(null);
+    setSelectedSlot(null);
+    setNote("");
+    setWorkDate(todayIso());
+    setStep(0);
+    window.scrollTo({ top: 0 });
+  };
+
   // Tự động chọn bác sĩ preselect từ Landing page
   useEffect(() => {
     if (!preselectedDoctorId || step !== 1 || doctors.length === 0) return;
@@ -253,13 +298,22 @@ export default function BookingFlowPage() {
   };
 
   if (bookingResult) {
-    return <BookingFlowSuccess bookingResult={bookingResult} />;
+    return (
+      <BookingFlowSuccess
+        bookingResult={bookingResult}
+        durationMinutes={selectedService?.durationMinutes}
+        onRestart={handleRestart}
+      />
+    );
   }
 
   const loginModal = showLoginModal ? (
     <BookingFlowLoginModal
       onSuccess={() => setShowLoginModal(false)}
-      onClose={() => setShowLoginModal(false)}
+      onClose={() => {
+        setShowLoginModal(false);
+        setPendingService(null);
+      }}
     />
   ) : null;
 
@@ -302,7 +356,7 @@ export default function BookingFlowPage() {
       </div>
 
       {/* Card chứa StepBar + content — nổi lên từ hero */}
-      <div className="max-w-3xl mx-auto px-4 -mt-10 mb-12">
+      <div className="max-w-3xl mx-auto px-4 -mt-10 mb-12" ref={cardRef}>
         <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 overflow-hidden">
 
           {/* StepBar block */}
@@ -312,29 +366,29 @@ export default function BookingFlowPage() {
 
           {/* Context breadcrumb — hiện tên dịch vụ/bác sĩ/ngày đã chọn để người dùng không quên */}
           {hasBreadcrumb && (
-            <div className="px-6 py-2.5 bg-dental-50/60 border-b border-dental-100 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <div className="px-6 py-2.5 bg-dental-50/60 border-b border-dental-100 dark:bg-dental-500/10 dark:border-dental-500/20 flex flex-wrap items-center gap-x-4 gap-y-1">
               {selectedService && (
                 <span className="text-xs text-neutral-500 flex items-center gap-1">
                   <span className="text-neutral-400">Dịch vụ:</span>
-                  <span className="font-medium text-dental-700">{selectedService.serviceName}</span>
+                  <span className="font-medium text-dental-700 dark:text-dental-200">{selectedService.serviceName}</span>
                 </span>
               )}
               {selectedDoctorName && (
                 <span className="text-xs text-neutral-500 flex items-center gap-1">
                   <span className="text-neutral-400">Bác sĩ:</span>
-                  <span className="font-medium text-dental-700">{selectedDoctorName}</span>
+                  <span className="font-medium text-dental-700 dark:text-dental-200">{selectedDoctorName}</span>
                 </span>
               )}
               {breadcrumbDate && step >= 2 && (
                 <span className="text-xs text-neutral-500 flex items-center gap-1">
                   <span className="text-neutral-400">Ngày:</span>
-                  <span className="font-medium text-dental-700">{breadcrumbDate}</span>
+                  <span className="font-medium text-dental-700 dark:text-dental-200">{breadcrumbDate}</span>
                 </span>
               )}
               {selectedSlot && step === 3 && (
                 <span className="text-xs text-neutral-500 flex items-center gap-1">
                   <span className="text-neutral-400">Giờ:</span>
-                  <span className="font-medium text-dental-700">
+                  <span className="font-medium text-dental-700 dark:text-dental-200">
                     {fmtTime(selectedSlot.startTime)}
                   </span>
                 </span>
@@ -342,8 +396,8 @@ export default function BookingFlowPage() {
             </div>
           )}
 
-          {/* Step content */}
-          <div className="p-6">
+          {/* Step content: nhận focus khi đổi bước để trình đọc màn hình đọc nội dung mới */}
+          <div className="p-6 outline-none" ref={stepContentRef} tabIndex={-1}>
             {step === 0 && (
               <BookingFlowStep1Service
                 isPatient={isPatient}
