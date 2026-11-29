@@ -18,7 +18,7 @@ Trường Đại học Công nghệ TP.HCM
 
 - Ngôn ngữ lập trình: Java, TypeScript
 - IDE / Text Editor: IntelliJ IDEA, Visual Studio Code
-- Database: MySQL 8
+- Database: PostgreSQL
 - Back-end: Java Spring Boot 4.x, Spring Security 7.x, JPA/Hibernate
 - Front-end: React 18, Vite, Tailwind CSS v4, Zustand, Axios
 - Xác thực: JWT, OTP qua email
@@ -42,7 +42,7 @@ Trường Đại học Công nghệ TP.HCM
 
 - Java 21+
 - Node.js 18+
-- MySQL 8+
+- PostgreSQL
 - Maven 3.9+
 
 ---
@@ -52,21 +52,17 @@ Trường Đại học Công nghệ TP.HCM
 ### 1. Tạo database
 
 ```sql
-CREATE DATABASE AndySmileDental CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE "AndySmileDental";
 ```
 
-Import schema và dữ liệu mẫu:
-
-```bash
-mysql -u root -p AndySmileDental < AndySmileDental.sql
-```
+Repository hiện không kèm file SQL khởi tạo schema hoặc dữ liệu mẫu. Cần chuẩn bị schema PostgreSQL của dự án trước khi chạy Backend; cấu hình Hibernate đang dùng `ddl-auto=validate` nên ứng dụng không tự tạo bảng.
 
 ### 2. Cấu hình Backend
 
 Sửa file `DentalCareAPI/src/main/resources/application-dev.properties`:
 
 ```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/AndySmileDental
+spring.datasource.url=jdbc:postgresql://localhost:5432/AndySmileDental
 spring.datasource.username=YOUR_DB_USER
 spring.datasource.password=YOUR_DB_PASSWORD
 
@@ -123,8 +119,7 @@ AndySmileDental/
 │       ├── store/                  # Zustand state (authStore)
 │       ├── types/                  # TypeScript type definitions
 │       └── utils/                  # Utility functions
-├── doc/                            # Tài liệu dự án và báo cáo
-└── AndySmileDental.sql             # Schema database
+└── doc/                            # Tài liệu dự án và báo cáo
 ```
 
 ---
