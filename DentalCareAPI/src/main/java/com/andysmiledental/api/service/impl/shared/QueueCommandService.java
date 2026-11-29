@@ -158,11 +158,33 @@ public class QueueCommandService {
 
     /**
      * BDL-07: trễ không quá 10 phút không gắn cờ LATE. Người này vẫn đứng cuối nhóm cùng khung giờ
-     * vì comparator sắp theo thời gian vào hàng (enteredAt) sau giờ hẹn. Trễ hơn 10 phút mới có cờ LATE
-     * và đứng sau nhóm đúng giờ cùng khung.
+     * vì comparator sắp theo thời gian vào hàng (enteredAt) sau giờ hẹn. Trễ hơn 10 phút mới có cờ LATE;
+     * comparator xếp người này theo giờ thực tế vào hàng, nên đứng sau người đúng giờ của khung đang
+     * phục vụ và trước người của các khung sau.
      */
     static boolean isLate(int lateMinutes) {
         return lateMinutes > LATE_THRESHOLD_MINUTES;
+    }
+
+    /**
+     * BR-007: sau khi lễ tân dời lịch khẩn cấp, tính lại phút trễ của lượt đang chờ theo giờ bắt đầu
+     * slot mới (mốc vẫn là giờ check-in). Chuyển sang khung sau thì thường hết trễ và xếp như người
+     * đúng giờ của khung đó. Walk-in giữ nguyên 0.
+     */
+    public void recomputeLateness(Booking booking, LocalDateTime now) {
+        queueEntryRepository.findActiveByBookingIdWithLock(booking.getBookingId(), ACTIVE_STATUSES)
+                .filter(entry -> !entry.isWalkIn())
+                .ifPresent(entry -> {
+                    LocalDateTime arrivedAt = booking.getCheckedInAt() != null
+                            ? booking.getCheckedInAt() : entry.getEnteredAt();
+                    int lateMinutes = computeLateMinutes(LocalDateTime.of(
+                            booking.getDoctorSchedule().getWorkDate(),
+                            booking.getDoctorSchedule().getStartTime()), arrivedAt);
+                    entry.setLateMinutes(lateMinutes);
+                    entry.setLate(isLate(lateMinutes));
+                    entry.setUpdatedAt(now);
+                    queueEntryRepository.save(entry);
+                });
     }
 
     /** Chuyển QueueEntry của Booking sang đang khám và ghi audit bác sĩ tiếp nhận. */

@@ -37,6 +37,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -370,9 +371,10 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         LocalDate workDate = currentSchedule.getWorkDate();
         String currentScheduleId = currentSchedule.getDoctorScheduleId();
 
-        // Tìm slot còn chỗ cùng ngày cùng bác sĩ, loại trừ slot hiện tại
+        // Tìm slot còn chỗ cùng ngày cùng bác sĩ cùng dịch vụ, chưa bắt đầu, loại trừ slot hiện tại
         List<DoctorSchedule> slots = doctorScheduleRepository.findAvailableSlotsForEmergencyReschedule(
-                doctorStaffId, workDate, currentScheduleId
+                doctorStaffId, workDate, currentScheduleId,
+                currentSchedule.getService().getServiceId(), earliestRescheduleStart(workDate)
         );
 
         return slots.stream().map(ds -> AvailableSlotResponse.builder()
@@ -446,6 +448,13 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         if (!newSchedule.getDoctor().getStaffId().equals(oldSchedule.getDoctor().getStaffId())) {
             throw new BadRequestException("Slot mới phải cùng bác sĩ.");
         }
+        // BR-007: slot mới phải cùng dịch vụ và chưa bắt đầu, không chuyển ngược về khung đã qua
+        if (!newSchedule.getService().getServiceId().equals(oldSchedule.getService().getServiceId())) {
+            throw new BadRequestException("Slot mới phải cùng dịch vụ với lịch hiện tại.");
+        }
+        if (newSchedule.getStartTime().isBefore(earliestRescheduleStart(newSchedule.getWorkDate()))) {
+            throw new BadRequestException("Slot mới đã qua giờ bắt đầu, vui lòng chọn khung sau.");
+        }
 
         // Kiểm tra slot mới còn chỗ
         long newScheduleReservations = bookingRepository.countReservationsByScheduleId(
@@ -463,6 +472,9 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         doctorScheduleRepository.save(newSchedule);
         booking.setDoctorSchedule(newSchedule);
         bookingRepository.save(booking);
+
+        // BR-007: tính lại phút trễ theo giờ bắt đầu của slot mới để hàng đợi xếp đúng khung mới
+        queueCommandService.recomputeLateness(booking, LocalDateTime.now());
 
         // Ghi lịch sử dời lịch khẩn cấp
         BookingStatusHistory history = BookingStatusHistory.builder()
@@ -484,6 +496,12 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
     }
 
     // PRIVATE HELPERS
+
+    /** Giờ sớm nhất của slot được nhận khi dời lịch khẩn cấp: hôm nay tính từ giờ hiện tại. */
+    private LocalTime earliestRescheduleStart(LocalDate workDate) {
+        LocalDateTime now = LocalDateTime.now();
+        return workDate.equals(now.toLocalDate()) ? now.toLocalTime() : LocalTime.MIN;
+    }
 
     /**
      * Map Booking entity sang BookingTaskResponse cho danh sách check-in.

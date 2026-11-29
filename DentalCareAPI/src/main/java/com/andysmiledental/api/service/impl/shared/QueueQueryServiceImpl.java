@@ -104,12 +104,17 @@ public class QueueQueryServiceImpl implements IQueueQueryService {
                 .build();
     }
 
-    /** Tạo comparator theo rule nghiệp vụ của Queue mà không lưu thứ tự xuống database. */
+    /**
+     * Tạo comparator theo rule nghiệp vụ của Queue mà không lưu thứ tự xuống database.
+     * BR-007: người có cờ LATE xếp theo giờ thực tế vào hàng thay cho giờ hẹn, nên đứng sau người
+     * đúng giờ của khung đang phục vụ nhưng vẫn trước người của các khung sau.
+     */
     private Comparator<QueueEntry> queueComparator(LocalDate queueDate, LocalDateTime now) {
         return Comparator
                 .comparing((QueueEntry entry) -> isEligible(entry, queueDate, now)).reversed()
                 .thenComparing(QueueEntry::isPriority, Comparator.reverseOrder())
-                .thenComparing(this::appointmentTime, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(entry -> sortTime(entry, queueDate),
+                        Comparator.nullsLast(Comparator.naturalOrder()))
                 .thenComparing(QueueEntry::isLate)
                 .thenComparing(QueueEntry::isWalkIn)
                 .thenComparing(QueueEntry::getEnteredAt, Comparator.nullsLast(Comparator.naturalOrder()))
@@ -126,6 +131,18 @@ public class QueueQueryServiceImpl implements IQueueQueryService {
         }
         LocalTime appointmentTime = appointmentTime(entry);
         return appointmentTime == null || !appointmentTime.isAfter(now.toLocalTime());
+    }
+
+    /**
+     * Mốc xếp hàng: người trễ quá ngưỡng dùng thời điểm vào hàng, còn lại dùng giờ hẹn của slot.
+     * Người trễ không quá 10 phút vẫn theo giờ hẹn và đứng cuối nhóm cùng khung nhờ enteredAt.
+     */
+    private LocalDateTime sortTime(QueueEntry entry, LocalDate queueDate) {
+        if (entry.isLate() && entry.getEnteredAt() != null) {
+            return entry.getEnteredAt();
+        }
+        LocalTime appointmentTime = appointmentTime(entry);
+        return appointmentTime != null ? LocalDateTime.of(queueDate, appointmentTime) : null;
     }
 
     /** Lấy giờ hẹn từ lịch bác sĩ của Booking để dùng trong rule sắp xếp. */

@@ -317,6 +317,8 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
      * Lấy danh sách slot còn chỗ cùng ngày cùng bác sĩ, khác slot hiện tại — dùng cho dời lịch khẩn cấp.
      * Chấp nhận cả confirmStatus=SELF(0) và CONFIRMED(2) vì lễ tân biết bác sĩ đang có mặt.
      * Loại trừ slot đang giữ của booking hiện tại (excludeScheduleId) để tránh hiển thị slot không đổi được gì.
+     * BR-007: chỉ lấy slot cùng dịch vụ và bắt đầu từ fromTime trở đi, để người đến trễ không được
+     * chuyển sang khung đã qua rồi nhảy lên đầu hàng.
      */
     @Query("SELECT ds FROM DoctorSchedule ds " +
             "JOIN FETCH ds.doctor d " +
@@ -324,6 +326,8 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             "JOIN FETCH ds.service svc " +
             "WHERE d.staffId = :doctorStaffId " +
             "AND ds.workDate = :workDate " +
+            "AND svc.serviceId = :serviceId " +
+            "AND ds.startTime >= :fromTime " +
             "AND ds.confirmStatus IN (0, 2) " +
             "AND ds.status = 0 " +
             "AND ds.currentSlots < ds.maxSlots " +
@@ -333,7 +337,9 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
     List<DoctorSchedule> findAvailableSlotsForEmergencyReschedule(
             @Param("doctorStaffId") String doctorStaffId,
             @Param("workDate") LocalDate workDate,
-            @Param("excludeScheduleId") String excludeScheduleId);
+            @Param("excludeScheduleId") String excludeScheduleId,
+            @Param("serviceId") Integer serviceId,
+            @Param("fromTime") LocalTime fromTime);
 
     /*
      * Lấy slot theo id kèm Pessimistic Write Lock — dùng trong createBooking để ngăn race condition.
