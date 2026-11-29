@@ -28,7 +28,7 @@ AGENTS.md
 
 # ── DB dump / data files ──────────────────────────────────────
 *.sql
-!database/schema.sql
+!database/*.sql
 
 # ── IDE / OS ──────────────────────────────────────────────────
 .idea/
