@@ -1,7 +1,8 @@
 import { ReceiptText } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import PaymentMethodPicker, { isOfflineChannel, isVnPaySelected, type PaymentChannel } from "../../../components/ui/PaymentMethodPicker";
+import PaymentMethodPicker from "../../../components/ui/PaymentMethodPicker";
+import { isOfflineChannel, isVnPaySelected, type PaymentChannel } from "../../../components/ui/paymentChannel";
 import { markPaidByCashier } from "../../../api/cashierApi";
 import { buildVietQRUrl } from "../../../api/invoiceApi";
 import type { ReceptionistPendingInvoice } from "../../../types/dashboard";

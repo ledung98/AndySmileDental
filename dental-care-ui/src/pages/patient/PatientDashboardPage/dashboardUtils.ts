@@ -12,3 +12,6 @@ export const formatTime = (value: string) => value.slice(0, 5)
 export const percent = (current: number, total: number) => total > 0 ? Math.min(100, Math.round(current * 100 / total)) : 0
 
 export const PLAN_TYPE_LABEL: Record<number, string> = { 0: "Niềng răng", 1: "Implant" }
+
+// Ngày dạng dd/MM từ chuỗi yyyy-MM-dd
+export const dayMonth = (value: string) => `${value.slice(8, 10)}/${value.slice(5, 7)}`;

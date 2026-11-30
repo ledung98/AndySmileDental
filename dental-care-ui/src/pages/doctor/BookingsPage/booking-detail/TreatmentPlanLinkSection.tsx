@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   getTreatmentPlansByProfile,
@@ -12,6 +12,7 @@ import type {
   ScheduleFollowUpRequest,
 } from "../../../../types/treatmentPlan";
 import { toast } from "sonner";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 // Khoảng cách tái khám cho dropdown — bác sĩ bắt buộc chọn, không có mặc định
 const INTERVAL_OPTIONS = [
@@ -409,7 +410,8 @@ export function TreatmentPlanLinkSection({
   const [loading, setLoading] = useState(true);
   const [finished, setFinished] = useState(false);
 
-  const loadPlan = () => {
+  // Tải kế hoạch điều trị đang thực hiện của hồ sơ bệnh nhân
+  const loadPlan = useCallback(() => {
     setLoading(true);
     getTreatmentPlansByProfile(patientProfileId)
       .then((res) => {
@@ -418,11 +420,9 @@ export function TreatmentPlanLinkSection({
       })
       .catch(() => setActivePlan(null))
       .finally(() => setLoading(false));
-  };
-
-  useEffect(() => {
-    loadPlan();
   }, [patientProfileId]);
+
+  useAutoLoad(loadPlan);
 
   // Tìm session PENDING liên kết với booking này hoặc session PENDING đầu tiên chưa gắn booking
   const sessionToProcess = activePlan?.sessions.find(

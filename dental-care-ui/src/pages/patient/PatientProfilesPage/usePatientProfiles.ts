@@ -1,7 +1,7 @@
 // Hook quản lý toàn bộ state và logic nghiệp vụ cho PatientProfilesPage
 // Tách riêng để orchestrator chỉ lo layout, không chứa logic API
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import api from "../../../api/axios";
 import { getMyBookings, getMyProfiles } from "../../../api/bookingPublicApi";
@@ -10,6 +10,7 @@ import { getErrorMessage } from "../../../utils/errorUtils";
 import type { PatientProfileResponse, BookingResult } from "../../../api/bookingPublicApi";
 import type { TreatmentPlanResponse } from "../../../types/treatmentPlan";
 import { emptyForm, type ProfileForm } from "./patientProfilesConstants";
+import useAutoLoad from "../../../hooks/useAutoLoad";
 
 export interface UsePatientProfilesReturn {
   profiles: PatientProfileResponse[];
@@ -64,13 +65,9 @@ export function usePatientProfiles(): UsePatientProfilesReturn {
     } finally {
       setLoading(false);
     }
-    // Setter từ useState luôn stable, không cần thêm dep
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    loadAll();
-  }, [loadAll]);
+  useAutoLoad(loadAll);
 
   // Mở modal tạo hồ sơ mới
   const openCreate = () => {

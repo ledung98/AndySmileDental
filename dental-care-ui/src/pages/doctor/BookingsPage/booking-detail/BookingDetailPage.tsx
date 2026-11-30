@@ -19,8 +19,7 @@ import { BOOKING_STATUS_LABEL, BOOKING_STATUS_BADGE } from "./bookingDetailConst
 import { MedicalRecordSection } from "./MedicalRecordSection";
 import { ServiceOrderSection, type CollectionFlowChoice } from "./ServiceOrderSection";
 import { TreatmentPlanLinkSection } from "./TreatmentPlanLinkSection";
-import { clinicalValuesOf } from "./MedicalRecordInfo";
-import { missingClinicalFields } from "./ClinicalFields";
+import { clinicalValuesOf, missingClinicalFields } from "./clinicalValues";
 import PatientHistoryInline from "./PatientHistoryInline";
 import ActivePlanSummary from "./ActivePlanSummary";
 import XRayUploader from "../../../../components/dental/XRayUploader";
@@ -32,6 +31,7 @@ import SectionLoadError from "../../../../components/ui/SectionLoadError";
 import ConfirmModal from "../../../../components/shared/ConfirmModal";
 import { getCommandErrorMessage, getErrorMessage } from "../../../../utils/errorUtils";
 import { useSseStream } from "../../../../hooks/useSseStream";
+import { runAfterEffect } from "../../../../hooks/useAutoLoad";
 import DialogA11y from "../../../../components/shared/DialogA11y";
 
 /* Accordion nhỏ dùng ở cột phải */
@@ -201,8 +201,10 @@ export default function BookingDetailPage() {
   });
 
   useEffect(() => {
-    void loadAll();
-    return () => { requestVersion.current++; fullLoadVersion.current++; };
+    // Giữ tham chiếu ref trong effect; cleanup cố ý tăng giá trị mới nhất để bỏ kết quả request cũ
+    const versions = [requestVersion, fullLoadVersion];
+    const stop = runAfterEffect(() => { void loadAll(); });
+    return () => { stop(); versions.forEach((version) => { version.current++; }); };
   }, [loadAll]);
 
   // Khoản thu đã chốt thì thời điểm thanh toán lấy theo Backend, còn nháp thì theo lựa chọn trên màn hình

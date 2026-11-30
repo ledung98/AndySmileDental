@@ -1,32 +1,8 @@
 // Các ô nhập của phiếu khám dùng chung cho tạo mới và sửa: 3 ô chính hiện sẵn, phần còn lại trong Thêm chi tiết
-export interface ClinicalValues {
-  chiefComplaint: string;
-  diagnosis: string;
-  followUp: string;
-  finalDiagnosis: string;
-  examinationNote: string;
-  usedMaterials: string;
-  reExaminationDate: string;
-}
+import { missingClinicalFields, type ClinicalValues } from "./clinicalValues";
 
-export const emptyClinicalValues: ClinicalValues = {
-  chiefComplaint: "",
-  diagnosis: "",
-  followUp: "",
-  finalDiagnosis: "",
-  examinationNote: "",
-  usedMaterials: "",
-  reExaminationDate: "",
-};
 
-// Danh sách ô bắt buộc trước khi hoàn thành ca, khớp ClinicalCompletionValidator ở Backend
-export function missingClinicalFields(v: { chiefComplaint: string; diagnosis: string; followUp: string; finalDiagnosis?: string }) {
-  return {
-    chiefComplaint: !v.chiefComplaint.trim(),
-    diagnosis: !v.diagnosis.trim() && !(v.finalDiagnosis ?? "").trim(),
-    followUp: !v.followUp.trim(),
-  };
-}
+
 
 interface Props {
   idPrefix: string;

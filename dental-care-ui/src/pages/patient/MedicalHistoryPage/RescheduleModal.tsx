@@ -44,16 +44,23 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
   const [selectedSlotId, setSelectedSlotId] = useState("");
   const [submitting, setSubmitting]     = useState(false);
 
-  // Khi bệnh nhân chọn ngày, gọi API lấy danh sách slot khả dụng
-  useEffect(() => {
-    if (!selectedDate) return;
+  // Bệnh nhân đổi ngày: xoá slot cũ và bật loading ngay trong handler, effect bên dưới chỉ gọi API
+  const handleDateChange = (date: string) => {
+    setSelectedDate(date);
     setSlots([]);
     setSelectedSlotId("");
-    setLoadingSlots(true);
+    setLoadingSlots(Boolean(date));
+  };
+
+  // Khi bệnh nhân chọn ngày, gọi API lấy danh sách slot khả dụng; bỏ kết quả của ngày đã bị đổi
+  useEffect(() => {
+    if (!selectedDate) return;
+    let cancelled = false;
     getRescheduleSlots(booking.bookingId, selectedDate)
-      .then(res => setSlots(res.data.data))
-      .catch(() => toast.error("Không thể tải slot, vui lòng thử lại"))
-      .finally(() => setLoadingSlots(false));
+      .then(res => { if (!cancelled) setSlots(res.data.data); })
+      .catch(() => { if (!cancelled) toast.error("Không thể tải slot, vui lòng thử lại"); })
+      .finally(() => { if (!cancelled) setLoadingSlots(false); });
+    return () => { cancelled = true; };
   }, [selectedDate, booking.bookingId]);
 
   const handleReschedule = async () => {
@@ -108,7 +115,7 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
             min={minDate}
             max={maxDate || undefined}
             value={selectedDate}
-            onChange={e => setSelectedDate(e.target.value)}
+            onChange={e => handleDateChange(e.target.value)}
           />
         </div>
 

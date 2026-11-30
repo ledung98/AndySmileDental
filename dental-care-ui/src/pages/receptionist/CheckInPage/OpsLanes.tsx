@@ -3,17 +3,10 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 import type { BookingTaskResponse } from "../../../api/doctorBookingApi";
 import { canCollectInvoice, type InvoiceResponse } from "../../../api/invoiceApi";
-import type { QueueEntrySummary } from "../../../types/queue";
 import { formatDoctorName, formatCurrency } from "../../../utils/formatUtils";
+import useNow from "../../../hooks/useNow";
+import { minutesLateToday } from "./checkInPageUtils";
 
-// Số phút đã trễ so với giờ hẹn "HH:mm:ss" của ngày đang xem; chỉ tính khi xem hôm nay
-export const minutesLateToday = (startTime: string, isToday: boolean) => {
-  if (!isToday) return 0;
-  const [hour, minute] = startTime.split(":").map(Number);
-  const start = new Date();
-  start.setHours(hour, minute, 0, 0);
-  return Math.floor((Date.now() - start.getTime()) / 60_000);
-};
 
 // Chữ thời lượng chờ: phút, giờ, hoặc ngày khi quá 24 giờ
 const formatWait = (minutes: number) => minutes >= 1440 ? `${Math.floor(minutes / 1440)} ngày` : minutes >= 60 ? `${Math.floor(minutes / 60)} giờ ${minutes % 60} phút` : `${minutes} phút`;
@@ -30,7 +23,6 @@ export function Lane({ id, title, meta, children }: { id: string; title: string;
     </section>
   );
 }
-
 const LaneSkeleton = () => <div className="space-y-2.5">{[0, 1, 2].map(item => <div key={item} className="h-28 animate-pulse rounded-xl bg-surface-raised" />)}</div>;
 const LaneEmpty = ({ title, hint }: { title: string; hint: string }) => (
   <div className="rounded-xl border border-dashed border-neutral-200 bg-surface-raised px-4 py-7 text-center">
@@ -106,12 +98,13 @@ export function ArrivalsLane({ bookings, loading, isToday, submittingBookingId, 
 // Cột 3: hoá đơn chờ thu, số tiền hiện to, hoá đơn chờ quá 1 giờ được đánh dấu đỏ
 export function PaymentsLane({ invoices, loading, inProgressCount, onCollect }: { invoices: InvoiceResponse[]; loading: boolean; inProgressCount: number; onCollect: (invoice: InvoiceResponse) => void }) {
   const total = invoices.reduce((sum, invoice) => sum + invoice.finalAmount, 0);
+  const now = useNow();
   return (
     <Lane id="lane-payments" title="3. Chờ thanh toán" meta={`${invoices.length} hoá đơn · ${formatCurrency(total)}`}>
       {loading && invoices.length === 0 ? <LaneSkeleton /> : invoices.length === 0 ? (
         <LaneEmpty title="Không có hoá đơn chờ thu" hint="Hoá đơn hiện ở đây khi bác sĩ chốt dịch vụ." />
       ) : invoices.map(invoice => {
-        const waited = Math.max(0, Math.floor((Date.now() - new Date(invoice.createdAt).getTime()) / 60_000));
+        const waited = Math.max(0, Math.floor((now - new Date(invoice.createdAt).getTime()) / 60_000));
         const collectible = canCollectInvoice(invoice);
         return (
           <article key={invoice.invoiceId} className="flex flex-col gap-2.5 rounded-xl border border-neutral-200 bg-surface-raised p-3.5">
@@ -160,12 +153,3 @@ export function ReadOnlyList({ id, title, rows, emptyText }: { id: string; title
     </Lane>
   );
 }
-
-// Dòng hiển thị cho ca đang khám, lấy từ danh sách calledPatients của hàng chờ
-export const inProgressRows = (called: QueueEntrySummary[]) => called.map(entry => ({
-  key: entry.queueEntryId,
-  primary: entry.patientName,
-  secondary: `${formatDoctorName(entry.doctorName)}${entry.roomName ? ` · ${entry.roomName}` : ""}${entry.calledAt ? ` · từ ${entry.calledAt.slice(11, 16)}` : ""}`,
-  badge: "Đang khám",
-  badgeClass: "badge badge-info",
-}));

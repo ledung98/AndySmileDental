@@ -1,5 +1,5 @@
 // Trang hồ sơ cá nhân bác sĩ: xem và chỉnh sửa thông tin hiển thị công khai
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { UserX } from "lucide-react";
@@ -16,6 +16,7 @@ import ProfileHeader from "./ProfileHeader";
 import ProfileEditForm from "./ProfileEditForm";
 import ProfileInfoPanel from "./ProfileInfoPanel";
 import ProfileContentPanel from "./ProfileContentPanel";
+import useAutoLoad from "../../../hooks/useAutoLoad";
 
 // Skeleton đơn giản dùng khi đang tải lần đầu
 function Skeleton({ className }: { className?: string }) {
@@ -74,7 +75,7 @@ export default function ProfilePage() {
     }
   }, []);
 
-  useEffect(() => { loadAll(); }, [loadAll]);
+  useAutoLoad(loadAll);
 
   // Mở form chỉnh sửa, điền đầy đủ tất cả field từ profile hiện tại
   function handleStartEdit() {

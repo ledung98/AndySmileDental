@@ -4,32 +4,10 @@
 // Màn hình chỉ bật VNPay khi truyền vnpayInvoiceId của Invoice PENDING đã chốt.
 import { Banknote, QrCode, ScanLine, Smartphone, type LucideIcon } from "lucide-react";
 import VnPayPaymentPanel from "./VnPayPaymentPanel";
+import { DEFAULT_VNPAY_CHANNEL, VNPAY_CHANNELS, VNPAY_ENABLED, type PaymentChannel } from "./paymentChannel";
 
-export type PaymentChannel = "CASH" | "VIETQR" | "VNPAY_APP" | "VNPAY_LINK";
-// Giữ tên cũ để các màn hình chỉ thu OFFLINE không phải đổi kiểu dữ liệu.
-export type OfflinePaymentChannel = PaymentChannel;
+export type { OfflinePaymentChannel, PaymentChannel } from "./paymentChannel";
 
-// Chỉ hai kênh OFFLINE mới được bấm "Xác nhận đã nhận tiền".
-export const isOfflineChannel = (channel: PaymentChannel | null): channel is "CASH" | "VIETQR" =>
-  channel === "CASH" || channel === "VIETQR";
-
-// Cấu hình kênh VNPay tập trung tại đây. Muốn ẩn kênh đường dẫn khi triển khai thật,
-// đặt VITE_VNPAY_CHANNELS=VNPAY_APP trong file env, không sửa các màn hình dùng component.
-const VNPAY_ENABLED = import.meta.env.VITE_VNPAY_ENABLED === "true";
-const VNPAY_CHANNELS: PaymentChannel[] = String(import.meta.env.VITE_VNPAY_CHANNELS ?? "VNPAY_APP,VNPAY_LINK")
-  .split(",")
-  .map((value) => value.trim())
-  .filter((value): value is PaymentChannel => value === "VNPAY_APP" || value === "VNPAY_LINK");
-// Mặc định chọn kênh đường dẫn vì sandbox chỉ thanh toán được bằng thẻ test.
-const DEFAULT_VNPAY_CHANNEL: PaymentChannel | null = VNPAY_CHANNELS.includes("VNPAY_LINK")
-  ? "VNPAY_LINK"
-  : VNPAY_CHANNELS[0] ?? null;
-
-// Khách đang được thu bằng VNPay: màn hình ẩn nút xác nhận thủ công, chỉ để nút Đóng.
-// value null vẫn tính là VNPay khi kênh VNPay đang bật, vì picker chọn sẵn kênh mặc định.
-export const isVnPaySelected = (channel: PaymentChannel | null, vnpayInvoiceId?: string) =>
-  channel === "VNPAY_APP" || channel === "VNPAY_LINK"
-  || (channel === null && VNPAY_ENABLED && !!vnpayInvoiceId && DEFAULT_VNPAY_CHANNEL !== null);
 
 const OPTIONS: Record<PaymentChannel, { label: string; hint: string; icon: LucideIcon }> = {
   CASH: { label: "Tiền mặt", hint: "Thu trực tiếp tại quầy", icon: Banknote },

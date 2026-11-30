@@ -1,5 +1,5 @@
 // Tab lịch hẹn — Admin xem booking của bác sĩ, filter nhanh theo loại ngày, lọc trạng thái, xem phiếu khám
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Eye, X } from "lucide-react";
 import { getAdminBookingsByDoctorRange } from "../../../../api/bookingApi";
 import { getAdminMedicalRecordByBooking } from "../../../../api/medicalRecordApi";
@@ -8,6 +8,7 @@ import type { MedicalRecordResponse } from "../../../../api/medicalRecordApi";
 import StatusBadge from "../../../../components/ui/StatusBadge";
 import { getBookingStatusVariant } from "../../../../utils/bookingUtils";
 import DialogA11y from "../../../../components/shared/DialogA11y";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 type QuickFilter = "today" | "upcoming" | "done" | "cancelled" | "all";
 
@@ -108,9 +109,7 @@ export default function DoctorBookingTab({ staffId }: Props) {
       .finally(() => setLoading(false));
   }, [staffId, buildParams]);
 
-  useEffect(() => {
-    fetchBookings();
-  }, [fetchBookings]);
+  useAutoLoad(fetchBookings);
 
   // Đổi quick filter: reset page về 0 và xoá status filter dropdown
   const handleQuickFilter = (qf: QuickFilter) => {

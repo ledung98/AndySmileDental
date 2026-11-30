@@ -1,10 +1,11 @@
 // Tab Tổng quan — Admin xem nhanh tình trạng bác sĩ: stats tuần, slot hôm nay, booking sắp tới
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { Calendar, Clock, Users, CheckCircle, XCircle, AlertCircle, TrendingUp } from "lucide-react";
 import { getAdminDoctorWeeklyStats, getAdminDoctorSchedulesByRange } from "../../../../api/scheduleApi";
 import { getAdminBookingsByDoctorRange } from "../../../../api/bookingApi";
 import type { DoctorWeeklyStats, DoctorScheduleResponse } from "../../../../api/scheduleApi";
 import type { BookingItem } from "../../../../types/booking";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 // Màu badge trạng thái booking
 const BOOKING_STATUS_BADGE: Record<number, string> = {
@@ -117,9 +118,7 @@ export default function DoctorOverviewTab({ staffId, onGoToBookings }: Props) {
     }
   }, [staffId, fromDate, toDate, today]);
 
-  useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+  useAutoLoad(fetchAll);
 
   if (loading) {
     return (

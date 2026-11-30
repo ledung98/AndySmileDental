@@ -1,5 +1,4 @@
 import { CalendarCheck, CheckCircle2, ChevronLeft, ChevronRight, RefreshCw, X } from "lucide-react";
-import { useState, useEffect } from "react";
 import type {
   WalkInPatientSearchResult,
   WalkInAvailableSlotResponse,
@@ -57,14 +56,10 @@ export default function Step2SelectSlot({
   onNext,
 }: Props) {
   // Hiện thị giờ cập nhật slot gần nhất để lễ tân biết slot có thể bị đặt bởi người khác
-  const [lastUpdatedLabel, setLastUpdatedLabel] = useState<string>("");
-
-  useEffect(() => {
-    if (!lastUpdatedAt) return;
-    const h = lastUpdatedAt.getHours().toString().padStart(2, "0");
-    const m = lastUpdatedAt.getMinutes().toString().padStart(2, "0");
-    setLastUpdatedLabel(`${h}:${m}`);
-  }, [lastUpdatedAt]);
+  // Tính thẳng từ prop khi render, không cần state riêng
+  const lastUpdatedLabel = lastUpdatedAt
+    ? `${lastUpdatedAt.getHours().toString().padStart(2, "0")}:${lastUpdatedAt.getMinutes().toString().padStart(2, "0")}`
+    : "";
   return (
     <div className="space-y-4">
       {/* Thông tin bệnh nhân đã chọn */}

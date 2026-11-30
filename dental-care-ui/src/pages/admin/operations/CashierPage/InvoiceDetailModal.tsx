@@ -1,8 +1,9 @@
 // Modal chi tiết hóa đơn — xác nhận thu tiền (tab pending) hoặc xem lại (tab paid)
-import PaymentMethodPicker, { isOfflineChannel, isVnPaySelected, type PaymentChannel } from "../../../../components/ui/PaymentMethodPicker";
+import PaymentMethodPicker from "../../../../components/ui/PaymentMethodPicker";
+import { isOfflineChannel, isVnPaySelected, type PaymentChannel } from "../../../../components/ui/paymentChannel";
 import { formatCurrency, formatDateTime } from "../../../../utils/formatUtils";
 import { buildVietQRUrl, canCollectInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
-import { invoiceKindLabel } from "./InvoiceTab";
+import { invoiceKindLabel } from "./invoiceLabels";
 
 interface InvoiceDetailModalProps {
   invoice: InvoiceResponse;

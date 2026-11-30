@@ -10,6 +10,7 @@ import {
   markAllAsRead,
   type NotificationItem,
 } from "../../../api/notificationApi";
+import useAutoLoad from "../../../hooks/useAutoLoad";
 
 interface NotificationDropdownProps {
   // Chỉ bệnh nhân mới có notification thực; các role khác hiển thị rỗng
@@ -132,9 +133,7 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
   });
 
   // Tải lần đầu khi header xuất hiện; stream bù thay đổi xảy ra trước onopen.
-  useEffect(() => {
-    void fetchUnreadCount();
-  }, [fetchUnreadCount]);
+  useAutoLoad(fetchUnreadCount);
 
   // Đóng dropdown khi click bên ngoài
   useEffect(() => {

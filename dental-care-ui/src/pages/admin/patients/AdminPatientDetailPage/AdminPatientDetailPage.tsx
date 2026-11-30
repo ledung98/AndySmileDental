@@ -1,6 +1,6 @@
 // Shell trang chi tiết bệnh nhân (Admin/Lễ tân) — điều phối 4 tab và modal khoá/mở khoá
 // basePath tự suy từ pathname để navigate đúng route theo role
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
@@ -20,6 +20,7 @@ import MedicalHistoryTab from "./MedicalHistoryTab";
 import ProfileTab from "./ProfileTab";
 import PageLoadingSkeleton from "../../../../components/ui/PageLoadingSkeleton";
 import DialogA11y from "../../../../components/shared/DialogA11y";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 type TabKey = "overview" | "appointments" | "history" | "profile";
 
@@ -58,7 +59,7 @@ export default function AdminPatientDetailPage() {
     }
   }, [patientId, basePath]);
 
-  useEffect(() => { fetchDetail(); }, [fetchDetail]);
+  useAutoLoad(fetchDetail);
 
   const handleLockToggle = async () => {
     if (!patient || !patientId) return;

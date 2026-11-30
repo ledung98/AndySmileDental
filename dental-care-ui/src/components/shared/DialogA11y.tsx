@@ -113,7 +113,8 @@ export default function DialogA11y({ onClose, disableEscape = false, panelIsPare
         previouslyFocused.focus({ preventScroll: true });
       }
     };
-  }, []);
+    // panelIsParent là cấu hình cố định của từng modal, thực tế không đổi sau khi mount
+  }, [panelIsParent]);
 
   return <span ref={markerRef} data-dialog-marker="true" hidden />;
 }

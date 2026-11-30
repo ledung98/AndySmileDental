@@ -48,16 +48,13 @@ export default function XRayGallery({
     load();
   }, [medicalRecordId, role]);
 
-  /* Thêm ảnh mới vào đầu danh sách khi upload thành công */
-  useEffect(() => {
-    if (newImages.length > 0) {
-      const latest = newImages[newImages.length - 1];
-      setImages((prev) => {
-        const exists = prev.some((img) => img.id === latest.id);
-        return exists ? prev : [latest, ...prev];
-      });
-    }
-  }, [newImages]);
+  /* Thêm ảnh mới vào đầu danh sách khi upload thành công; xử lý ngay lúc render khi ảnh mới nhất đổi */
+  const latestNew = newImages.length > 0 ? newImages[newImages.length - 1] : null;
+  const [mergedLatestId, setMergedLatestId] = useState<XRayImageResponse['id'] | null>(null);
+  if (latestNew && latestNew.id !== mergedLatestId) {
+    setMergedLatestId(latestNew.id);
+    setImages((prev) => (prev.some((img) => img.id === latestNew.id) ? prev : [latestNew, ...prev]));
+  }
 
   // Mở hộp xác nhận; khi bổ sung sau hoàn thành thì cần lý do trước
   const askDelete = (image: XRayImageResponse) => {

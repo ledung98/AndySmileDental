@@ -3,7 +3,8 @@ import { type MedicalRecordResponse } from "../../../../api/medicalRecordApi";
 import { SERVICE_TYPE_LABEL } from "./bookingDetailConstants";
 import { EntryForm, EntryRow, EntryDetailFields } from "./MedicalRecordEntryForm";
 import { MedicalRecordCreateForm } from "./MedicalRecordCreateForm";
-import { MedicalRecordInfo, clinicalValuesOf } from "./MedicalRecordInfo";
+import { MedicalRecordInfo } from "./MedicalRecordInfo";
+import { clinicalValuesOf } from "./clinicalValues";
 import DentalChartEditor, { type ChartMode } from "../../../../components/dental/DentalChartEditor";
 
 // Khối phiếu khám lâm sàng: tạo mới, xem, sửa, bổ sung có lý do, sơ đồ răng và chi tiết lần khám niềng hoặc implant

@@ -11,6 +11,7 @@ import {
 import { getActiveDepartments } from "../../../../api/departmentApi";
 import type { DoctorScheduleResponse } from "../../../../types/schedule";
 import type { DepartmentResponse } from "../../../../types/department";
+import { runAfterEffect } from "../../../../hooks/useAutoLoad";
 
 export const PAGE_SIZE_OPTIONS = [10, 20, 50] as const;
 
@@ -86,9 +87,10 @@ export function useScheduleApproval() {
     [],
   );
 
-  useEffect(() => {
-    loadData(page, pageSize, filterDate, filterDeptId, expiredOnly);
-  }, [page, pageSize, filterDate, filterDeptId, expiredOnly, loadData]);
+  useEffect(
+    () => runAfterEffect(() => loadData(page, pageSize, filterDate, filterDeptId, expiredOnly)),
+    [page, pageSize, filterDate, filterDeptId, expiredOnly, loadData],
+  );
 
   // Lấy danh sách khoa active — chỉ gọi 1 lần lúc mount
   useEffect(() => {

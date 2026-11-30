@@ -15,6 +15,7 @@ import Pagination from "../../../components/ui/Pagination";
 import ConfirmModal from "../../../components/shared/ConfirmModal";
 import DepartmentTable from "./DepartmentPage/DepartmentTable";
 import DepartmentModal from "./DepartmentPage/DepartmentModal";
+import { runAfterEffect } from "../../../hooks/useAutoLoad";
 
 export default function DepartmentPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -38,10 +39,12 @@ export default function DepartmentPage() {
   // isInitialLoad: true khi đang loading lần đầu, chưa có item nào trong danh sách
   const isInitialLoad = loading && departments.length === 0;
 
-  // Sync localKeyword khi URL keyword thay đổi từ ngoài (browser back/forward)
-  useEffect(() => {
+  // Sync localKeyword khi URL keyword thay đổi từ ngoài (browser back/forward), so sánh ngay lúc render
+  const [syncedKeyword, setSyncedKeyword] = useState(keyword);
+  if (syncedKeyword !== keyword) {
+    setSyncedKeyword(keyword);
     setLocalKeyword(keyword);
-  }, [keyword]);
+  }
 
   // Debounce keyword vào URL
   useEffect(() => {
@@ -71,10 +74,11 @@ export default function DepartmentPage() {
       .finally(() => setLoading(false));
   };
 
-  useEffect(() => {
-    fetchDepartments();
+  useEffect(
+    () => runAfterEffect(fetchDepartments),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, size, keyword]);
+    [page, size, keyword],
+  );
 
   const updateParams = (updates: Record<string, string>) => {
     setSearchParams((prev) => {

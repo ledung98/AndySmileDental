@@ -1,5 +1,5 @@
 // Component hiển thị chi tiết hồ sơ bệnh án của bệnh nhân.
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, FileText } from "lucide-react";
@@ -11,6 +11,7 @@ import EntryDetailFields from "./MedicalRecordDetailPage/EntryDetailFields";
 import InvoicePdfActions from "./MedicalRecordDetailPage/InvoicePdfActions";
 import XRayGallery from "../../components/dental/XRayGallery";
 import DentalChartViewer from "../../components/dental/DentalChartViewer";
+import useAutoLoad from "../../hooks/useAutoLoad";
 
 // Nhãn loại dịch vụ: 0=SINGLE, 1=BRACES, 2=IMPLANT, 3=CONSULTATION
 const SERVICE_TYPE_LABEL: Record<number, string> = {
@@ -54,9 +55,7 @@ export default function MedicalRecordDetailPage() {
     }
   }, [bookingId]);
 
-  useEffect(() => {
-    fetchRecord();
-  }, [fetchRecord]);
+  useAutoLoad(fetchRecord);
 
   return (
     <div className="p-4 md:p-6 space-y-4 max-w-3xl">

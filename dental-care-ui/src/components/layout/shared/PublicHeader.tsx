@@ -49,10 +49,13 @@ export default function PublicHeader({
   // Menu thả xuống trên màn hình hẹp, thay cho thanh nav bị ẩn dưới md
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  // Đổi trang thì đóng menu mobile
-  useEffect(() => {
+  // Đổi trang thì đóng menu mobile; so sánh ngay lúc render thay vì effect để không render thừa
+  const routeKey = `${location.pathname}${location.hash}`;
+  const [menuRouteKey, setMenuRouteKey] = useState(routeKey);
+  if (menuRouteKey !== routeKey) {
+    setMenuRouteKey(routeKey);
     setMobileOpen(false);
-  }, [location.pathname, location.hash]);
+  }
 
   // Esc để đóng menu mobile
   useEffect(() => {

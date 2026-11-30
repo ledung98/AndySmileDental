@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import useAuthStore from "../store/authStore";
 
 export interface BookingSseEvent {
@@ -30,7 +30,11 @@ export function useSseStream({ enabled = true, onEvent, onFirstOpen, onReconnect
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const sourceRef = useRef<EventSource | null>(null);
   const callbacksRef = useRef({ onEvent, onFirstOpen, onReconnect });
-  callbacksRef.current = { onEvent, onFirstOpen, onReconnect };
+
+  // Cập nhật callback mới nhất sau commit, chạy trước mọi effect nên stream không dùng callback cũ.
+  useLayoutEffect(() => {
+    callbacksRef.current = { onEvent, onFirstOpen, onReconnect };
+  });
 
   // Cho phép luồng đăng xuất chủ động đóng stream trước khi auth state cập nhật.
   const closeStream = useCallback(() => {

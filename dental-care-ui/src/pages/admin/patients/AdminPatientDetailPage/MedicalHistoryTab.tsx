@@ -1,11 +1,12 @@
 // Tab Lịch sử khám: chỉ các booking đã DONE (bệnh nhân thực sự đến khám và thanh toán xong)
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getPatientBookings, getPatientBookingsReceptionist } from "../../../../api/patientApi";
 import type { AdminBookingItem } from "../../../../api/patientApi";
 import { getErrorMessage } from "../../../../utils/errorUtils";
 import { formatDate } from "../../../../utils/bookingUtils";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 interface Props {
   patientId: string;
@@ -34,7 +35,7 @@ export default function MedicalHistoryTab({ patientId, navigate, basePath }: Pro
     }
   }, [patientId, page, basePath]);
 
-  useEffect(() => { loadHistory(); }, [loadHistory]);
+  useAutoLoad(loadHistory);
 
   return (
     <div className="space-y-4">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { toast } from "sonner";
 import { X, Clock, AlertCircle } from "lucide-react";
 import {
@@ -34,6 +34,12 @@ export default function EmergencyRescheduleModal({
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // Giữ onClose mới nhất trong ref: cha thường truyền hàm inline, đưa vào deps sẽ làm tải lại slot mỗi lần render
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+
   // Tải danh sách slot khả dụng khi modal mở
   useEffect(() => {
     const load = async () => {
@@ -43,7 +49,7 @@ export default function EmergencyRescheduleModal({
         setSlots(res.data.data);
       } catch (err) {
         toast.error(getErrorMessage(err, "Không thể tải danh sách slot"));
-        onClose();
+        onCloseRef.current();
       } finally {
         setLoadingSlots(false);
       }

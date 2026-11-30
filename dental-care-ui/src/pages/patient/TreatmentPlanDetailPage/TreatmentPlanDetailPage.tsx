@@ -2,7 +2,7 @@
 // Quản lý data fetching, tab state. Render layout chính và delegate nội dung tab sang
 // TreatmentTab, FollowUpTab. Các component nhỏ ProgressBar, SessionIcon nằm trong cùng subfolder.
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { CalendarDays } from "lucide-react";
@@ -13,6 +13,7 @@ import type { BookingResult } from "../../../api/bookingPublicApi";
 import { getErrorMessage } from "../../../utils/errorUtils";
 import TreatmentTab from "./TreatmentTab";
 import FollowUpTab from "./FollowUpTab";
+import useAutoLoad from "../../../hooks/useAutoLoad";
 
 const PLAN_TYPE_LABEL: Record<number, string> = {
   0: "Niềng răng (Braces)",
@@ -72,7 +73,7 @@ export default function TreatmentPlanDetailPage() {
     }
   }, [planId]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useAutoLoad(loadData);
 
   if (loading) {
     return (

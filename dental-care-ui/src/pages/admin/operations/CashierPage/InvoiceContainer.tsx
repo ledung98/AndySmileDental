@@ -6,7 +6,7 @@ import InvoiceTab from "./InvoiceTab";
 import InvoiceDetailModal from "./InvoiceDetailModal";
 import SectionLoadError from "../../../../components/ui/SectionLoadError";
 import { cancelPendingInvoice, getPendingInvoices, getPaidInvoices, markPaidByCashier } from "../../../../api/cashierApi";
-import { isOfflineChannel, type PaymentChannel } from "../../../../components/ui/PaymentMethodPicker";
+import { isOfflineChannel, type PaymentChannel } from "../../../../components/ui/paymentChannel";
 import { createIdempotencyKey } from "../../../../utils/idempotency";
 import { canCollectInvoice, type InvoiceResponse } from "../../../../api/invoiceApi";
 import { getCommandErrorMessage, getErrorMessage } from "../../../../utils/errorUtils";
@@ -39,8 +39,9 @@ export default function InvoiceContainer({ mode }: Props) {
   const confirmKey = useRef<string | null>(null);
   const cancelKey = useRef<string | null>(null);
 
-  // Tải danh sách hóa đơn theo mode — pending hoặc paid
-  const fetchInvoices = useCallback(async (isMounted: boolean) => {
+  // Tải danh sách hóa đơn theo mode — pending hoặc paid.
+  // isActive được đọc sau khi API trả về, để bỏ kết quả nếu effect gọi nó đã cleanup (đổi bộ lọc hoặc unmount)
+  const fetchInvoices = useCallback(async (isActive: () => boolean = () => true) => {
     try {
       const params = {
         page,
@@ -51,7 +52,7 @@ export default function InvoiceContainer({ mode }: Props) {
       const res = mode === "pending"
         ? await getPendingInvoices(params)
         : await getPaidInvoices(params);
-      if (isMounted) {
+      if (isActive()) {
         const data = res.data.data;
         setInvoices(data.content);
         setTotalElements(data.totalElements);
@@ -59,7 +60,7 @@ export default function InvoiceContainer({ mode }: Props) {
         setLoadError(null);
       }
     } catch (err) {
-      if (isMounted) {
+      if (isActive()) {
         setLoadError(getErrorMessage(err, mode === "pending" ? "Không thể tải hóa đơn chờ thu" : "Không thể tải hóa đơn đã thu"));
       }
     }
@@ -70,7 +71,7 @@ export default function InvoiceContainer({ mode }: Props) {
     const run = async () => {
       setLoading(true);
       setInvoices([]);
-      try { await fetchInvoices(isMounted); } finally { if (isMounted) setLoading(false); }
+      try { await fetchInvoices(() => isMounted); } finally { if (isMounted) setLoading(false); }
     };
     run();
     return () => { isMounted = false; };
@@ -78,16 +79,18 @@ export default function InvoiceContainer({ mode }: Props) {
 
   const retryLoad = async () => {
     setLoading(true);
-    try { await fetchInvoices(true); } finally { setLoading(false); }
+    try { await fetchInvoices(); } finally { setLoading(false); }
   };
 
-  // Reset trang khi đổi mode (chuyển tab pending ↔ paid)
-  useEffect(() => {
+  // Reset trang và bộ lọc khi đổi mode (chuyển tab pending ↔ paid), làm ngay lúc render để không tải với bộ lọc cũ
+  const [filterMode, setFilterMode] = useState(mode);
+  if (filterMode !== mode) {
+    setFilterMode(mode);
     setPage(0);
     setKeyword("");
     setKeywordInput("");
     setDateFilter(todayStr());
-  }, [mode]);
+  }
 
   const handleSearch = () => { setPage(0); setKeyword(keywordInput.trim()); };
 
@@ -115,12 +118,12 @@ export default function InvoiceContainer({ mode }: Props) {
       toast.success(`Đã xác nhận thu tiền cho lịch hẹn ${selectedInvoice.bookingCode}.`);
       setSelectedInvoice(null);
       setPaymentMethod(null);
-      await fetchInvoices(true);
+      await fetchInvoices();
     } catch (err) {
       toast.error(getCommandErrorMessage(err, "Xác nhận thu tiền thất bại"));
       if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) confirmKey.current = null;
       const status = (err as { response?: { status?: number } }).response?.status;
-      if (status === 403 || status === 404 || status === 409) await fetchInvoices(true);
+      if (status === 403 || status === 404 || status === 409) await fetchInvoices();
     } finally {
       setConfirming(false);
     }
@@ -130,7 +133,7 @@ export default function InvoiceContainer({ mode }: Props) {
   const handleVnPayPaid = async () => {
     setSelectedInvoice(null);
     setPaymentMethod(null);
-    await fetchInvoices(true);
+    await fetchInvoices();
   };
 
   // Hủy Invoice PENDING rồi refetch danh sách từ Backend thay vì cập nhật lạc quan.
@@ -144,12 +147,12 @@ export default function InvoiceContainer({ mode }: Props) {
       toast.success(`Đã hủy hóa đơn của lịch hẹn ${selectedInvoice.bookingCode}.`);
       setSelectedInvoice(null);
       setPaymentMethod(null);
-      await fetchInvoices(true);
+      await fetchInvoices();
     } catch (err) {
       toast.error(getCommandErrorMessage(err, "Không thể hủy hóa đơn"));
       if (getErrorMessage(err).includes("IDEMPOTENCY_KEY_REUSED")) cancelKey.current = null;
       const status = (err as { response?: { status?: number } }).response?.status;
-      if (status === 403 || status === 404 || status === 409) await fetchInvoices(true);
+      if (status === 403 || status === 404 || status === 409) await fetchInvoices();
     } finally {
       setConfirming(false);
     }

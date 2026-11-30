@@ -8,7 +8,8 @@ import {
 } from "../../../../api/medicalRecordApi";
 import { toast } from "sonner";
 import { getCommandErrorMessage } from "../../../../utils/errorUtils";
-import { ClinicalFields, missingClinicalFields, type ClinicalValues } from "./ClinicalFields";
+import { ClinicalFields } from "./ClinicalFields";
+import { clinicalValuesOf, missingClinicalFields, type ClinicalValues } from "./clinicalValues";
 
 interface Props {
   medicalRecord: MedicalRecordResponse;
@@ -19,19 +20,6 @@ interface Props {
   onChanged: () => Promise<void>;
 }
 
-// Lấy giá trị form từ phiếu khám; hướng xử lý lưu một nơi là followUpNote, dữ liệu cũ đọc thêm từ lần khám
-export function clinicalValuesOf(record: MedicalRecordResponse): ClinicalValues {
-  const entry = record.entries[0];
-  return {
-    chiefComplaint: entry?.chiefComplaint ?? "",
-    diagnosis: record.initialDiagnosis ?? "",
-    followUp: record.followUpNote ?? entry?.treatmentNote ?? "",
-    finalDiagnosis: record.finalDiagnosis ?? "",
-    examinationNote: entry?.examinationNote ?? "",
-    usedMaterials: entry?.usedMaterials ?? "",
-    reExaminationDate: record.reExaminationDate ?? "",
-  };
-}
 
 const fmtDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("vi-VN");
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import PageHeader from "../../components/ui/PageHeader";
@@ -8,6 +8,7 @@ import {
   markAllAsRead,
   type NotificationItem,
 } from "../../api/notificationApi";
+import useAutoLoad from "../../hooks/useAutoLoad";
 
 // Chuyển ordinal loại thông báo thành nhãn tiếng Việt
 function getNotificationTypeLabel(type: number): string {
@@ -97,9 +98,7 @@ export default function NotificationsPage() {
     }
   }, []);
 
-  useEffect(() => {
-    void fetchNotifications();
-  }, [fetchNotifications]);
+  useAutoLoad(fetchNotifications);
 
   // Đánh dấu một thông báo là đã đọc khi bấm vào
   // Thông báo cần chọn giờ tái khám: mở thẳng modal chọn giờ của đúng lịch trong Lịch hẹn của tôi

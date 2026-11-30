@@ -19,7 +19,7 @@ import ConfirmModal from "../../../../components/shared/ConfirmModal";
 export type CollectionFlowChoice = "POST_EXAM" | "PRE_PROCEDURE";
 
 // Nhãn trung tính cho thời điểm thanh toán, vì bệnh nhân có thể nhìn thấy màn hình
-export const FLOW_LABEL: Record<string, string> = {
+const FLOW_LABEL: Record<string, string> = {
   PRE_PROCEDURE: "Trước thủ thuật",
   POST_EXAM: "Sau thủ thuật",
   SCHEDULE_ONLY: "Theo kỳ điều trị",

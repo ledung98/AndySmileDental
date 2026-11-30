@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { Clock, CalendarDays } from "lucide-react";
 import { getMyBookings } from "../../../api/bookingPublicApi";
 import type { BookingResult } from "../../../api/bookingPublicApi";
 import CancelModal from "./CancelModal";
 import RescheduleModal from "./RescheduleModal";
+import useAutoLoad from "../../../hooks/useAutoLoad";
 
 const fmtDate = (iso: string | null | undefined): string => {
   if (!iso) return "—";
@@ -55,7 +56,7 @@ export default function UpcomingTab({ onChanged }: UpcomingTabProps) {
     }
   }, []);
 
-  useEffect(() => { fetchUpcoming(); }, [fetchUpcoming]);
+  useAutoLoad(fetchUpcoming);
 
   const handleActionSuccess = () => {
     setCancelTarget(null);

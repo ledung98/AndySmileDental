@@ -62,21 +62,27 @@ interface Props {
 
 export default function ScheduleSlotDrawer({ scheduleId, onClose }: Props) {
   const [data, setData] = useState<ScheduleWithBookings | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(scheduleId !== null);
   const [error, setError] = useState<string | null>(null);
 
-  // Tải chi tiết slot + booking khi scheduleId thay đổi
-  useEffect(() => {
-    if (!scheduleId) {
-      setData(null);
-      return;
-    }
-    setLoading(true);
+  // Đổi ca đang xem thì xoá dữ liệu cũ và bật loading ngay lúc render, trước khi effect gọi API
+  const [shownScheduleId, setShownScheduleId] = useState(scheduleId);
+  if (shownScheduleId !== scheduleId) {
+    setShownScheduleId(scheduleId);
+    setData(null);
     setError(null);
+    setLoading(scheduleId !== null);
+  }
+
+  // Tải chi tiết slot + booking khi scheduleId thay đổi; bỏ kết quả nếu người dùng đã chuyển sang ca khác
+  useEffect(() => {
+    if (!scheduleId) return;
+    let cancelled = false;
     getAdminScheduleWithBookings(scheduleId)
-      .then((res) => setData(res))
-      .catch(() => setError("Không thể tải chi tiết ca làm việc."))
-      .finally(() => setLoading(false));
+      .then((res) => { if (!cancelled) setData(res); })
+      .catch(() => { if (!cancelled) setError("Không thể tải chi tiết ca làm việc."); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [scheduleId]);
 
   // Không render gì nếu không có scheduleId

@@ -1,6 +1,6 @@
 // Tab lịch làm việc — Admin xem lịch bác sĩ theo tuần dạng time grid 30 phút
 // Trục X: 7 ngày trong tuần. Trục Y: các khung giờ có slot. Click ô mở drawer chi tiết.
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { getAdminDoctorSchedulesByRange, getAdminDoctorWeeklyStats } from "../../../../api/scheduleApi";
 import type { DoctorScheduleResponse, DoctorWeeklyStats } from "../../../../api/scheduleApi";
@@ -12,6 +12,7 @@ import {
   getMondayOf,
   getWeekDays,
 } from "./scheduleTabUtils";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 interface Props {
   staffId: string;
@@ -94,9 +95,7 @@ export default function DoctorScheduleTab({ staffId }: Props) {
     }
   }, [staffId, fromDate, toDate]);
 
-  useEffect(() => {
-    fetchWeek();
-  }, [fetchWeek]);
+  useAutoLoad(fetchWeek);
 
   const shiftWeek = (delta: number) => {
     const next = new Date(monday);

@@ -89,17 +89,26 @@ export default function DoctorPublicProfilePage() {
   // Ref để đo chiều cao sidebar — dùng position:sticky
   const sidebarRef = useRef<HTMLDivElement>(null);
 
-  // Tải thông tin bác sĩ theo slug từ API public
+  // Đổi sang bác sĩ khác thì bật loading ngay lúc render, effect bên dưới chỉ gọi API
+  const [loadingSlug, setLoadingSlug] = useState(slug);
+  if (loadingSlug !== slug) {
+    setLoadingSlug(slug);
+    setLoading(true);
+  }
+
+  // Tải thông tin bác sĩ theo slug từ API public; bỏ kết quả nếu slug đã đổi
   useEffect(() => {
     if (!slug) return;
-    setLoading(true);
+    let cancelled = false;
     getDoctorBySlug(slug)
-      .then((res) => setDoctor(res.data.data))
+      .then((res) => { if (!cancelled) setDoctor(res.data.data); })
       .catch((err) => {
+        if (cancelled) return;
         toast.error(getErrorMessage(err, "Không tìm thấy thông tin bác sĩ."));
         navigate("/doctors", { replace: true });
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
   }, [slug, navigate]);
 
   // Tách danh sách chuyên môn từ chuỗi (dấu phẩy hoặc xuống dòng)

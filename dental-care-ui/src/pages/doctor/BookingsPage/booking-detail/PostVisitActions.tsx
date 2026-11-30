@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getDoctorQueue } from "../../../../api/queueApi";
 import type { QueueListResponse } from "../../../../types/queue";
 import { getErrorMessage } from "../../../../utils/errorUtils";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 interface PostVisitActionsProps {
   bookingStatus: number;
@@ -29,9 +30,7 @@ export default function PostVisitActions({ bookingStatus, scheduledDate }: PostV
     }
   }, [scheduledDate]);
 
-  useEffect(() => {
-    loadNextPatient();
-  }, [loadNextPatient]);
+  useAutoLoad(loadNextPatient);
 
   const handedToCounter = bookingStatus === 7;
   const nextPatient = queue?.nextPatient ?? null;

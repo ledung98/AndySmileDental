@@ -7,6 +7,7 @@ import type { BookingResult, AvailableSlotItem } from "../../../api/bookingPubli
 import { getErrorMessage } from "../../../utils/errorUtils";
 import { isSlotStarted } from "../../../utils/bookingUtils";
 import { toLocalIso } from "../../../utils/formatUtils";
+import { runAfterEffect } from "../../../hooks/useAutoLoad";
 import { addDays, diffDays, dowShort, fmtDayMonth } from "../BookingFlowPage/bookingFlowDates";
 import DialogA11y from "../../../components/shared/DialogA11y";
 
@@ -115,9 +116,12 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
     } finally {
       setLoadingSlots(false);
     }
-  }, [booking.bookingId]);
+  }, [booking.bookingId, setSelectedSlotId]);
 
-  useEffect(() => { if (selectedDate) loadSlots(selectedDate); }, [selectedDate, loadSlots]);
+  useEffect(() => {
+    if (!selectedDate) return;
+    return runAfterEffect(() => { void loadSlots(selectedDate); });
+  }, [selectedDate, loadSlots]);
 
   const title = isFirstPick ? "Chọn giờ tái khám" : "Dời lịch tái khám";
 

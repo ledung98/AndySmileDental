@@ -32,6 +32,22 @@ export default tseslint.config(
         'warn',
         { allowConstantExport: true },
       ],
+
+      // Cho phép biến hoặc tham số bắt đầu bằng dấu gạch dưới để đánh dấu cố ý không dùng
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', destructuredArrayIgnorePattern: '^_' },
+      ],
+    },
+  },
+
+  // 4. Cloudflare Pages Functions chạy trên runtime Worker nên có sẵn fetch, Request, Response, URL
+  {
+    files: ['functions/**/*.js'],
+    languageOptions: {
+      ecmaVersion: 2022,
+      sourceType: 'module',
+      globals: globals.serviceworker,
     },
   }
 )

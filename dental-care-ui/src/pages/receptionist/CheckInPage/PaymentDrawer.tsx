@@ -9,7 +9,8 @@ import { cancelPendingInvoice, markPaidByCashier } from "../../../api/cashierApi
 import { buildVietQRUrl, canCollectInvoice, type InvoiceResponse } from "../../../api/invoiceApi";
 import DialogA11y from "../../../components/shared/DialogA11y";
 import ConfirmModal from "../../../components/shared/ConfirmModal";
-import PaymentMethodPicker, { isOfflineChannel, isVnPaySelected, type PaymentChannel } from "../../../components/ui/PaymentMethodPicker";
+import PaymentMethodPicker from "../../../components/ui/PaymentMethodPicker";
+import { isOfflineChannel, isVnPaySelected, type PaymentChannel } from "../../../components/ui/paymentChannel";
 import { getCommandErrorMessage, getErrorMessage } from "../../../utils/errorUtils";
 import { formatCurrency } from "../../../utils/formatUtils";
 import { createIdempotencyKey } from "../../../utils/idempotency";

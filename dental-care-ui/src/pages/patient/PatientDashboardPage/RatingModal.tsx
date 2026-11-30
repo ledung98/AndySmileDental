@@ -8,7 +8,7 @@ import { createPatientRating } from "../../../api/dashboardApi";
 import type { PatientUnratedVisit } from "../../../types/dashboard";
 import { formatDoctorName } from "../../../utils/formatUtils";
 import { getErrorMessage } from "../../../utils/errorUtils";
-import { dayMonth } from "./PatientTopPanels";
+import { dayMonth } from "./dashboardUtils";
 
 const SCORE_LABEL = ["", "Rất không hài lòng", "Chưa hài lòng", "Bình thường", "Hài lòng", "Rất hài lòng"];
 

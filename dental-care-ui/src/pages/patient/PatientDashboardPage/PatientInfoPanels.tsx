@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import type { PatientActivePlan, PatientLatestAdvice, PatientProfileSchedule, PatientRecentHistoryItem } from "../../../types/dashboard";
 import { formatDoctorName } from "../../../utils/formatUtils";
 import { formatCurrency, formatTime, percent, PLAN_TYPE_LABEL } from "./dashboardUtils";
-import { dayMonth } from "./PatientTopPanels";
+import { dayMonth } from "./dashboardUtils";
 
 const RELATIONSHIP_LABEL: Record<number, string> = { 0: "Bản thân", 1: "Con", 2: "Bố/Mẹ", 3: "Vợ/Chồng", 4: "Khác" };
 const WEEKDAY_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];

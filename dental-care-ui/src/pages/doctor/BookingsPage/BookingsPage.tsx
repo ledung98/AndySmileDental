@@ -149,6 +149,8 @@ export default function BookingsPage() {
 
   useEffect(() => {
     let mounted = true;
+    // Giữ tham chiếu ref trong effect; cleanup cố ý tăng giá trị mới nhất để hủy các request đang chạy
+    const versions = [tasksRequestVersion, queueRequestVersion, signalRequestVersion];
     Promise.resolve().then(() => {
       if (mounted) {
         fetchTasks(false);
@@ -156,7 +158,7 @@ export default function BookingsPage() {
         fetchAvailabilitySignal(false);
       }
     });
-    return () => { mounted = false; tasksRequestVersion.current++; queueRequestVersion.current++; signalRequestVersion.current++; };
+    return () => { mounted = false; versions.forEach((version) => { version.current++; }); };
   }, [fetchAvailabilitySignal, fetchQueue, fetchTasks]);
 
   // Khi quay lại tab, đồng bộ dữ liệu có thể đã đổi lúc kết nối tạm ngắt.

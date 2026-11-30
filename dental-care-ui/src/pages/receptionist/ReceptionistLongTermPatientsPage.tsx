@@ -1,5 +1,5 @@
 // Trang bệnh nhân điều trị dài hạn — Lễ tân xem danh sách plan ACTIVE có hoạt động trong tháng
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { toast } from "sonner";
 import { ClipboardList, CalendarDays, CreditCard } from "lucide-react";
 import { getActiveTreatmentPlansThisMonth } from "../../api/treatmentPlanApi";
@@ -9,6 +9,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import SearchBar from "../../components/ui/SearchBar";
 import Pagination from "../../components/ui/Pagination";
 import StatusBadge from "../../components/ui/StatusBadge";
+import useAutoLoad from "../../hooks/useAutoLoad";
 
 const PAGE_SIZE = 15;
 
@@ -107,9 +108,7 @@ export default function ReceptionistLongTermPatientsPage() {
     }
   }, [yearMonth, page, keyword]);
 
-  useEffect(() => {
-    fetchPlans();
-  }, [fetchPlans]);
+  useAutoLoad(fetchPlans);
 
   const handleSearch = () => {
     setPage(0);

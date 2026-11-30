@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Stethoscope, ChevronLeft, ChevronRight } from "lucide-react";
 import { getMyBookings } from "../../../api/bookingPublicApi";
 import type { BookingResult } from "../../../api/bookingPublicApi";
 import { getErrorMessage } from "../../../utils/errorUtils";
+import useAutoLoad from "../../../hooks/useAutoLoad";
 
 const PAGE_SIZE = 10;
 
@@ -53,7 +54,7 @@ export default function HistoryTab() {
     }
   }, [page]);
 
-  useEffect(() => { fetchBookings(); }, [fetchBookings]);
+  useAutoLoad(fetchBookings);
 
   const showSkeleton = loading && bookings.length === 0;
 

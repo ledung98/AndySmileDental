@@ -1,5 +1,5 @@
 // Trang chi tiết booking + ca khám — dùng chung cho Admin và Lễ tân, gọi endpoint khác nhau theo basePath
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft } from "lucide-react";
@@ -14,6 +14,7 @@ import { getErrorMessage } from "../../../../utils/errorUtils";
 import BookingExamTimeline from "./BookingExamTimeline";
 import BookingExamMedicalRecord from "./BookingExamMedicalRecord";
 import BookingExamInvoice from "./BookingExamInvoice";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 const BOOKING_STATUS_BADGE: Record<number, string> = {
   0: "badge badge-warning",
@@ -89,7 +90,7 @@ export default function BookingExamDetailPage() {
     }
   }, [bookingId, isReceptionist]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useAutoLoad(loadData);
 
   if (loading) {
     return (

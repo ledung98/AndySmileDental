@@ -34,6 +34,7 @@ import type { SlotConflict } from "./BookingFlowStep4Confirm";
 import BookingFlowSummary from "./BookingFlowSummary";
 import BookingFlowSuccess from "./BookingFlowSuccess";
 import BookingFlowLoginModal from "./BookingFlowLoginModal";
+import { runAfterEffect } from "../../../hooks/useAutoLoad";
 
 const ANY_DOCTOR = "Bất kỳ bác sĩ";
 
@@ -73,7 +74,7 @@ export default function BookingFlowPage() {
   const [note, setNote] = useState<string>("");
   const [conflict, setConflict] = useState<SlotConflict | null>(null);
 
-  const [loadingServices, setLoadingServices] = useState(false);
+  const [loadingServices, setLoadingServices] = useState(true);
   const [loadingDoctors, setLoadingDoctors] = useState(false);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -92,10 +93,9 @@ export default function BookingFlowPage() {
   const stepContentRef = useRef<HTMLDivElement>(null);
   const firstRenderRef = useRef(true);
 
-  // Danh sách dịch vụ
+  // Danh sách dịch vụ, chỉ tải một lần nên loadingServices khởi tạo sẵn là true
   useEffect(() => {
     let cancelled = false;
-    setLoadingServices(true);
     getPublicServices()
       .then((res) => { if (!cancelled) setServices(res.data.data); })
       .catch((err) => toast.error(getErrorMessage(err, "Không thể tải danh sách dịch vụ")))
@@ -107,24 +107,30 @@ export default function BookingFlowPage() {
   useEffect(() => {
     if (step !== 1 || !selectedService || !workDate) return;
     let cancelled = false;
-    setLoadingDoctors(true);
-    getPublicDoctors(selectedService.serviceId, workDate)
-      .then((res) => { if (!cancelled) setDoctors(res.data.data); })
-      .catch((err) => toast.error(getErrorMessage(err, "Không thể tải danh sách bác sĩ")))
-      .finally(() => { if (!cancelled) setLoadingDoctors(false); });
-    return () => { cancelled = true; };
+    const serviceId = selectedService.serviceId;
+    const stop = runAfterEffect(() => {
+      setLoadingDoctors(true);
+      getPublicDoctors(serviceId, workDate)
+        .then((res) => { if (!cancelled) setDoctors(res.data.data); })
+        .catch((err) => toast.error(getErrorMessage(err, "Không thể tải danh sách bác sĩ")))
+        .finally(() => { if (!cancelled) setLoadingDoctors(false); });
+    });
+    return () => { cancelled = true; stop(); };
   }, [step, selectedService, workDate]);
 
   // Bước 2: khung giờ của bác sĩ (hoặc mọi bác sĩ) trong ngày đã chọn
   useEffect(() => {
     if (step !== 2 || !selectedService || !workDate) return;
     let cancelled = false;
-    setLoadingSlots(true);
-    getPublicSlots(selectedService.serviceId, workDate, selectedDoctorId ?? undefined)
-      .then((res) => { if (!cancelled) setSlots(res.data.data); })
-      .catch((err) => toast.error(getErrorMessage(err, "Không thể tải danh sách khung giờ")))
-      .finally(() => { if (!cancelled) setLoadingSlots(false); });
-    return () => { cancelled = true; };
+    const serviceId = selectedService.serviceId;
+    const stop = runAfterEffect(() => {
+      setLoadingSlots(true);
+      getPublicSlots(serviceId, workDate, selectedDoctorId ?? undefined)
+        .then((res) => { if (!cancelled) setSlots(res.data.data); })
+        .catch((err) => toast.error(getErrorMessage(err, "Không thể tải danh sách khung giờ")))
+        .finally(() => { if (!cancelled) setLoadingSlots(false); });
+    });
+    return () => { cancelled = true; stop(); };
   }, [step, selectedService, workDate, selectedDoctorId]);
 
   // Hồ sơ và lịch đang mở của từng hồ sơ: dùng để khoá sẵn hồ sơ đã có lịch (mỗi hồ sơ một lịch chờ khám)
@@ -157,11 +163,12 @@ export default function BookingFlowPage() {
   }, [isPatient]);
 
   useEffect(() => {
-    if (step === 3) fetchProfilesAndLocks();
+    if (step !== 3) return;
+    return runAfterEffect(() => { void fetchProfilesAndLocks(); });
   }, [step, fetchProfilesAndLocks]);
 
   // Khôi phục bản nháp (tải lại trang, hoặc quay về từ trang tạo hồ sơ); khung đã hết chỗ thì cho chọn lại
-  useEffect(() => {
+  useEffect(() => runAfterEffect(() => {
     if (!isPatient || restoredRef.current) return;
     restoredRef.current = true;
     const draft = loadBookingDraft();
@@ -189,7 +196,7 @@ export default function BookingFlowPage() {
     } else {
       setStep(Math.min(draft.step, 2));
     }
-  }, [isPatient]);
+  }), [isPatient]);
 
   // Tự lưu bản nháp ở mọi bước (không kèm ghi chú)
   useEffect(() => {
@@ -236,14 +243,11 @@ export default function BookingFlowPage() {
     setStep(1);
   };
 
-  // Đăng nhập xong từ modal: tiếp tục với dịch vụ khách đã bấm
-  useEffect(() => {
-    if (!isPatient || !pendingService) return;
-    const svc = pendingService;
+  // Đăng nhập xong từ modal: tiếp tục với dịch vụ khách đã bấm; chỉ đổi state nên xử lý ngay lúc render
+  if (isPatient && pendingService) {
     setPendingService(null);
-    handleSelectService(svc);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isPatient, pendingService]);
+    handleSelectService(pendingService);
+  }
 
   const handleDateChange = (date: string) => {
     if (date === workDate) return;
@@ -262,10 +266,11 @@ export default function BookingFlowPage() {
   useEffect(() => {
     if (!preselectedDoctorId || step !== 1 || doctors.length === 0) return;
     const match = doctors.find((d) => d.staffId === preselectedDoctorId);
-    if (match) {
+    if (!match) return;
+    return runAfterEffect(() => {
       setSearchParams({}, { replace: true });
       handleSelectDoctor(match.staffId, match.fullName);
-    }
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doctors, step]);
 

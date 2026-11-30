@@ -277,7 +277,8 @@ function SatelliteBubble({
 export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
   const navigate = useNavigate();
   const sectionRef = useRef<HTMLElement>(null);
-  const isDesktop = useRef(false);
+  // Xác định màn hình desktop một lần khi mount để bật hiệu ứng parallax theo chuột
+  const [isDesktop] = useState(() => typeof window !== "undefined" && window.innerWidth > 1024);
   const { hovered: toothHovered, onEnter: toothEnter, onLeave: toothLeave } = useDelayedHover(100);
 
   const rawX = useSpring(0, { stiffness: 45, damping: 18 });
@@ -290,8 +291,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
   const textY = useTransform(rawY, (v) => v * -6);
 
   useEffect(() => {
-    isDesktop.current = window.innerWidth > 1024;
-    if (!isDesktop.current) return;
+    if (!isDesktop) return;
     function onMouseMove(e: MouseEvent) {
       const el = sectionRef.current;
       if (!el) return;
@@ -304,7 +304,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
     el?.addEventListener("mousemove", onMouseMove);
     el?.addEventListener("mouseleave", onMouseLeave);
     return () => { el?.removeEventListener("mousemove", onMouseMove); el?.removeEventListener("mouseleave", onMouseLeave); };
-  }, [rawX, rawY]);
+  }, [isDesktop, rawX, rawY]);
 
   return (
     <section
@@ -324,7 +324,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
 
         {/* CỘT TRÁI */}
         <motion.div className="lg:col-span-5 flex flex-col justify-center"
-          style={isDesktop.current ? { x: textX, y: textY } : {}}>
+          style={isDesktop ? { x: textX, y: textY } : {}}>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border w-fit mb-5"
             style={{ background: "rgba(240,247,255,0.85)", borderColor: "var(--color-dental-200)", backdropFilter: "blur(8px)" }}>
             <span className="w-2 h-2 rounded-full" style={{ background: "var(--color-dental-500)", animation: "btnPulseIdle 2.4s ease-out infinite" }} />
@@ -385,7 +385,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
               // nên bỏ trần cứng 660px, dùng w-full để khung cha co giãn theo đúng
               // độ rộng thực tế của cột (khoảng 537px ở lg, ~687px từ xl trở lên).
               overflow: "visible",
-              ...(isDesktop.current ? { rotateX, rotateY, transformStyle: "preserve-3d" } : {}),
+              ...(isDesktop ? { rotateX, rotateY, transformStyle: "preserve-3d" } : {}),
             }}
           >
             {/* Hình răng chính — giữ nguyên tỷ lệ gốc của ảnh (object-contain), không
@@ -394,7 +394,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
             <motion.div
               className="relative z-10 cursor-default w-full h-full flex items-center justify-center"
               style={{
-                ...(isDesktop.current ? { x: toothX, y: toothY } : {}),
+                ...(isDesktop ? { x: toothX, y: toothY } : {}),
                 // isolation: isolate ép mix-blend-mode chỉ trộn với backgroundColor
                 // ngay bên dưới, không bị dính màu 2 khối gradient decor phía sau
                 // section (nguyên nhân khiến nền ảnh loang màu lệch tông trang)

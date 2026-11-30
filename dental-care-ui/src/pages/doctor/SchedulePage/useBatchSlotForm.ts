@@ -1,6 +1,6 @@
 // Hook quan ly toan bo state va logic cua BatchSlotModal
 // Tach ra khoi component de BatchSlotModal chi lo render JSX
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import {
   createBatchSchedule,
@@ -56,8 +56,10 @@ export function useBatchSlotForm({
   const [calYear, setCalYear] = useState(today.getFullYear());
   const [calMonth, setCalMonth] = useState(today.getMonth() + 1);
 
-  // Reset form moi lan mo modal
-  useEffect(() => {
+  // Reset form mỗi lần mở modal; bắt cạnh đóng sang mở ngay lúc render thay vì effect
+  const [wasOpen, setWasOpen] = useState(false);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (open) {
       setServiceId("");
       setRoomId("");
@@ -69,8 +71,7 @@ export function useBatchSlotForm({
       setCalYear(preselectedDate ? preselectedDate.getFullYear() : today.getFullYear());
       setCalMonth(preselectedDate ? preselectedDate.getMonth() + 1 : today.getMonth() + 1);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open]);
+  }
 
   // Toggle 1 ngay trong mini calendar
   const toggleDate = (dateStr: string) => {

@@ -2,6 +2,7 @@
 import { Link } from 'react-router-dom'
 import type { AdminActionItems, AdminPendingInvoices } from '../../../types/dashboard'
 import { formatCurrency, relativeTime } from './dashboardUtils'
+import useNow from '../../../hooks/useNow'
 
 interface Props { items: AdminActionItems; invoices: AdminPendingInvoices; overdueHours: number }
 
@@ -17,7 +18,7 @@ const SEVERITY: Record<Severity, { dot: string; label: string }> = {
 }
 
 export default function DashboardActionItems({ items, invoices, overdueHours }: Props) {
-  const now = Date.now()
+  const now = useNow()
   const overdueInvoices = invoices.invoices.filter(invoice => now - new Date(invoice.pendingSince).getTime() > overdueHours * 3_600_000)
 
   const rows: ActionRow[] = [

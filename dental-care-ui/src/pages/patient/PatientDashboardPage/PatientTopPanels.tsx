@@ -3,10 +3,8 @@ import { Link } from "react-router-dom";
 import BookingStepper from "../MyBookingsPage/BookingStepper";
 import type { PatientCurrentVisit, PatientNextBookingSummary, PatientPendingPayment, PatientUnratedVisit } from "../../../types/dashboard";
 import { formatDoctorName } from "../../../utils/formatUtils";
-import { formatCurrency, formatTime } from "./dashboardUtils";
+import { dayMonth, formatCurrency, formatTime } from "./dashboardUtils";
 
-// Ngày dạng dd/MM từ chuỗi yyyy-MM-dd
-export const dayMonth = (value: string) => `${value.slice(8, 10)}/${value.slice(5, 7)}`;
 
 interface TodoProps {
   payments: PatientPendingPayment[];

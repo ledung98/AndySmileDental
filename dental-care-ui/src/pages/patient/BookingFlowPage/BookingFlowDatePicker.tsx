@@ -13,6 +13,7 @@ import {
   monthGrid,
   todayLocalIso,
 } from "./bookingFlowDates";
+import { runAfterEffect } from "../../../hooks/useAutoLoad";
 
 // Mỗi lần hỏi Backend lấy 62 ngày (bằng giới hạn app.booking.availability.max-days)
 const FETCH_DAYS = 62;
@@ -103,26 +104,26 @@ export default function BookingFlowDatePicker({
   );
 
   // Đổi dịch vụ hoặc bác sĩ thì tải lại từ hôm nay
-  useEffect(() => {
+  useEffect(() => runAfterEffect(() => {
     autoSelectedRef.current = false;
     setLoadedUntil(null);
-    loadRange(today, true);
-  }, [loadRange, today]);
+    void loadRange(today, true);
+  }), [loadRange, today]);
 
-  // Giữ ngày đang chọn nằm trong dải 7 ngày đang hiển thị
-  useEffect(() => {
-    if (!value) return;
-    if (value < weekStart || value > addDays(weekStart, 6)) {
+  // Giữ ngày đang chọn nằm trong dải 7 ngày đang hiển thị; chỉ xét khi value đổi, làm ngay lúc render
+  const [trackedValue, setTrackedValue] = useState(value);
+  if (trackedValue !== value) {
+    setTrackedValue(value);
+    if (value && (value < weekStart || value > addDays(weekStart, 6))) {
       setWeekStart(value < today ? today : value);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value]);
+  }
 
   // Xem tới ngày chưa tải thì tải tiếp từ ngày ngay sau phần đã có
   const visibleEnd = mode === "week" ? addDays(weekStart, 6) : monthGrid(monthAnchor)[41];
   useEffect(() => {
-    if (loading || !loadedUntil) return;
-    if (visibleEnd > loadedUntil) loadRange(addDays(loadedUntil, 1), false);
+    if (loading || !loadedUntil || visibleEnd <= loadedUntil) return;
+    return runAfterEffect(() => { void loadRange(addDays(loadedUntil, 1), false); });
   }, [visibleEnd, loadedUntil, loading, loadRange]);
 
   const dayInfo = (iso: string): DayInfo => {

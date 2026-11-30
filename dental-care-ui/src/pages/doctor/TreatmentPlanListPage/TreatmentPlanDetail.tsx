@@ -1,6 +1,6 @@
 // Trang chi tiết kế hoạch điều trị — hiển thị thông tin tổng quan, lịch thanh toán (Braces)
 // và danh sách giai đoạn (Implant). Bác sĩ có thể huỷ kế hoạch đang hoạt động từ đây.
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getTreatmentPlanById, cancelTreatmentPlan } from "../../../api/treatmentPlanApi";
@@ -14,6 +14,7 @@ import {
   formatCurrency,
 } from "./treatmentPlanConstants";
 import { ImplantSessionsSection } from "./ImplantSessionsSection";
+import useAutoLoad from "../../../hooks/useAutoLoad";
 
 interface Props {
   planId: string;
@@ -37,9 +38,7 @@ export function TreatmentPlanDetail({ planId }: Props) {
     }
   }, [planId]);
 
-  useEffect(() => {
-    loadPlan();
-  }, [loadPlan]);
+  useAutoLoad(loadPlan);
 
   // Huỷ kế hoạch — giữ dữ liệu để tham khảo, không xoá
   const handleCancelPlan = () => {

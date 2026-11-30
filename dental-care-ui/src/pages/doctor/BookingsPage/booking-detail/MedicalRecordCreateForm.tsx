@@ -2,7 +2,8 @@ import { useState } from "react";
 import { addRecordEntry, createMedicalRecord } from "../../../../api/medicalRecordApi";
 import { toast } from "sonner";
 import { getCommandErrorMessage } from "../../../../utils/errorUtils";
-import { ClinicalFields, emptyClinicalValues, type ClinicalValues } from "./ClinicalFields";
+import { ClinicalFields } from "./ClinicalFields";
+import { emptyClinicalValues, type ClinicalValues } from "./clinicalValues";
 
 interface Props {
   bookingId: string;

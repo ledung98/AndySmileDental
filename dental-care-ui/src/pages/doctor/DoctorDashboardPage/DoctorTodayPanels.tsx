@@ -5,7 +5,7 @@ import type { QueueEntrySummary } from "../../../types/queue";
 import { fmtTime, TYPE_LABEL } from "./dashboardUtils";
 
 // Số phút giữa một mốc ISO và hiện tại
-export const minutesSince = (iso: string | null | undefined) =>
+const minutesSince = (iso: string | null | undefined) =>
   iso ? Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000)) : 0;
 
 // Tuổi tròn năm từ ngày sinh yyyy-MM-dd

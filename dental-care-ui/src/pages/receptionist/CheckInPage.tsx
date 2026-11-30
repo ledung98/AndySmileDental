@@ -13,6 +13,7 @@ import type { InvoiceResponse } from "../../api/invoiceApi";
 import type { DoctorAvailabilitySignal, QueueEntrySummary } from "../../types/queue";
 import { useSseStream } from "../../hooks/useSseStream";
 import useDebounce from "../../hooks/useDebounce";
+import useNow from "../../hooks/useNow";
 import { getCommandErrorMessage, getErrorMessage } from "../../utils/errorUtils";
 import { createIdempotencyKey } from "../../utils/idempotency";
 import { formatDoctorName } from "../../utils/formatUtils";
@@ -20,8 +21,9 @@ import ReceptionistQueueBoard from "./ReceptionistQueueBoard";
 import EmergencyRescheduleModal from "./EmergencyRescheduleModal";
 import TransferDoctorModal from "./TransferDoctorModal";
 import PaymentDrawer from "./CheckInPage/PaymentDrawer";
-import { ArrivalsLane, Lane, PaymentsLane, ReadOnlyList, inProgressRows, minutesLateToday } from "./CheckInPage/OpsLanes";
-import { todayIso } from "./CheckInPage/checkInPageUtils";
+import { ArrivalsLane, Lane, PaymentsLane, ReadOnlyList } from "./CheckInPage/OpsLanes";
+import { inProgressRows, minutesLateToday, todayIso } from "./CheckInPage/checkInPageUtils";
+import useAutoLoad from "../../hooks/useAutoLoad";
 
 type Stage = "all" | "arrivals" | "queue" | "inProgress" | "payments" | "done";
 
@@ -126,9 +128,9 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
     await Promise.all([fetchArrivals(), fetchQueue(), fetchPayments()]);
   }, [fetchArrivals, fetchQueue, fetchPayments]);
 
-  useEffect(() => { void fetchArrivals(); }, [fetchArrivals]);
-  useEffect(() => { void fetchQueue(); }, [fetchQueue]);
-  useEffect(() => { void fetchPayments(); }, [fetchPayments]);
+  useAutoLoad(fetchArrivals);
+  useAutoLoad(fetchQueue);
+  useAutoLoad(fetchPayments);
 
   // SSE báo thay đổi thì đọc lại đúng cột liên quan; polling 30 giây làm dự phòng khi mất kết nối
   useSseStream({
@@ -196,7 +198,8 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
   const filteredQueue = useMemo(() => queueEntries.filter(entry => matches(keyword, entry.patientName, entry.patientCode, entry.bookingCode)), [queueEntries, keyword]);
   const filteredCalled = useMemo(() => calledPatients.filter(entry => matches(keyword, entry.patientName, entry.patientCode, entry.bookingCode)), [calledPatients, keyword]);
   const lateCount = arrivals.filter(booking => minutesLateToday(booking.startTime, isToday) > 0).length;
-  const longestWait = filteredQueue.reduce((max, entry) => Math.max(max, Math.floor((Date.now() - new Date(entry.enteredAt).getTime()) / 60_000)), 0);
+  const now = useNow();
+  const longestWait = filteredQueue.reduce((max, entry) => Math.max(max, Math.floor((now - new Date(entry.enteredAt).getTime()) / 60_000)), 0);
   const totalToday = arrivals.length + filteredQueue.length + filteredCalled.length + invoices.length + doneBookings.length;
 
   const stages: { key: Stage; label: string; count: number; note: string; noteClass: string }[] = [

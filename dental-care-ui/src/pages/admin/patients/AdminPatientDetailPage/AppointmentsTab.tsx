@@ -1,5 +1,5 @@
 // Tab Lịch hẹn: toàn bộ booking của bệnh nhân với filter status, khoảng ngày, phân trang
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { getPatientBookings, getPatientBookingsReceptionist } from "../../../../api/patientApi";
@@ -7,6 +7,7 @@ import type { AdminBookingItem } from "../../../../api/patientApi";
 import { getErrorMessage } from "../../../../utils/errorUtils";
 import StatusBadge from "../../../../components/ui/StatusBadge";
 import { formatDate, formatTime, getBookingStatusVariant } from "../../../../utils/bookingUtils";
+import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 const STATUS_OPTIONS = [
   { value: "", label: "Tất cả" },
@@ -56,7 +57,7 @@ export default function AppointmentsTab({ patientId, navigate, basePath }: Props
     }
   }, [patientId, page, filterStatus, fromDate, toDate, basePath]);
 
-  useEffect(() => { loadBookings(); }, [loadBookings]);
+  useAutoLoad(loadBookings);
 
   return (
     <div className="space-y-4">

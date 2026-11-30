@@ -11,6 +11,7 @@ import Pagination from "../../../components/ui/Pagination";
 import BookingCard from "./BookingCard";
 import CancelModal from "./CancelModal";
 import RescheduleModal from "./RescheduleModal";
+import useAutoLoad, { runAfterEffect } from "../../../hooks/useAutoLoad";
 
 const POLL_INTERVAL_MS = 30_000;
 
@@ -136,7 +137,7 @@ export default function MyBookingsPage() {
     }
   }, []);
 
-  useEffect(() => { fetchBookings(); }, [fetchBookings]);
+  useAutoLoad(fetchBookings);
 
   // Polling 30 giây: cập nhật badge trạng thái tự động không cần reload trang
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -150,17 +151,21 @@ export default function MyBookingsPage() {
   const pickId = searchParams.get("pick");
   useEffect(() => {
     if (!pickId || loading) return;
-    const target = allBookings.find(b => b.bookingId === pickId);
-    setSearchParams({}, { replace: true });
-    if (target && [0, 1, 8].includes(target.bookingStatus) && target.suggestedDate) {
-      setRescheduleTarget(target);
-    } else if (!target) {
-      toast.info("Lịch tái khám này đã được xử lý hoặc không còn trong danh sách");
-    }
+    return runAfterEffect(() => {
+      const target = allBookings.find(b => b.bookingId === pickId);
+      setSearchParams({}, { replace: true });
+      if (target && [0, 1, 8].includes(target.bookingStatus) && target.suggestedDate) {
+        setRescheduleTarget(target);
+      } else if (!target) {
+        toast.info("Lịch tái khám này đã được xử lý hoặc không còn trong danh sách");
+      }
+    });
   }, [pickId, loading, allBookings, setSearchParams]);
 
-  // Reset về trang 0 khi filter thay đổi
-  useEffect(() => { setPage(0); }, [search, activeTab]);
+  // Đổi bộ lọc thì về trang 0; gọi trong handler thay cho effect theo dõi search và activeTab
+  const changeSearch = (value: string) => { setSearch(value); setPage(0); };
+  const changeTab = (idx: number) => { setActiveTab(idx); setPage(0); };
+  const resetFilters = () => { setSearch(""); setActiveTab(0); setPage(0); };
 
   async function handleConfirmCancel(reason: string) {
     if (!cancelTarget) return;
@@ -273,7 +278,7 @@ export default function MyBookingsPage() {
                 className="form-input form-input-icon-left text-sm w-full"
                 placeholder="Tìm theo mã lịch, bác sĩ hoặc dịch vụ..."
                 value={search}
-                onChange={e => setSearch(e.target.value)}
+                onChange={e => changeSearch(e.target.value)}
               />
             </div>
 
@@ -282,7 +287,7 @@ export default function MyBookingsPage() {
               {STATUS_TABS.map((tab, idx) => (
                 <button
                   key={tab.label}
-                  onClick={() => setActiveTab(idx)}
+                  onClick={() => changeTab(idx)}
                   className={[
                     "flex-1 min-w-max text-xs font-medium px-3 py-1.5 rounded-lg transition-all whitespace-nowrap",
                     activeTab === idx
@@ -300,7 +305,7 @@ export default function MyBookingsPage() {
               <div className="flex justify-end">
                 <button
                   className="text-xs text-neutral-500 hover:text-dental-600 transition-colors"
-                  onClick={() => { setSearch(""); setActiveTab(0); }}
+                  onClick={resetFilters}
                 >
                   Khôi phục bộ lọc
                 </button>
@@ -341,7 +346,7 @@ export default function MyBookingsPage() {
             {hasFilter && (
               <button
                 className="btn btn-secondary text-xs"
-                onClick={() => { setSearch(""); setActiveTab(0); }}
+                onClick={resetFilters}
               >
                 Khôi phục bộ lọc
               </button>
