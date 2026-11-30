@@ -47,13 +47,17 @@ class QueueQueryServiceTest {
         assertThat(result.getEntries().get(3).isEligibleForService()).isFalse();
     }
 
-    /** Khi giờ hẹn bằng nhau, bệnh nhân đúng giờ đứng trước ca đến muộn rồi walk-in. */
+    /**
+     * Cùng giờ hẹn: đúng giờ đứng trước walk-in. Ca đến muộn (BR-007) xếp theo giờ thực tế vào hàng,
+     * 08:15 sau giờ hẹn 08:00, nên đứng sau cả hai.
+     */
     @Test
     void equalAppointmentUsesLateAndWalkInTieBreakers() {
         LocalDate date = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).minusDays(1);
         LocalTime time = LocalTime.of(8, 0);
         QueueEntry walkIn = entry("walk-in", 3, date, time, false, false, true);
         QueueEntry late = entry("late", 2, date, time, false, true, false);
+        late.setEnteredAt(LocalDateTime.of(date, LocalTime.of(8, 15)));
         QueueEntry onTime = entry("on-time", 1, date, time, false, false, false);
         when(repository.findWaitingQueue("doctor-1", date, QueueEntryStatus.WAITING,
                 BookingStatus.CHECKED_IN.ordinal())).thenReturn(List.of(walkIn, late, onTime));
@@ -63,14 +67,14 @@ class QueueQueryServiceTest {
                 .containsExactly("on-time", "walk-in", "late");
     }
 
-    /** Cùng điều kiện phục vụ và giờ hẹn, bệnh nhân check-in trước đứng trước. */
+    /** Cùng điều kiện phục vụ và giờ hẹn, bệnh nhân vào hàng đợi trước đứng trước, không xét số thứ tự. */
     @Test
-    void equalAppointmentUsesCheckedInTimeBeforeQueueNumber() {
+    void equalAppointmentUsesEnteredTimeBeforeQueueNumber() {
         LocalDate date = LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh")).minusDays(1);
         QueueEntry later = entry("later", 1, date, LocalTime.of(8, 0), false, false, false);
         QueueEntry earlier = entry("earlier", 2, date, LocalTime.of(8, 0), false, false, false);
-        later.getBooking().setCheckedInAt(LocalDateTime.of(date, LocalTime.of(7, 20)));
-        earlier.getBooking().setCheckedInAt(LocalDateTime.of(date, LocalTime.of(7, 10)));
+        later.setEnteredAt(LocalDateTime.of(date, LocalTime.of(7, 20)));
+        earlier.setEnteredAt(LocalDateTime.of(date, LocalTime.of(7, 10)));
         when(repository.findWaitingQueue("doctor-1", date, QueueEntryStatus.WAITING,
                 BookingStatus.CHECKED_IN.ordinal())).thenReturn(List.of(later, earlier));
 

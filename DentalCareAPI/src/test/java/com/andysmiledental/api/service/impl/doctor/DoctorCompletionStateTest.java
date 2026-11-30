@@ -49,6 +49,7 @@ class DoctorCompletionStateTest {
     @Mock IdempotencyService idempotencyService;
     @Mock com.andysmiledental.api.repository.QueueEntryRepository queueEntryRepository;
     @Mock ClinicalCompletionValidator validator;
+    @Mock com.andysmiledental.api.sse.BookingSsePublisher bookingSsePublisher;
     @InjectMocks DoctorBookingServiceImpl service;
 
     private Booking booking;

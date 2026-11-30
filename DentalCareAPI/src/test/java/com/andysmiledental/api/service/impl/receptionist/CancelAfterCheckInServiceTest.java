@@ -30,6 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -93,7 +94,8 @@ class CancelAfterCheckInServiceTest {
                 .build();
         when(bookingRepository.findByIdWithLock("booking-1")).thenReturn(Optional.of(booking));
         when(accountRepository.findById("actor-1")).thenReturn(Optional.of(actor));
-        when(doctorScheduleRepository.findByIdWithLock("schedule-1")).thenReturn(Optional.of(schedule));
+        // lenient: khi cập nhật hàng đợi lỗi, service dừng trước bước khóa slot nên có test không dùng stub này
+        lenient().when(doctorScheduleRepository.findByIdWithLock("schedule-1")).thenReturn(Optional.of(schedule));
     }
 
     /** Retry cùng key và payload phải replay trước state validation, không ghi side effect lần hai. */

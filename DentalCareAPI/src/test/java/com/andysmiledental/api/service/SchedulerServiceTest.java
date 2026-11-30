@@ -4,6 +4,7 @@ import com.andysmiledental.api.entity.*;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.impl.shared.SchedulerServiceImpl;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
+import com.andysmiledental.api.sse.BookingSsePublisher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,6 +32,8 @@ class SchedulerServiceTest {
     @Mock INotificationService notificationService;
     @Mock MedicalRecordRepository medicalRecordRepository;
     @Mock PaymentScheduleRepository paymentScheduleRepository;
+    @Mock BookingStatusHistoryRepository bookingStatusHistoryRepository;
+    @Mock BookingSsePublisher bookingSsePublisher;
 
     @InjectMocks
     SchedulerServiceImpl schedulerService;
@@ -72,6 +76,18 @@ class SchedulerServiceTest {
         return acc;
     }
 
+    // Helper: bác sĩ phụ trách khung giờ, service dùng staffId để gửi tín hiệu SSE
+    private Staff doctor() {
+        return Staff.builder().staffId("doctor-1").build();
+    }
+
+    // Helper: service khóa lại từng booking trước khi đổi trạng thái; trả về đúng booking đó
+    private void stubLock(Booking... bookings) {
+        for (Booking b : bookings) {
+            when(bookingRepository.findByIdWithLock(b.getBookingId())).thenReturn(Optional.of(b));
+        }
+    }
+
     // Helper: tạo Booking quá hạn BOOKED cho một account
     private Booking buildOverdueBooking(String bookingId, Account account) {
         Patient patient = new Patient();
@@ -84,6 +100,7 @@ class SchedulerServiceTest {
         DoctorSchedule schedule = new DoctorSchedule();
         schedule.setWorkDate(LocalDate.now().minusDays(1));
         schedule.setStartTime(LocalTime.of(9, 0));
+        schedule.setDoctor(doctor());
 
         return Booking.builder()
                 .bookingId(bookingId)
@@ -106,6 +123,7 @@ class SchedulerServiceTest {
         Booking booking = buildOverdueBooking("booking-001", account);
 
         when(bookingRepository.findOverdueConfirmedBookings(any())).thenReturn(List.of(booking));
+        stubLock(booking);
         when(bookingRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(accountRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
@@ -131,6 +149,7 @@ class SchedulerServiceTest {
         Booking booking = buildOverdueBooking("booking-002", account);
 
         when(bookingRepository.findOverdueConfirmedBookings(any())).thenReturn(List.of(booking));
+        stubLock(booking);
         when(bookingRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(accountRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         // Không phải Admin duy nhất
@@ -159,6 +178,7 @@ class SchedulerServiceTest {
         Booking booking = buildOverdueBooking("booking-003", adminAccount);
 
         when(bookingRepository.findOverdueConfirmedBookings(any())).thenReturn(List.of(booking));
+        stubLock(booking);
         when(bookingRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(accountRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         // Chỉ còn 1 Admin active — đây chính là tài khoản đó
@@ -186,6 +206,7 @@ class SchedulerServiceTest {
         DoctorSchedule schedule = new DoctorSchedule();
         schedule.setWorkDate(LocalDate.now().minusDays(1));
         schedule.setStartTime(LocalTime.of(10, 0));
+        schedule.setDoctor(doctor());
 
         Booking walkInBooking = Booking.builder()
                 .bookingId("booking-walkin")
@@ -197,6 +218,7 @@ class SchedulerServiceTest {
                 .build();
 
         when(bookingRepository.findOverdueConfirmedBookings(any())).thenReturn(List.of(walkInBooking));
+        stubLock(walkInBooking);
         when(bookingRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
         schedulerService.markNoShowBookings();
@@ -223,6 +245,7 @@ class SchedulerServiceTest {
         DoctorSchedule schedule = new DoctorSchedule();
         schedule.setWorkDate(LocalDate.now().minusDays(1));
         schedule.setStartTime(LocalTime.of(8, 0));
+        schedule.setDoctor(doctor());
 
         Booking badBooking = Booking.builder()
                 .bookingId("booking-bad")
@@ -235,6 +258,7 @@ class SchedulerServiceTest {
 
         when(bookingRepository.findOverdueConfirmedBookings(any()))
                 .thenReturn(List.of(badBooking, goodBooking));
+        stubLock(badBooking, goodBooking);
         when(bookingRepository.save(any())).thenAnswer(i -> i.getArgument(0));
         when(accountRepository.save(any())).thenAnswer(i -> i.getArgument(0));
 
