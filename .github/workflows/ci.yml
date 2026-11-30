@@ -35,10 +35,10 @@ jobs:
       GOOGLE_CLIENT_ID: ci
     steps:
       - name: Lấy code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Cài Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -53,7 +53,7 @@ jobs:
 
       - name: Lưu báo cáo test
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: junit-report
           path: DentalCareAPI/target/surefire-reports/
@@ -68,10 +68,10 @@ jobs:
         working-directory: dental-care-ui
     steps:
       - name: Lấy code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Cài Node 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
@@ -93,10 +93,10 @@ jobs:
         working-directory: dental-care-ui
     steps:
       - name: Lấy code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Cài Node 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '24'
           cache: npm
@@ -111,11 +111,11 @@ jobs:
 
   # 4. Quét bí mật bị commit nhầm (mật khẩu, khóa API) trong code và toàn bộ lịch sử Git.
   secret-scan:
-    name: Quét bí mật
+    name: Quét mật khẩu pass
     runs-on: ubuntu-latest
     steps:
       - name: Lấy code kèm toàn bộ lịch sử
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 

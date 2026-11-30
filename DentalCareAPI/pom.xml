@@ -134,7 +134,7 @@
 		</dependency>
 
 		<!-- Testcontainers: spin up PostgreSQL thật khi chạy Repository test -->
-		<!-- Exclude testcontainers core 2.0.5 từ spring-boot-testcontainers, pin lại 1.20.4 cho đồng nhất -->
+		<!-- Exclude testcontainers core 2.0.5 từ spring-boot-testcontainers, pin lại 1.21.4 (bản hỗ trợ Docker 29 trên máy CI) -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-testcontainers</artifactId>
@@ -149,19 +149,19 @@
 		<dependency>
 			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers</artifactId>
-			<version>1.20.4</version>
+			<version>1.21.4</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.testcontainers</groupId>
 			<artifactId>postgresql</artifactId>
-			<version>1.20.4</version>
+			<version>1.21.4</version>
 			<scope>test</scope>
 		</dependency>
 		<dependency>
 			<groupId>org.testcontainers</groupId>
 			<artifactId>junit-jupiter</artifactId>
-			<version>1.20.4</version>
+			<version>1.21.4</version>
 			<scope>test</scope>
 		</dependency>
 
