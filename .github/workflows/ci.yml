@@ -1,0 +1,141 @@
+# CI cho AndySmileDental: mỗi lần push hoặc mở pull request, GitHub tự kiểm tra code.
+# Kết quả xem ở tab Actions của repo trên GitHub.
+
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch: # cho phép bấm chạy tay trong tab Actions
+
+# Push mới lên cùng nhánh thì hủy lần chạy cũ đang dở, đỡ tốn thời gian
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # 1. Backend: biên dịch và chạy JUnit
+  backend:
+    name: Backend build và JUnit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: DentalCareAPI
+    # Giá trị giả cho các biến môi trường mà application.properties đòi hỏi.
+    # Không phải bí mật thật; database thật cho test do Testcontainers tự dựng bằng Docker.
+    env:
+      DB_USERNAME: ci
+      DB_PASSWORD: ci
+      JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-0000
+      CLOUDINARY_CLOUD_NAME: ci
+      CLOUDINARY_API_KEY: ci
+      CLOUDINARY_API_SECRET: ci
+      GOOGLE_CLIENT_ID: ci
+    steps:
+      - name: Lấy code
+        uses: actions/checkout@v4
+
+      - name: Cài Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Bỏ ApiApplicationTests: lớp này chạy profile dev, cần application-dev.properties
+      # và database ở máy cá nhân nên không chạy được trên máy GitHub.
+      - name: Chạy JUnit
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test "-Dtest=!ApiApplicationTests" -Dsurefire.failIfNoSpecifiedTests=false
+
+      - name: Lưu báo cáo test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-report
+          path: DentalCareAPI/target/surefire-reports/
+          if-no-files-found: ignore
+
+  # 2. Frontend: kiểm tra TypeScript và build bản chạy thật
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dental-care-ui
+    steps:
+      - name: Lấy code
+        uses: actions/checkout@v4
+
+      - name: Cài Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: dental-care-ui/package-lock.json
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: Build (tsc và vite)
+        run: npm run build
+
+  # 3. Lint: chỉ báo cáo, chưa làm đỏ CI vì đang còn lỗi cũ.
+  # Khi sửa hết lỗi lint thì xóa dòng continue-on-error để bắt buộc.
+  lint:
+    name: Frontend lint
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dental-care-ui
+    steps:
+      - name: Lấy code
+        uses: actions/checkout@v4
+
+      - name: Cài Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: dental-care-ui/package-lock.json
+
+      - name: Cài thư viện
+        run: npm ci
+
+      - name: ESLint
+        continue-on-error: true
+        run: npm run lint
+
+  # 4. Quét bí mật bị commit nhầm (mật khẩu, khóa API) trong code và toàn bộ lịch sử Git.
+  secret-scan:
+    name: Quét bí mật
+    runs-on: ubuntu-latest
+    steps:
+      - name: Lấy code kèm toàn bộ lịch sử
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Tạo cấu hình Gitleaks tạm trên máy GitHub: giữ bộ luật mặc định,
+      # chỉ bỏ qua chuỗi giữ chỗ trong cấu hình test (đã kiểm tra tay, không phải bí mật).
+      # Muốn bỏ qua thêm chuỗi nào thì thêm một dòng vào danh sách regexes.
+      - name: Tạo cấu hình bỏ qua
+        run: |
+          cat > "$RUNNER_TEMP/gitleaks.toml" <<'EOF'
+          [extend]
+          useDefault = true
+
+          [allowlist]
+          regexes = [
+            '''TEST_SECRET_KEY_32CHARS_PLACEHOLDER_XYZ''',
+          ]
+          EOF
+
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_CONFIG: ${{ runner.temp }}/gitleaks.toml
