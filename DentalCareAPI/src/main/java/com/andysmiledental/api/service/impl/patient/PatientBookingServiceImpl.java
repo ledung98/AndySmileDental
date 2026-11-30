@@ -559,9 +559,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản"));
 
-        // Tăng cancel_count chỉ khi bookingType != CONSULTATION (0) và lịch đã giữ chỗ;
-        // lịch trạng thái 8 chưa gắn slot nên huỷ không làm mất chỗ của ai
-        if (booking.getBookingType() != 0 && status != 8) {
+        // Chỉ tính lần huỷ khi lịch không phải tư vấn và đã gắn khung giờ.
+        if (booking.getBookingType() != 0 && booking.getDoctorSchedule() != null) {
             account.setCancelCount(account.getCancelCount() + 1);
             accountRepository.save(account);
         }

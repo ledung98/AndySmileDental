@@ -111,8 +111,8 @@ public class AdminPatientServiceImpl implements IAdminPatientService {
         accountRepository.save(account);
     }
 
-    // Mở khoá tài khoản: set is_locked = false, reset noshow_count = 0 để bệnh nhân có thể đặt lịch lại,
-    // tăng noshow_unlock_count để lưu vết admin đã mở khoá bao nhiêu lần (không reset để tránh mất lịch sử)
+    // Mở khoá và đặt lại số lần vắng liên tiếp, giữ tổng số lần vắng để bảo toàn lịch sử.
+    // Tăng số lần mở khoá để theo dõi các lần can thiệp của quản trị viên.
     @Override
     @Transactional
     public void unlockAccount(String patientId) {
@@ -121,7 +121,7 @@ public class AdminPatientServiceImpl implements IAdminPatientService {
             throw new BadRequestException("Tài khoản chưa bị khoá");
         }
         account.setLocked(false);
-        account.setNoshowCount(0);
+        account.setConsecutiveNoshowCount(0);
         account.setNoshowUnlockCount(account.getNoshowUnlockCount() + 1);
         accountRepository.save(account);
     }

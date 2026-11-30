@@ -189,7 +189,7 @@ public class SchedulerServiceImpl implements ISchedulerService {
                 // Tăng tổng lịch sử no-show (không bao giờ reset)
                 account.setNoshowCount(account.getNoshowCount() + 1);
 
-                // Tăng số lần bỏ liên tiếp (chỉ reset khi Admin/Lễ tân mở khóa)
+                // Tăng số lần bỏ liên tiếp (reset khi check-in hoặc Admin/Lễ tân mở khóa)
                 int consecutive = account.getConsecutiveNoshowCount() + 1;
                 account.setConsecutiveNoshowCount(consecutive);
 

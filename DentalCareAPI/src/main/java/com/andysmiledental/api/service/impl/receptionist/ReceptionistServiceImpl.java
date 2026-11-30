@@ -245,6 +245,7 @@ public class ReceptionistServiceImpl implements IReceptionistService {
                 .checkedInBy(receptionistAccount)
                 .build();
         bookingRepository.save(booking);
+        resetConsecutiveNoshowOnArrival(profile.getAccount());
 
         // Tăng currentSlots, cập nhật status nếu đầy
         schedule.setCurrentSlots(schedule.getCurrentSlots() + 1);
@@ -275,6 +276,14 @@ public class ReceptionistServiceImpl implements IReceptionistService {
                 BookingStatus.CHECKED_IN.name(), doctorAccountId, false, false);
 
         return mapToBookingResponse(booking);
+    }
+
+    // Walk-in đã đến khám thì chuỗi vắng liên tiếp kết thúc; không đổi tổng lịch sử.
+    private void resetConsecutiveNoshowOnArrival(Account account) {
+        if (account != null && account.getConsecutiveNoshowCount() > 0) {
+            account.setConsecutiveNoshowCount(0);
+            accountRepository.save(account);
+        }
     }
 
 

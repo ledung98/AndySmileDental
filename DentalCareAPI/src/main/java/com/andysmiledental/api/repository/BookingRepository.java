@@ -26,6 +26,11 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
     @Query("SELECT b FROM Booking b WHERE b.bookingId = :bookingId")
     Optional<Booking> findByIdWithLock(@Param("bookingId") String bookingId);
 
+    // Lấy lịch chưa khám được hẹn kiểm tra định kỳ từ kế hoạch điều trị gốc.
+    @Query("SELECT b FROM Booking b WHERE b.sourceTreatmentPlan.treatmentPlanId = :planId " +
+            "AND b.bookingStatus IN (0, 1, 8) ORDER BY b.createdAt ASC")
+    List<Booking> findPendingBySourceTreatmentPlanId(@Param("planId") String planId);
+
     // Đếm reservation thực tế của một DoctorSchedule theo các trạng thái đã chốt.
     @Query("SELECT COUNT(b) FROM Booking b " +
             "WHERE b.doctorSchedule.doctorScheduleId = :scheduleId " +

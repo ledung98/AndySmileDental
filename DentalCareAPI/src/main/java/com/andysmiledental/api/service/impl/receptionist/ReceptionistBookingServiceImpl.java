@@ -317,6 +317,7 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         booking.setCheckedInBy(receptionist);
         booking.setBookingStatus(2);
         bookingRepository.save(booking);
+        resetConsecutiveNoshowOnArrival(booking.getPatientProfile().getAccount());
 
         // QueueEntry và Booking phải được tạo, cập nhật trong cùng transaction check-in.
         queueCommandService.createForCheckIn(booking, receptionist, now);
@@ -342,6 +343,14 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
                 doctorAccountId, false, false);
 
         return mapToDetailResponse(booking);
+    }
+
+    // Bệnh nhân đã có mặt thì chuỗi vắng liên tiếp kết thúc; tổng lịch sử vẫn giữ nguyên.
+    private void resetConsecutiveNoshowOnArrival(Account account) {
+        if (account != null && account.getConsecutiveNoshowCount() > 0) {
+            account.setConsecutiveNoshowCount(0);
+            accountRepository.save(account);
+        }
     }
 
     /**
