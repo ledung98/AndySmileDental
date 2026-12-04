@@ -1,5 +1,6 @@
 // Khối thu VNPay tại quầy: tạo mã, hiển thị QR hoặc mở trang VNPay, đếm ngược và tự dò trạng thái.
-// Không hiển thị text URL và không có nút sao chép, khách chỉ thanh toán qua mã quét tại quầy.
+// Khi giao dịch đang chờ, hiện thêm đường dẫn VNPay chỉ đọc và nút mở trang để người demo bấm thanh toán bằng thẻ test sandbox.
+// Đường dẫn này dùng cho demo tại quầy, không gửi cho khách; khách thật vẫn thanh toán bằng cách quét mã.
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -167,6 +168,22 @@ export default function VnPayPaymentPanel({ invoiceId, channel, onPaid }: VnPayP
             </p>
           )}
 
+          {status === "PENDING" && (
+            <div className="w-full space-y-1">
+              <label htmlFor="vnpay-demo-url" className="text-xs font-medium text-neutral-700">
+                Đường dẫn thanh toán VNPay (dùng để demo, không gửi cho khách)
+              </label>
+              <input
+                id="vnpay-demo-url"
+                type="text"
+                readOnly
+                value={active.payment.paymentUrl}
+                onFocus={(e) => e.currentTarget.select()}
+                className="w-full rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs text-neutral-700"
+              />
+            </div>
+          )}
+
           <div className="flex items-center gap-2 text-sm">
             <span className={ended ? "badge badge-warning" : status === "SUCCESS" ? "badge badge-success" : "badge badge-neutral"}>
               {STATUS_TEXT[status]}
@@ -177,10 +194,10 @@ export default function VnPayPaymentPanel({ invoiceId, channel, onPaid }: VnPayP
           </div>
 
           <div className="flex flex-wrap justify-center gap-2">
-            {status === "PENDING" && channel === "APP_QR" && (
+            {status === "PENDING" && (
               <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
                 onClick={() => window.open(active.payment.paymentUrl, "_blank", "noopener,noreferrer")}>
-                Mở lại trang VNPay
+                Mở trang VNPay
               </button>
             )}
             {status === "PENDING" && (
