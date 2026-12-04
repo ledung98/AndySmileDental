@@ -134,7 +134,20 @@ export function PaymentsLane({ invoices, loading, inProgressCount, onCollect }: 
 }
 
 // Danh sách chỉ đọc cho bộ lọc Đang khám và Hoàn tất
-export function ReadOnlyList({ id, title, rows, emptyText }: { id: string; title: string; rows: { key: string; primary: string; secondary: string; badge: string; badgeClass: string }[]; emptyText: string }) {
+export function ReadOnlyList({ id, title, rows, emptyText, actionLabel, onAction }: { id: string; title: string; rows: { key: string; primary: string; secondary: string; badge: string; badgeClass: string }[]; emptyText: string; actionLabel?: string; onAction?: (key: string) => Promise<void> }) {
+  const [busyKey, setBusyKey] = useState<string | null>(null);
+
+  // Chặn bấm lặp trong lúc thao tác riêng của một dòng đang chạy.
+  const handleAction = async (key: string) => {
+    if (!onAction || busyKey) return;
+    setBusyKey(key);
+    try {
+      await onAction(key);
+    } finally {
+      setBusyKey(null);
+    }
+  };
+
   return (
     <Lane id={id} title={title} meta={`${rows.length} bệnh nhân`}>
       {rows.length === 0 ? <LaneEmpty title={emptyText} hint="Danh sách cập nhật tự động." /> : (
@@ -145,7 +158,14 @@ export function ReadOnlyList({ id, title, rows, emptyText }: { id: string; title
                 <span className="truncate text-sm font-medium text-neutral-900">{row.primary}</span>
                 <span className="truncate text-xs text-neutral-500">{row.secondary}</span>
               </span>
-              <span className={`${row.badgeClass} shrink-0`}>{row.badge}</span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className={row.badgeClass}>{row.badge}</span>
+                {onAction && actionLabel && (
+                  <button type="button" className="btn btn-secondary min-h-10" disabled={busyKey !== null} onClick={() => void handleAction(row.key)}>
+                    {busyKey === row.key ? "Đang tải..." : actionLabel}
+                  </button>
+                )}
+              </span>
             </li>
           ))}
         </ul>

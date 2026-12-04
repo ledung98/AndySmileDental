@@ -9,6 +9,7 @@ import { getErrorMessage } from "../../utils/errorUtils";
 import { formatDoctorName } from "../../utils/formatUtils";
 import EntryDetailFields from "./MedicalRecordDetailPage/EntryDetailFields";
 import InvoicePdfActions from "./MedicalRecordDetailPage/InvoicePdfActions";
+import PrescriptionDetails from "./MedicalRecordDetailPage/PrescriptionDetails";
 import XRayGallery from "../../components/dental/XRayGallery";
 import DentalChartViewer from "../../components/dental/DentalChartViewer";
 import useAutoLoad from "../../hooks/useAutoLoad";
@@ -120,6 +121,7 @@ export default function MedicalRecordDetailPage() {
           </div>
 
           <InvoicePdfActions bookingId={bookingId!} record={record} />
+          <PrescriptionDetails bookingId={bookingId!} doctorName={record.doctorName} />
 
           {/* Hình ảnh X-quang (readonly) */}
           <div className="card space-y-3">

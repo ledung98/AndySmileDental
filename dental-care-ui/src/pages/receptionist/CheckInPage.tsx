@@ -8,6 +8,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import { checkIn, getTodayBookings } from "../../api/receptionistApi";
 import { acknowledgeReceptionistAvailabilitySignal, getReceptionistAvailabilitySignals, getReceptionistQueue } from "../../api/queueApi";
 import { getPendingInvoices } from "../../api/cashierApi";
+import { getReceptionistPrescriptionPdf } from "../../api/prescriptionApi";
 import type { BookingTaskResponse } from "../../api/doctorBookingApi";
 import type { InvoiceResponse } from "../../api/invoiceApi";
 import type { DoctorAvailabilitySignal, QueueEntrySummary } from "../../types/queue";
@@ -321,6 +322,25 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
               badge: "Hoàn tất",
               badgeClass: "badge badge-success",
             }))}
+            actionLabel="In đơn thuốc"
+            onAction={async bookingId => {
+              // Mở tab ngay khi bấm để trình duyệt không chặn sau lúc tải PDF.
+              const printTab = window.open("", "_blank");
+              try {
+                const response = await getReceptionistPrescriptionPdf(bookingId);
+                if (!printTab) {
+                  toast.error("Trình duyệt đã chặn tab in đơn thuốc. Vui lòng cho phép cửa sổ bật lên rồi thử lại.");
+                  return;
+                }
+                const url = URL.createObjectURL(response.data);
+                printTab.location.href = url;
+                window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+              } catch (error) {
+                printTab?.close();
+                const status = (error as { response?: { status?: number } })?.response?.status;
+                toast.error(status === 404 ? "Ca này không kê đơn thuốc" : getErrorMessage(error, "Không thể tải đơn thuốc"));
+              }
+            }}
           />
         )}
       </div>

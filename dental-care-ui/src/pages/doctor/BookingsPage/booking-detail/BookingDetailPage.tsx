@@ -6,8 +6,7 @@ import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { createIdempotencyKey } from "../../../../utils/idempotency";
 import {
-  getBookingDetail, acceptBooking, completeWithoutCharge, completeVisit,
-  type NoChargeReason,
+  getBookingDetail, acceptBooking, completeVisit,
   type BookingDetailResponse,
 } from "../../../../api/doctorBookingApi";
 import { getMedicalRecordByBooking, type MedicalRecordResponse } from "../../../../api/medicalRecordApi";
@@ -17,6 +16,7 @@ import { getDentalServices } from "../../../../api/dentalServiceApi";
 import type { DentalServiceResponse } from "../../../../types/dentalService";
 import { BOOKING_STATUS_LABEL, BOOKING_STATUS_BADGE } from "./bookingDetailConstants";
 import { MedicalRecordSection } from "./MedicalRecordSection";
+import { PrescriptionSection } from "./PrescriptionSection";
 import { ServiceOrderSection, type CollectionFlowChoice } from "./ServiceOrderSection";
 import { TreatmentPlanLinkSection } from "./TreatmentPlanLinkSection";
 import { clinicalValuesOf, missingClinicalFields } from "./clinicalValues";
@@ -32,7 +32,8 @@ import ConfirmModal from "../../../../components/shared/ConfirmModal";
 import { getCommandErrorMessage, getErrorMessage } from "../../../../utils/errorUtils";
 import { useSseStream } from "../../../../hooks/useSseStream";
 import { runAfterEffect } from "../../../../hooks/useAutoLoad";
-import DialogA11y from "../../../../components/shared/DialogA11y";
+import NoServiceExitPanel from "./NoServiceExitPanel";
+import { isExamFeeDraft, isExamFeeService } from "../../../../utils/examFee";
 
 /* Accordion nhỏ dùng ở cột phải */
 function SideAccordion({ title, children }: { title: string; children: React.ReactNode }) {
@@ -68,7 +69,6 @@ const ageOf = (dob?: string | null) => {
 
 export default function BookingDetailPage() {
   const acceptKey = useRef<string | null>(null);
-  const noChargeKey = useRef<string | null>(null);
   const confirmKey = useRef<string | null>(null);
   const completeKey = useRef<string | null>(null);
   const classifyKey = useRef<string | null>(null);
@@ -88,9 +88,6 @@ export default function BookingDetailPage() {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [servicesError, setServicesError] = useState<string | null>(null);
   const [newXRayImages, setNewXRayImages] = useState<XRayImageResponse[]>([]);
-  const [showNoChargeModal, setShowNoChargeModal] = useState(false);
-  const [noChargeReason, setNoChargeReason] = useState<NoChargeReason | "">("");
-  const [noChargeNote, setNoChargeNote] = useState("");
   const [legacyFlow, setLegacyFlow] = useState<"POST_EXAM" | "PRE_PROCEDURE" | "">("");
   const [flowChoice, setFlowChoice] = useState<CollectionFlowChoice | null>(null);
   const [showMissing, setShowMissing] = useState(false);
@@ -208,10 +205,13 @@ export default function BookingDetailPage() {
   }, [loadAll]);
 
   // Khoản thu đã chốt thì thời điểm thanh toán lấy theo Backend, còn nháp thì theo lựa chọn trên màn hình
+  // Nháp chỉ có phí khám luôn thu sau khám, không cho đổi sang thu trước thủ thuật.
+  const examFeeService = services.find(isExamFeeService) ?? null;
+  const examFeeDraft = isExamFeeDraft(invoice, examFeeService);
   const flow: CollectionFlowChoice | null =
     invoice?.collectionFlow === "POST_EXAM" || invoice?.collectionFlow === "PRE_PROCEDURE"
       ? invoice.collectionFlow
-      : flowChoice;
+      : examFeeDraft ? "POST_EXAM" : flowChoice;
 
   // Làm mới dữ liệu con nhưng giữ nguyên màn hình và vị trí cuộn hiện tại.
   const refreshContent = useCallback(async () => {
@@ -284,21 +284,6 @@ export default function BookingDetailPage() {
     setActionLoading(false);
   };
 
-  const handleCompleteWithoutPayment = async () => {
-    if (!bookingId || !noChargeReason || actionLoading) return;
-    if (noChargeReason === "OTHER" && !noChargeNote.trim()) return;
-    setActionLoading(true);
-    const ok = await runCommand(noChargeKey,
-      (key) => completeWithoutCharge(bookingId, { reason: noChargeReason, note: noChargeNote.trim() || undefined }, key),
-      "Chưa hoàn tất được. Vui lòng kiểm tra phiếu khám.");
-    if (ok) {
-      setShowNoChargeModal(false);
-      toast.success("Đã hoàn tất ca không thu.");
-    }
-    await loadAll(true);
-    setActionLoading(false);
-  };
-
   // Khoản thu cũ chỉ được phân loại sau lựa chọn thủ công của bác sĩ phụ trách.
   const handleClassifyLegacy = async () => {
     if (!bookingId || !legacyFlow || actionLoading) return;
@@ -315,6 +300,17 @@ export default function BookingDetailPage() {
     ? missingClinicalFields(recordValues)
     : { chiefComplaint: true, diagnosis: true, followUp: true };
   const missingAny = missing.chiefComplaint || missing.diagnosis || missing.followUp;
+  const missingLabels = [
+    missing.chiefComplaint && "lý do khám",
+    missing.diagnosis && "chẩn đoán",
+    missing.followUp && "hướng xử lý",
+  ].filter((label): label is string => Boolean(label));
+
+  // Đưa bác sĩ về phiếu khám và đánh dấu các ô còn thiếu
+  const goToRecord = () => {
+    setShowMissing(true);
+    recordRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   if (loading) {
     return (
@@ -339,6 +335,7 @@ export default function BookingDetailPage() {
   const canAccept = status === 2 && isToday;
   const paidPre = invoice?.collectionFlow === "PRE_PROCEDURE" && invoice.status === 2;
   const draftItems = invoice?.status === 0 ? invoice.items.length : 0;
+  const hasChosenService = Boolean(invoice && invoice.status !== 3 && invoice.items.length > 0);
   const isBracesOrImplant = medicalRecord && (medicalRecord.serviceType === 1 || medicalRecord.serviceType === 2);
   const completedToday = (iso?: string | null) => Boolean(iso) && new Date(iso as string).toLocaleDateString("sv-SE") === todayLocal();
   const canAmendRecord = isDone && completedToday(booking.completedAt);
@@ -372,9 +369,8 @@ export default function BookingDetailPage() {
       return { label: "Hoàn thành ca", kind: "complete", hint: "Thanh toán sau thủ thuật" };
     }
     if (serviceOrder?.status === 1) return { label: "Đang chờ quầy", disabled: true, hint: "Quầy đang lập hoá đơn" };
-    return { label: "Hoàn thành ca", disabled: true, hint: "Thêm dịch vụ ở bước 2, hoặc hoàn tất không thu" };
+    return { label: "Hoàn thành ca", disabled: true, hint: "Thêm dịch vụ hoặc chọn cách cho bệnh nhân ra về ở bước 2" };
   })();
-  const canCompleteNoCharge = isInProgress && !invoice && serviceOrder?.status !== 1;
 
   // Danh sách điều kiện trước khi hoàn thành, khớp kiểm tra của Backend
   const noun = (ok: boolean, name: string) => ({ ok, label: `${ok ? "Đã có" : "Chưa có"} ${name}` });
@@ -443,12 +439,6 @@ export default function BookingDetailPage() {
             {mainAction && (
               <div className="flex flex-wrap items-center gap-3">
                 <span className="text-xs text-neutral-500">{mainAction.hint}</span>
-                {canCompleteNoCharge && (
-                  <button type="button" className="btn btn-secondary" disabled={actionLoading}
-                    onClick={() => { noChargeKey.current = null; setShowNoChargeModal(true); }}>
-                    Hoàn tất không thu
-                  </button>
-                )}
                 <button type="button" className="btn btn-primary" disabled={actionLoading || mainAction.disabled}
                   onClick={() => {
                     if (mainAction.kind === "accept") void handleAccept();
@@ -581,13 +571,32 @@ export default function BookingDetailPage() {
               medicalRecord={medicalRecord}
               serviceOrder={serviceOrder}
               invoice={invoice}
-              services={services}
+              services={services.filter((s) => !isExamFeeService(s))}
               isDone={isDone}
               canEdit={isInProgress}
               flow={flow}
               onFlowChange={(next) => { setFlowChoice(next); confirmKey.current = null; }}
               onChanged={refreshContent}
+              examFeeDraft={examFeeDraft}
+              exitPanel={isInProgress && (
+                <NoServiceExitPanel
+                  bookingId={booking.bookingId}
+                  invoice={invoice}
+                  serviceOrder={serviceOrder}
+                  hasRecord={Boolean(medicalRecord)}
+                  missingLabels={missingLabels}
+                  examFeeService={examFeeService}
+                  examFeeDraft={examFeeDraft}
+                  onGoToRecord={goToRecord}
+                  onChanged={refreshContent}
+                />
+              )}
             />
+          )}
+
+          {/* Đơn thuốc: khi đang khám chỉ hiện sau khi đã chọn dịch vụ hoặc phí khám ở bước 2 */}
+          {showClinicalBlocks && !recordError && (!isInProgress || hasChosenService) && (
+            <PrescriptionSection bookingId={booking.bookingId} bookingStatus={status} medicalRecord={medicalRecord} />
           )}
 
           {/* Kế hoạch niềng hoặc implant */}
@@ -658,51 +667,6 @@ export default function BookingDetailPage() {
           onConfirm={handleSendPrePayment}
           onCancel={() => setConfirmPre(false)}
         />,
-        document.body,
-      )}
-
-      {showNoChargeModal && createPortal(
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-900/50 p-4">
-          <DialogA11y onClose={() => setShowNoChargeModal(false)} />
-          <div role="dialog" aria-modal="true" aria-labelledby="no-charge-title" className="card w-full max-w-lg space-y-4 p-5">
-            <div>
-              <h2 id="no-charge-title" className="text-lg font-medium text-neutral-900">Hoàn tất ca không thu</h2>
-              <p className="mt-1 text-sm text-neutral-500">Ca khám sẽ chuyển sang hoàn thành và không tạo hóa đơn.</p>
-            </div>
-            <div className="rounded-xl bg-neutral-50 p-3 text-sm">
-              <p className="font-medium text-neutral-700">Phiếu khám</p>
-              {checks.slice(0, 3).map((c) => (
-                <p key={c.label} className={c.ok ? "mt-1 text-green-800" : "mt-1 text-red-700"}>{c.label}</p>
-              ))}
-            </div>
-            <div>
-              <label className="form-label" htmlFor="no-charge-reason">Lý do <span className="text-red-500">*</span></label>
-              <select id="no-charge-reason" className="form-input" value={noChargeReason} onChange={(event) => setNoChargeReason(event.target.value as NoChargeReason | "")}>
-                <option value="">Chọn lý do</option>
-                <option value="CONSULTATION_ONLY">Chỉ tư vấn</option>
-                <option value="NO_TREATMENT_NEEDED">Không cần điều trị</option>
-                <option value="FOLLOW_UP_ONLY">Chỉ tái khám</option>
-                <option value="PATIENT_DECLINED">Bệnh nhân chưa muốn điều trị</option>
-                <option value="INCLUDED_IN_PLAN">Đã bao gồm trong kế hoạch</option>
-                <option value="OTHER">Lý do khác</option>
-              </select>
-            </div>
-            {noChargeReason === "OTHER" && (
-              <div>
-                <label className="form-label" htmlFor="no-charge-note">Ghi chú <span className="text-red-500">*</span></label>
-                <textarea id="no-charge-note" className="form-input min-h-24" value={noChargeNote} onChange={(event) => setNoChargeNote(event.target.value)} />
-              </div>
-            )}
-            <div className="flex justify-end gap-2">
-              <button type="button" className="btn btn-secondary" disabled={actionLoading} onClick={() => setShowNoChargeModal(false)}>Hủy</button>
-              <button type="button" className="btn btn-primary"
-                disabled={actionLoading || !noChargeReason || (noChargeReason === "OTHER" && !noChargeNote.trim()) || missingAny}
-                onClick={handleCompleteWithoutPayment}>
-                {actionLoading ? "Đang hoàn tất..." : "Hoàn tất không thu"}
-              </button>
-            </div>
-          </div>
-        </div>,
         document.body,
       )}
     </div>

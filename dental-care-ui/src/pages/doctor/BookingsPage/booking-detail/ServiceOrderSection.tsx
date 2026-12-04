@@ -39,6 +39,8 @@ export function ServiceOrderSection({
   flow,
   onFlowChange,
   onChanged,
+  exitPanel,
+  examFeeDraft = false,
 }: {
   bookingId: string;
   booking: BookingDetailResponse;
@@ -51,6 +53,10 @@ export function ServiceOrderSection({
   flow: CollectionFlowChoice | null;
   onFlowChange: (flow: CollectionFlowChoice) => void;
   onChanged: () => Promise<void>;
+  // Khối "Bệnh nhân không làm dịch vụ" đặt ở đầu bước
+  exitPanel?: React.ReactNode;
+  // Nháp chỉ có phí khám thì khối trên đã hiển thị, không mở bộ soạn dịch vụ
+  examFeeDraft?: boolean;
 }) {
   const [creatingInvoice, setCreatingInvoice] = useState(false);
 
@@ -78,6 +84,8 @@ export function ServiceOrderSection({
         )}
       </div>
 
+      {exitPanel}
+
       {!invoice && !serviceOrder && canEdit && (
         medicalRecord ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dental-100 bg-dental-50 p-4">
@@ -91,7 +99,7 @@ export function ServiceOrderSection({
         )
       )}
 
-      {invoice?.status === 0 && (
+      {invoice?.status === 0 && !examFeeDraft && (
         <InvoiceDraftEditor
           invoice={invoice}
           services={services}
@@ -232,7 +240,7 @@ function InvoiceDraftEditor({
             <input id={qtyId} type="number" min={1} className="form-input" value={quantity}
               onChange={(e) => setQuantity(Math.max(1, Number(e.target.value) || 1))} />
           </div>
-          <button type="button" className="btn btn-secondary" disabled={!selected || saving} onClick={handleAdd}>
+          <button type="button" className="btn btn-success-soft" disabled={!selected || saving} onClick={handleAdd}>
             {saving ? "Đang thêm..." : "Thêm"}
           </button>
         </div>
@@ -256,7 +264,7 @@ function InvoiceDraftEditor({
                 <td>{formatCurrency(item.subtotal)}</td>
                 <td className="text-right">
                   {editable && (
-                    <button type="button" className="btn btn-secondary text-xs py-1 px-3"
+                    <button type="button" className="btn btn-danger-soft text-xs py-1 px-3"
                       aria-label={`Bỏ ${item.serviceName ?? item.description}`}
                       onClick={() => setPendingRemove({ id: item.invoiceItemId, name: item.serviceName ?? item.description })}>
                       Bỏ

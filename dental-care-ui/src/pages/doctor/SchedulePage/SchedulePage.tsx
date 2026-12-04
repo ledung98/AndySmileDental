@@ -26,6 +26,7 @@ import { DaySlotPanel } from "./DaySlotPanel";
 import type { ServiceOption } from "../../../types/serviceOption";
 import { BatchSlotModal } from "./BatchSlotModal";
 import { EditSlotModal } from "./EditSlotModal";
+import { isExamFeeService } from "../../../utils/examFee";
 
 export default function SchedulePage() {
   const today = new Date();
@@ -101,7 +102,8 @@ export default function SchedulePage() {
           if (!merged.some((s) => s.serviceId === c.serviceId)) merged.push(c);
         }
         merged.sort((a, b) => a.serviceName.localeCompare(b.serviceName));
-        setServices(merged);
+        // Không mở lịch khám theo dịch vụ Phí khám, tránh bệnh nhân đặt được khung giờ cho nó
+        setServices(merged.filter((s) => !isExamFeeService(s)));
       } catch (err) {
         console.error("Fetch services failed", err);
       }

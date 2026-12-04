@@ -35,6 +35,7 @@ import BookingFlowSummary from "./BookingFlowSummary";
 import BookingFlowSuccess from "./BookingFlowSuccess";
 import BookingFlowLoginModal from "./BookingFlowLoginModal";
 import { runAfterEffect } from "../../../hooks/useAutoLoad";
+import { isExamFeeService } from "../../../utils/examFee";
 
 const ANY_DOCTOR = "Bất kỳ bác sĩ";
 
@@ -97,7 +98,8 @@ export default function BookingFlowPage() {
   useEffect(() => {
     let cancelled = false;
     getPublicServices()
-      .then((res) => { if (!cancelled) setServices(res.data.data); })
+      // Phí khám chỉ dùng ở màn hình khám, bệnh nhân không đặt lịch theo dịch vụ này
+      .then((res) => { if (!cancelled) setServices(res.data.data.filter((s) => !isExamFeeService(s))); })
       .catch((err) => toast.error(getErrorMessage(err, "Không thể tải danh sách dịch vụ")))
       .finally(() => { if (!cancelled) setLoadingServices(false); });
     return () => { cancelled = true; };

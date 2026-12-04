@@ -1,11 +1,12 @@
 // Panel thu tiền trượt từ cạnh phải, mở ngay trên bảng luồng Vận hành trong ngày.
 // Dùng lại PaymentMethodPicker: Tiền mặt, VietQR và VNPay (VNPay chỉ hiện khi VITE_VNPAY_ENABLED bật trên bản online).
 // Khi đang chọn VNPay thì ẩn nút xác nhận thủ công, hoá đơn tự chuyển Đã thu khi VNPay báo thành công.
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { X } from "lucide-react";
 import { cancelPendingInvoice, markPaidByCashier } from "../../../api/cashierApi";
+import { getReceptionistPrescription, getReceptionistPrescriptionPdf } from "../../../api/prescriptionApi";
 import { buildVietQRUrl, canCollectInvoice, type InvoiceResponse } from "../../../api/invoiceApi";
 import DialogA11y from "../../../components/shared/DialogA11y";
 import ConfirmModal from "../../../components/shared/ConfirmModal";
@@ -14,6 +15,7 @@ import { isOfflineChannel, isVnPaySelected, type PaymentChannel } from "../../..
 import { getCommandErrorMessage, getErrorMessage } from "../../../utils/errorUtils";
 import { formatCurrency } from "../../../utils/formatUtils";
 import { createIdempotencyKey } from "../../../utils/idempotency";
+import useAutoLoad from "../../../hooks/useAutoLoad";
 
 interface PaymentDrawerProps {
   invoice: InvoiceResponse;
@@ -29,11 +31,47 @@ export default function PaymentDrawer({ invoice, onClose, onChanged }: PaymentDr
   const [paymentMethod, setPaymentMethod] = useState<PaymentChannel | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [hasPrescription, setHasPrescription] = useState(false);
+  const [printingPrescription, setPrintingPrescription] = useState(false);
   const confirmKey = useRef<string | null>(null);
   const cancelKey = useRef<string | null>(null);
   const collectible = canCollectInvoice(invoice);
   const vnpayActive = collectible && isVnPaySelected(paymentMethod, invoice.invoiceId);
   const waited = minutesWaiting(invoice.createdAt);
+
+  // Đọc đơn một lần khi mở panel, chỉ hiện nút in nếu ca có đơn.
+  const loadPrescription = useCallback(async () => {
+    try {
+      const response = await getReceptionistPrescription(invoice.bookingId);
+      setHasPrescription(response.data.data !== null);
+    } catch (error) {
+      toast.error(getErrorMessage(error, "Không thể kiểm tra đơn thuốc"));
+    }
+  }, [invoice.bookingId]);
+
+  useAutoLoad(loadPrescription);
+
+  // Tải PDF khi bấm in, không ảnh hưởng thao tác thu tiền.
+  const handlePrintPrescription = async () => {
+    if (printingPrescription) return;
+    const printTab = window.open("", "_blank");
+    setPrintingPrescription(true);
+    try {
+      const response = await getReceptionistPrescriptionPdf(invoice.bookingId);
+      if (!printTab) {
+        toast.error("Trình duyệt đã chặn tab in đơn thuốc. Vui lòng cho phép cửa sổ bật lên rồi thử lại.");
+        return;
+      }
+      const url = URL.createObjectURL(response.data);
+      printTab.location.href = url;
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch (error) {
+      printTab?.close();
+      toast.error(getErrorMessage(error, "Không thể tải đơn thuốc"));
+    } finally {
+      setPrintingPrescription(false);
+    }
+  };
 
   // Xác nhận đã nhận tiền mặt hoặc chuyển khoản, giữ khoá idempotency khi thử lại cùng hoá đơn
   const handleConfirm = async () => {
@@ -145,6 +183,11 @@ export default function PaymentDrawer({ invoice, onClose, onChanged }: PaymentDr
 
         <div className="flex flex-wrap items-center gap-2 border-t border-neutral-100 px-6 py-4">
           <button type="button" onClick={() => setConfirmCancel(true)} disabled={busy} className="btn btn-danger">Huỷ hoá đơn</button>
+          {hasPrescription && (
+            <button type="button" onClick={() => void handlePrintPrescription()} disabled={printingPrescription} className="btn btn-secondary min-h-11">
+              {printingPrescription ? "Đang tải..." : "In đơn thuốc"}
+            </button>
+          )}
           <span className="flex-1" />
           <button type="button" onClick={onClose} disabled={busy} className="btn btn-secondary">Đóng</button>
           {collectible && !vnpayActive && (
