@@ -30,6 +30,7 @@ public class AdminPatientServiceImpl implements IAdminPatientService {
     private final AccountRepository accountRepository;
     private final BookingRepository bookingRepository;
     private final MedicalRecordRepository medicalRecordRepository;
+    private final PrescriptionRepository prescriptionRepository;
 
     // Lấy danh sách patient, nếu keyword rỗng thì lấy tất cả, có phân trang
     // Native query của searchPatients không map tên field Java sang tên cột, nên phải sort theo created_at
@@ -153,10 +154,11 @@ public class AdminPatientServiceImpl implements IAdminPatientService {
 
         PatientProfile targetProfile = primaryProfiles.getFirst();
 
-        // Chuyển toàn bộ booking và medical_record từ từng profile phụ sang profile chính
+        // Chuyển booking, phiếu khám và đơn thuốc trước khi xóa hồ sơ phụ.
         for (PatientProfile sourceProfile : secondaryProfiles) {
             bookingRepository.reassignBookings(targetProfile, sourceProfile);
             medicalRecordRepository.reassignMedicalRecords(targetProfile, sourceProfile);
+            prescriptionRepository.reassignPrescriptions(targetProfile, sourceProfile);
         }
 
         // Xoá cứng tất cả patient_profile của patient phụ
