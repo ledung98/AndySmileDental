@@ -258,7 +258,8 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
         var entries = recordEntryRepository.findByMedicalRecordId(record.getMedicalRecordId());
         clinicalCompletionValidator.validate(record, entries);
 
-        boolean hasPendingInvoice = invoiceRepository.findByBooking_BookingId(bookingId).stream()
+        List<Invoice> invoices = invoiceRepository.findByBooking_BookingId(bookingId);
+        boolean hasPendingInvoice = invoices.stream()
                 .map(Invoice::getStatus)
                 .anyMatch(status -> status == 1 || status == 2);
         if (hasPendingInvoice) {
@@ -267,6 +268,16 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
         if (serviceOrderRepository.findByBooking_BookingIdAndStatusIn(bookingId, List.of(1)).isPresent()) {
             throw new BadRequestException("Phiếu chỉ định đang chờ thu ngân lập Invoice");
         }
+        List<Invoice> drafts = invoices.stream().filter(invoice -> invoice.getStatus() == 0).toList();
+        if (drafts.stream().anyMatch(invoice -> !invoice.getItems().isEmpty())) {
+            throw new BadRequestException("Bỏ các dịch vụ đã chọn ở bước 2 trước khi kết thúc không thu phí");
+        }
+
+        // Bác sĩ đã mở phần chọn dịch vụ rồi bệnh nhân đổi ý: hủy nháp rỗng để ca không còn khoản thu treo.
+        drafts.forEach(invoice -> {
+            invoice.setStatus(3);
+            invoiceRepository.save(invoice);
+        });
 
         LocalDateTime now = LocalDateTime.now();
         booking.setNoChargeReason(request.getReason());
