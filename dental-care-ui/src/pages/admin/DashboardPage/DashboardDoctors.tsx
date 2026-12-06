@@ -29,11 +29,11 @@ export default function DashboardDoctors({ data }: Props) {
         <div>
           <h2
             id="doctors-title"
-            className="text-base font-medium text-neutral-900"
+            className="text-base font-medium text-ink"
           >
-            Bác sĩ trong tháng
+            Bác sĩ trong kỳ
           </h2>
-          <p className="mt-1 text-[13px] text-neutral-500">
+          <p className="mt-1 text-[13px] text-muted">
             Xếp theo doanh thu đóng góp
           </p>
         </div>
@@ -45,33 +45,33 @@ export default function DashboardDoctors({ data }: Props) {
         </Link>
       </div>
       {data.doctors.length === 0 ? (
-        <EmptyWidget message="Chưa có bác sĩ nào có doanh thu trong tháng" />
+        <EmptyWidget message="Chưa có bác sĩ nào có doanh thu trong kỳ này" />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-70 border-collapse text-sm">
             <thead>
-              <tr className="text-left text-xs text-neutral-500">
+              <tr className="text-left text-xs text-muted">
                 <th
                   scope="col"
-                  className="border-b border-neutral-200 py-2 font-medium"
+                  className="border-b border-line py-2 font-medium"
                 >
                   Bác sĩ
                 </th>
                 <th
                   scope="col"
-                  className="border-b border-neutral-200 px-2 py-2 text-right font-medium"
+                  className="border-b border-line px-2 py-2 text-right font-medium"
                 >
                   Ca
                 </th>
                 <th
                   scope="col"
-                  className="border-b border-neutral-200 px-2 py-2 text-right font-medium"
+                  className="border-b border-line px-2 py-2 text-right font-medium"
                 >
                   Doanh thu
                 </th>
                 <th
                   scope="col"
-                  className="border-b border-neutral-200 py-2 text-right font-medium"
+                  className="border-b border-line py-2 text-right font-medium"
                 >
                   Đánh giá
                 </th>
@@ -80,7 +80,7 @@ export default function DashboardDoctors({ data }: Props) {
             <tbody>
               {data.doctors.map((doctor) => (
                 <tr key={doctor.staffId}>
-                  <td className="border-b border-neutral-100 py-2.5">
+                  <td className="border-b border-line py-2.5">
                     <span className="flex items-center gap-2.5">
                       {doctor.avatarUrl ? (
                         <img
@@ -96,18 +96,18 @@ export default function DashboardDoctors({ data }: Props) {
                           {initialsOf(doctor.fullName)}
                         </span>
                       )}
-                      <span className="min-w-0 font-medium text-neutral-800">
+                      <span className="min-w-0 font-medium text-ink">
                         {formatDoctorName(doctor.fullName)}
                       </span>
                     </span>
                   </td>
-                  <td className="adm-num border-b border-neutral-100 px-2 py-2.5 text-right text-neutral-800">
+                  <td className="adm-num border-b border-line px-2 py-2.5 text-right text-ink">
                     {doctor.completedSessions}
                   </td>
-                  <td className="adm-num whitespace-nowrap border-b border-neutral-100 px-2 py-2.5 text-right text-neutral-800">
+                  <td className="adm-num whitespace-nowrap border-b border-line px-2 py-2.5 text-right text-ink">
                     {formatMillions(doctor.contributedRevenue)} tr
                   </td>
-                  <td className="adm-num whitespace-nowrap border-b border-neutral-100 py-2.5 text-right text-neutral-600">
+                  <td className="adm-num whitespace-nowrap border-b border-line py-2.5 text-right text-muted">
                     {doctor.averageRating == null
                       ? "Chưa có"
                       : doctor.averageRating.toLocaleString("vi-VN", {

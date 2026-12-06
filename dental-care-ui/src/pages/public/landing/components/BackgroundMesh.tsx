@@ -33,7 +33,7 @@ export default function BackgroundMesh() {
       { x: 0.3,  y: 0.5,   r: 0.35, color: "rgba(7,89,133,0.04)",     speedX: 0.00007, speedY: 0.0001   },
     ];
 
-    let animId: number;
+    let animId = 0;
     let t = 0;
 
     // Kiểm tra prefers-reduced-motion — không animate nếu user tắt
@@ -63,14 +63,32 @@ export default function BackgroundMesh() {
       });
 
       t += 0.016;
-      animId = requestAnimationFrame(draw);
+      // Giảm chuyển động: vẽ một khung tĩnh rồi thôi, không giữ vòng lặp chạy nền
+      animId = prefersReducedMotion ? 0 : requestAnimationFrame(draw);
     };
 
-    draw();
+    // Tab bị ẩn thì dừng vẽ, quay lại thì vẽ tiếp, đỡ tốn pin và CPU
+    const onVisibility = () => {
+      cancelAnimationFrame(animId);
+      animId = 0;
+      if (!document.hidden) draw();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
+    // Đổi kích thước canvas sẽ xoá hình, khi đứng yên phải vẽ lại khung tĩnh
+    const onResize = () => {
+      resize();
+      if (prefersReducedMotion) draw();
+    };
+    window.removeEventListener("resize", resize);
+    window.addEventListener("resize", onResize);
+
+    if (!document.hidden) draw();
 
     return () => {
       cancelAnimationFrame(animId);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 

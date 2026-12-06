@@ -60,12 +60,12 @@ export function TreatmentPlanDetail({ planId }: Props) {
   };
 
   if (loading) {
-    return <div className="p-6 text-neutral-500">Đang tải...</div>;
+    return <div className="p-6 text-muted">Đang tải...</div>;
   }
 
   if (!plan) {
     return (
-      <div className="p-6 text-neutral-500">
+      <div className="p-6 text-muted">
         Không tìm thấy kế hoạch điều trị.
       </div>
     );
@@ -87,7 +87,7 @@ export function TreatmentPlanDetail({ planId }: Props) {
       {/* Thông tin tổng quan kế hoạch */}
       <div className="card space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-neutral-800">
+          <h2 className="text-base font-semibold text-ink">
             {plan.planTitle}
           </h2>
           <span className="badge badge-info">{PLAN_TYPE_LABEL[plan.planType]}</span>
@@ -96,19 +96,19 @@ export function TreatmentPlanDetail({ planId }: Props) {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <div className="form-label">Bệnh nhân</div>
-            <div className="text-sm text-neutral-800">{plan.patientName}</div>
+            <div className="text-sm text-ink">{plan.patientName}</div>
           </div>
           <div>
             <div className="form-label">Bác sĩ phụ trách</div>
-            <div className="text-sm text-neutral-800">{plan.doctorName}</div>
+            <div className="text-sm text-ink">{plan.doctorName}</div>
           </div>
           <div>
             <div className="form-label">Ngày bắt đầu</div>
-            <div className="text-sm text-neutral-800">{plan.startDate}</div>
+            <div className="text-sm text-ink">{plan.startDate}</div>
           </div>
           <div>
             <div className="form-label">Ngày kết thúc (dự kiến)</div>
-            <div className="text-sm text-neutral-800">
+            <div className="text-sm text-ink">
               {plan.endDate || "Chưa xác định"}
             </div>
           </div>
@@ -117,29 +117,29 @@ export function TreatmentPlanDetail({ planId }: Props) {
         {plan.description && (
           <div>
             <div className="form-label">Mô tả</div>
-            <div className="text-sm text-neutral-700">
+            <div className="text-sm text-ink">
               {plan.description}
             </div>
           </div>
         )}
 
         {/* Tóm tắt tài chính */}
-        <div className="border-t border-neutral-100 pt-3 grid grid-cols-3 gap-4">
+        <div className="border-t border-line pt-3 grid grid-cols-3 gap-4">
           <div>
             <div className="form-label">Tổng chi phí</div>
-            <div className="text-sm text-neutral-800 font-medium">
+            <div className="text-sm text-ink font-medium">
               {formatCurrency(plan.totalAmount)}
             </div>
           </div>
           <div>
             <div className="form-label">Tiền cọc</div>
-            <div className="text-sm text-neutral-800">
+            <div className="text-sm text-ink">
               {formatCurrency(plan.initialDeposit)}
             </div>
           </div>
           <div>
             <div className="form-label">Đã thu</div>
-            <div className="text-sm text-dental-600 font-medium">
+            <div className="text-sm text-brand font-medium">
               {formatCurrency(plan.amountPaid)}
             </div>
           </div>
@@ -157,7 +157,7 @@ export function TreatmentPlanDetail({ planId }: Props) {
       {/* Braces: lịch thanh toán tự sinh, chỉ đọc — thu tiền thuộc về Thu ngân */}
       {plan.planType === 0 && (
         <div className="card space-y-3">
-          <h3 className="text-sm font-semibold text-neutral-800">
+          <h3 className="text-sm font-semibold text-ink">
             Lịch thanh toán
           </h3>
           <table className="data-table">
@@ -184,14 +184,14 @@ export function TreatmentPlanDetail({ planId }: Props) {
               ))}
               {plan.paymentSchedules.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="text-center text-neutral-400">
+                  <td colSpan={4} className="text-center text-muted">
                     Chưa có kỳ thanh toán nào
                   </td>
                 </tr>
               )}
             </tbody>
           </table>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-muted">
             Việc thu tiền từng kỳ do Thu ngân (Admin) thực hiện tại trang Thu ngân, không thực hiện ở đây.
           </p>
         </div>

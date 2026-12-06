@@ -14,6 +14,8 @@ interface DoctorsSectionProps {
 }
 
 export default function DoctorsSection({ doctors, loadingDoctors, doctorGroups }: DoctorsSectionProps) {
+  const departmentCount = new Set(doctors.map((d) => d.departmentName).filter(Boolean)).size;
+  const maxExperience = Math.max(0, ...doctors.map((d) => d.experienceYears ?? 0));
   return (
     <section
       id="bac-si"
@@ -21,10 +23,8 @@ export default function DoctorsSection({ doctors, loadingDoctors, doctorGroups }
       style={{ background: "var(--color-surface-raised)" }}
     >
       <div className="max-w-7xl mx-auto px-5 py-16 md:py-24">
-        <div
-          className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end mb-14 pb-8"
-          style={{ borderBottom: "1px solid var(--color-neutral-200)" }}
-        >
+        {/* Bỏ đường kẻ dưới khối tiêu đề: thanh tab bên dưới đã có đường kẻ riêng */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-end mb-10">
           {/* Cột trái: badge + tiêu đề + mô tả, căn lề trái */}
           <div className="lg:col-span-7 text-left">
             <Reveal>
@@ -47,7 +47,7 @@ export default function DoctorsSection({ doctors, loadingDoctors, doctorGroups }
             <Reveal delay={80}>
               <h2
                 id="bac-si-heading"
-                className="mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight"
+                className="mt-4 text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-tight"
                 style={{ color: "var(--color-neutral-900)" }}
               >
                 Đội ngũ bác sĩ chuyên môn
@@ -61,7 +61,7 @@ export default function DoctorsSection({ doctors, loadingDoctors, doctorGroups }
             </Reveal>
           </div>
 
-          {/* Cột phải: 3 ô số liệu tin cậy, lấp khoảng trống bên phải */}
+          {/* Cột phải: số liệu đếm từ chính danh sách bác sĩ công khai, không ghi con số ước lượng */}
           <div className="lg:col-span-5">
             <Reveal delay={240}>
               <div
@@ -69,9 +69,9 @@ export default function DoctorsSection({ doctors, loadingDoctors, doctorGroups }
                 style={{ background: "var(--color-surface-raised)", border: "1px solid var(--color-neutral-200)", boxShadow: "var(--shadow-card)" }}
               >
                 {[
-                  { value: "100%", label: "Có chứng chỉ hành nghề" },
-                  { value: "Nhiều năm", label: "Kinh nghiệm lâm sàng" },
-                  { value: "Hàng ngàn", label: "Ca điều trị thực tế" },
+                  { value: loadingDoctors ? "…" : String(doctors.length), label: "Bác sĩ điều trị" },
+                  { value: loadingDoctors ? "…" : String(departmentCount), label: "Chuyên khoa" },
+                  { value: loadingDoctors ? "…" : maxExperience > 0 ? `${maxExperience}+ năm` : "–", label: "Kinh nghiệm cao nhất" },
                 ].map((item) => (
                   <div
                     key={item.label}
@@ -81,7 +81,7 @@ export default function DoctorsSection({ doctors, loadingDoctors, doctorGroups }
                     <span className="text-lg sm:text-xl font-semibold tracking-tight" style={{ color: "var(--color-dental-600)" }}>
                       {item.value}
                     </span>
-                    <span className="text-[11px] font-medium leading-tight mt-1" style={{ color: "var(--color-neutral-500)" }}>
+                    <span className="text-xs font-medium leading-tight mt-1" style={{ color: "var(--color-neutral-500)" }}>
                       {item.label}
                     </span>
                   </div>

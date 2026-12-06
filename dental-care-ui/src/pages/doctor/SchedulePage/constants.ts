@@ -44,15 +44,15 @@ export const SESSION_LABEL_SHORT: Record<SlotTemplate["session"], string> = {
 };
 
 export const SESSION_COLOR: Record<SlotTemplate["session"], string> = {
-  morning: "bg-amber-400",
-  afternoon: "bg-teal-400",
-  evening: "bg-dental-700",
+  morning: "bg-warning",
+  afternoon: "bg-brand",
+  evening: "bg-brand-hover",
 };
 
 export const SESSION_CHIP_SELECTED: Record<SlotTemplate["session"], string> = {
-  morning: "border-amber-400 bg-amber-50 text-amber-700",
-  afternoon: "border-teal-500 bg-teal-50 text-teal-700",
-  evening: "border-dental-500 bg-dental-50 text-dental-700",
+  morning: "border-warning bg-warning-soft text-warning",
+  afternoon: "border-brand bg-brand-soft text-brand",
+  evening: "border-brand bg-brand-soft text-brand",
 };
 
 // Tra nhan trang thai phe duyet cua slot
@@ -61,11 +61,11 @@ export const confirmStatusLabel = (s: number): string =>
 
 export const confirmStatusClass = (s: number): string =>
   ({
-    0: "badge bg-neutral-100 text-neutral-600",
-    1: "badge bg-amber-100 text-amber-700",
-    2: "badge bg-teal-100 text-teal-700",
-    3: "badge bg-red-100 text-red-700",
-  })[s] ?? "badge bg-neutral-100 text-neutral-500";
+    0: "badge bg-surface-subtle text-muted",
+    1: "badge bg-warning-soft text-warning",
+    2: "badge bg-brand-soft text-brand",
+    3: "badge bg-danger-soft text-danger",
+  })[s] ?? "badge bg-surface-subtle text-muted";
 
 // Tra nhan trang thai slot (con cho, day, khoa, huy)
 export const slotStatusLabel = (s: number): string =>
@@ -73,11 +73,11 @@ export const slotStatusLabel = (s: number): string =>
 
 export const slotStatusClass = (s: number): string =>
   ({
-    0: "badge bg-teal-100 text-teal-700",
-    1: "badge bg-red-100 text-red-700",
-    2: "badge bg-neutral-200 text-neutral-600",
-    3: "badge bg-neutral-100 text-neutral-400",
-  })[s] ?? "badge bg-neutral-100 text-neutral-500";
+    0: "badge bg-brand-soft text-brand",
+    1: "badge bg-danger-soft text-danger",
+    2: "badge bg-line text-muted",
+    3: "badge bg-surface-subtle text-muted",
+  })[s] ?? "badge bg-surface-subtle text-muted";
 
 // Helpers thoi gian
 export const toISODate = (d: Date): string => {

@@ -43,16 +43,16 @@ export default function PaymentResultPage() {
   return (
     <div className="min-h-screen bg-surface-base p-4 flex items-center justify-center">
       <div className="card w-full max-w-lg p-6 space-y-4 text-center">
-        <h1 className="text-xl font-semibold text-neutral-900">Kết quả thanh toán VNPay</h1>
-        {!reference && <p className="text-red-700">Thiếu mã giao dịch để kiểm tra.</p>}
+        <h1 className="text-xl font-semibold text-ink">Kết quả thanh toán VNPay</h1>
+        {!reference && <p className="text-danger">Thiếu mã giao dịch để kiểm tra.</p>}
         {reference && (!role || role === "DOCTOR") &&
-          <p className="text-amber-800">Hãy nhờ thu ngân kiểm tra kết quả bằng mã giao dịch {reference}. Nếu bạn có tài khoản bệnh nhân, hãy đăng nhập để xem trạng thái.</p>}
-        {error && <p className="text-amber-800">{error}</p>}
+          <p className="text-warning">Hãy nhờ thu ngân kiểm tra kết quả bằng mã giao dịch {reference}. Nếu bạn có tài khoản bệnh nhân, hãy đăng nhập để xem trạng thái.</p>}
+        {error && <p className="text-warning">{error}</p>}
         {reference && role && role !== "DOCTOR" && !payment && !error &&
           <p>Đang xác minh thanh toán...</p>}
-        {success && <p className="text-teal-700">Thanh toán thành công: {formatCurrency(payment?.amount ?? 0)}</p>}
-        {failed && <p className="text-red-700">Giao dịch chưa thành công. Hóa đơn vẫn chờ thu nếu chưa có khoản thanh toán khác.</p>}
-        {payment?.status === "PENDING" && <p className="text-amber-800">Đang chờ VNPay xác nhận. Vui lòng chưa thanh toán lại.</p>}
+        {success && <p className="text-brand">Thanh toán thành công: {formatCurrency(payment?.amount ?? 0)}</p>}
+        {failed && <p className="text-danger">Giao dịch chưa thành công. Hóa đơn vẫn chờ thu nếu chưa có khoản thanh toán khác.</p>}
+        {payment?.status === "PENDING" && <p className="text-warning">Đang chờ VNPay xác nhận. Vui lòng chưa thanh toán lại.</p>}
         <Link className="btn btn-secondary" to={backUrl}>
           {role && role !== "DOCTOR" ? "Quay lại ứng dụng" : "Đăng nhập"}
         </Link>

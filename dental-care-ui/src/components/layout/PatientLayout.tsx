@@ -60,10 +60,10 @@ export default function PatientLayout() {
   }, []);
 
   // Tính toán padding-left cho vùng nội dung theo trạng thái sidebar desktop
-  const contentPadding = collapsed ? "md:pl-16" : "md:pl-64";
+  const contentPadding = collapsed ? "md:pl-16" : "md:pl-[17rem]";
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--color-surface)] text-neutral-800 dark:text-neutral-800 transition-colors duration-300">
+    <div className="flex h-screen overflow-hidden bg-[var(--color-surface)] text-ink transition-colors duration-300">
       <AppSidebar
         navGroups={NAV_GROUPS}
         userName={patientName}

@@ -4,7 +4,7 @@ Thư mục này đủ để dựng một database mới chạy được dự án
 
 | Thứ tự | File | Nội dung |
 |---|---|---|
-| 1 | `schema.sql` | Cấu trúc: 44 bảng, khoá, ràng buộc, chỉ mục. Không có dữ liệu |
+| 1 | `schema.sql` | Cấu trúc: 48 bảng, khoá, ràng buộc, chỉ mục. Không có dữ liệu |
 | 2 | `seed.sql` | Dữ liệu nền để đăng nhập và test: vai trò, cấu hình, khoa, phòng, dịch vụ, tài khoản demo, lịch bác sĩ |
 
 Backend không đọc hai file này khi chạy. Backend kết nối database theo cấu hình `spring.datasource.*` và chỉ kiểm tra cấu trúc khớp entity (`ddl-auto=validate`). Hai file chỉ dùng khi dựng database mới.

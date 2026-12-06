@@ -61,16 +61,16 @@ export default function PaymentMethodPicker({
         onClick={() => onChange(channel)}
         className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
           active
-            ? "border-teal-500 bg-teal-50 ring-1 ring-teal-500"
-            : "border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50"
+            ? "border-brand bg-brand-soft ring-1 ring-brand"
+            : "border-line hover:border-line hover:bg-surface-subtle"
         }`}
       >
-        <Icon size={16} className={active ? "text-teal-700 shrink-0" : "text-neutral-400 shrink-0"} />
+        <Icon size={16} className={active ? "text-brand shrink-0" : "text-muted shrink-0"} />
         <span className="min-w-0">
-          <span className={`block text-sm font-medium leading-5 ${active ? "text-teal-800" : "text-neutral-700"}`}>
+          <span className={`block text-sm font-medium leading-5 ${active ? "text-brand" : "text-ink"}`}>
             {option.label}
           </span>
-          <span className="block truncate text-xs leading-4 text-neutral-500">{option.hint}</span>
+          <span className="block truncate text-xs leading-4 text-muted">{option.hint}</span>
         </span>
       </button>
     );
@@ -79,7 +79,7 @@ export default function PaymentMethodPicker({
   return (
     <div className="space-y-3" role="radiogroup" aria-label="Phương thức thanh toán">
       <div className="space-y-1.5">
-        {vnpayOn && <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">Lễ tân xác nhận</p>}
+        {vnpayOn && <p className="text-[11px] font-medium uppercase tracking-wide text-muted">Lễ tân xác nhận</p>}
         <div className="grid grid-cols-2 gap-2">
           {renderOption("CASH")}
           {renderOption("VIETQR")}
@@ -88,7 +88,7 @@ export default function PaymentMethodPicker({
 
       {vnpayOn && (
         <div className="space-y-1.5">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">Tự động xác nhận qua VNPay</p>
+          <p className="text-[11px] font-medium uppercase tracking-wide text-muted">Tự động xác nhận qua VNPay</p>
           <div className="grid grid-cols-2 gap-2">
             {VNPAY_CHANNELS.map(renderOption)}
           </div>
@@ -97,13 +97,13 @@ export default function PaymentMethodPicker({
 
       {/* Hiển thị QR VietQR thủ công khi chọn chuyển khoản */}
       {selected === "VIETQR" && (
-        <div className="flex flex-col items-center gap-2 bg-neutral-50 rounded-xl p-4">
+        <div className="flex flex-col items-center gap-2 bg-surface-subtle rounded-xl p-4">
           <img
             src={buildQrUrl(amount, bookingRef)}
             alt="Mã QR VietQR"
-            className="w-44 h-44 rounded-xl border border-neutral-200 bg-surface-raised"
+            className="w-44 h-44 rounded-xl border border-line bg-surface-raised"
           />
-          <p className="text-xs text-neutral-500 text-center">
+          <p className="text-xs text-muted text-center">
             Yêu cầu bệnh nhân quét mã để chuyển khoản đúng số tiền,
             sau đó bấm xác nhận bên dưới.
           </p>

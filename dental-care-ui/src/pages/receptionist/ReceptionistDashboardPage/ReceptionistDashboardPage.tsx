@@ -75,16 +75,16 @@ export default function ReceptionistDashboardPage() {
     <div className="space-y-5 animate-fadeIn">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[13px] font-medium text-neutral-500">
+          <p className="text-[13px] font-medium text-muted">
             {new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
-            {updatedAt && <span className="text-green-700"> · cập nhật {updatedAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}, tự làm mới 30 giây/lần</span>}
+            {updatedAt && <span className="text-success"> · cập nhật {updatedAt.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}, tự làm mới 30 giây/lần</span>}
           </p>
-          <h1 className="mt-1 text-2xl font-medium tracking-tight text-neutral-900">
+          <h1 className="mt-1 text-2xl font-medium tracking-tight text-ink">
             {staffName ? `Chào ${staffName.trim().split(/\s+/).pop()}` : "Tổng quan lễ tân"}
             {totalToday !== null && `, hôm nay có ${totalToday} lịch hẹn`}
           </h1>
         </div>
-        <p className="text-[13px] text-neutral-500">Trang này chỉ để theo dõi. Mọi thao tác nằm ở Vận hành trong ngày.</p>
+        <p className="text-[13px] text-muted">Trang này chỉ để theo dõi. Mọi thao tác nằm ở Vận hành trong ngày.</p>
       </header>
 
       {stats && timeline && queue

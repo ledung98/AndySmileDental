@@ -55,11 +55,11 @@ export default function RoomTable({
                 <tr>
                   <td colSpan={6} className="py-20">
                     <div className="flex flex-col items-center justify-center text-center">
-                      <div className="w-16 h-16 rounded-full bg-neutral-100 mb-4" />
-                      <h3 className="text-sm font-medium text-neutral-700">
+                      <div className="w-16 h-16 rounded-full bg-surface-subtle mb-4" />
+                      <h3 className="text-sm font-medium text-ink">
                         Không có dữ liệu
                       </h3>
-                      <p className="text-sm text-neutral-400 mt-1">
+                      <p className="text-sm text-muted mt-1">
                         Chưa có phòng nào được tạo
                       </p>
                       <button onClick={onAddFirst} className="btn btn-primary mt-5">
@@ -71,9 +71,9 @@ export default function RoomTable({
               ) : (
                 rooms.map((room, i) => (
                   <tr key={room.roomId}>
-                    <td className="text-neutral-400">{page * pageSize + i + 1}</td>
+                    <td className="text-muted">{page * pageSize + i + 1}</td>
                     <td>
-                      <div className="font-medium text-neutral-800">{room.roomName}</div>
+                      <div className="font-medium text-ink">{room.roomName}</div>
                     </td>
                     <td>{room.departmentName}</td>
                     <td className="max-w-xs truncate">{room.description ?? "—"}</td>
@@ -82,7 +82,7 @@ export default function RoomTable({
                         className={`badge ${
                           room.active
                             ? "badge-success"
-                            : "bg-neutral-100 text-neutral-500"
+                            : "bg-surface-subtle text-muted"
                         }`}
                       >
                         {room.active ? "Đang hoạt động" : "Vô hiệu"}

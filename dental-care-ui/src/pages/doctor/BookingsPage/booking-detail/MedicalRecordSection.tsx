@@ -35,11 +35,11 @@ export function MedicalRecordSection({
   if (!medicalRecord) {
     return (
       <section className="card space-y-4" aria-labelledby="record-title">
-        <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-          <h2 id="record-title" className="text-base font-medium text-neutral-800">1 · Phiếu khám</h2>
+        <div className="flex items-center gap-2 border-b border-line pb-3">
+          <h2 id="record-title" className="text-base font-medium text-ink">1 · Phiếu khám</h2>
         </div>
         {readOnly ? (
-          <p className="text-sm text-neutral-500">Ca khám này không có phiếu khám.</p>
+          <p className="text-sm text-muted">Ca khám này không có phiếu khám.</p>
         ) : (
           <MedicalRecordCreateForm
             bookingId={bookingId}
@@ -56,8 +56,8 @@ export function MedicalRecordSection({
 
   return (
     <section className="card space-y-4" aria-labelledby="record-title">
-      <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-        <h2 id="record-title" className="text-base font-medium text-neutral-800">1 · Phiếu khám</h2>
+      <div className="flex items-center justify-between border-b border-line pb-3">
+        <h2 id="record-title" className="text-base font-medium text-ink">1 · Phiếu khám</h2>
         <span className="badge badge-neutral">{SERVICE_TYPE_LABEL[medicalRecord.serviceType]}</span>
       </div>
 
@@ -73,7 +73,7 @@ export function MedicalRecordSection({
 
       {/* Niềng răng và implant ghi thêm thông số theo từng lần khám */}
       {isTreatmentPlan && <div className="space-y-2 pt-1">
-        <h3 className="text-xs font-medium text-neutral-500 uppercase tracking-wider">
+        <h3 className="text-xs font-medium text-muted uppercase tracking-wider">
           Chi tiết theo lần khám ({medicalRecord.entries.length})
         </h3>
         {medicalRecord.entries.map((entry) => (
@@ -105,7 +105,7 @@ export function MedicalRecordSection({
       </div>}
 
       {!isTreatmentPlan && medicalRecord.entries.some((entry) => entry.procedureCode || entry.procedureDetail) && (
-        <details className="border-t border-neutral-100 pt-3 text-sm text-neutral-600">
+        <details className="border-t border-line pt-3 text-sm text-muted">
           <summary className="cursor-pointer">Xem chi tiết thủ thuật đã lưu trước đây</summary>
           <div className="mt-3 space-y-2">
             {medicalRecord.entries.map((entry) => (
@@ -116,11 +116,11 @@ export function MedicalRecordSection({
       )}
 
       {/* Sơ đồ răng chỉ tải khi bác sĩ cần, để trang khám gọn và nhẹ hơn */}
-      <div className="space-y-3 border-t border-neutral-100 pt-4">
+      <div className="space-y-3 border-t border-line pt-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-sm font-medium text-neutral-700">Sơ đồ răng</h3>
-            <p className="mt-0.5 text-xs text-neutral-500">
+            <h3 className="text-sm font-medium text-ink">Sơ đồ răng</h3>
+            <p className="mt-0.5 text-xs text-muted">
               {chartMode === "view" ? "Hồ sơ đã khoá, chỉ xem."
                 : chartMode === "amend" ? "Ca đã hoàn thành, bổ sung cần lý do."
                   : "Ghi nhận tình trạng theo số răng FDI khi cần."}

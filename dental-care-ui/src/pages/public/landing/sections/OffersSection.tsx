@@ -79,8 +79,9 @@ function CounterHero({
     <motion.span
       className="block leading-none select-none tracking-tight"
       style={{
-        fontSize: "clamp(3.5rem, 6vw, 5rem)",
-        fontWeight: 800,
+        // Con số đi cùng điều kiện ưu đãi, không phóng to kiểu poster
+        fontSize: "clamp(2.5rem, 4vw, 3.25rem)",
+        fontWeight: 600,
         color: accentColor,
         fontVariantNumeric: "tabular-nums",
       }}
@@ -179,7 +180,7 @@ function OfferCard({
         <div>
           <div className="flex items-center justify-between mb-6">
             <span
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold tracking-wider uppercase"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold tracking-wider uppercase"
               style={{
                 backgroundColor: `${offer.accentColor}18`,
                 color: offer.accentColor,
@@ -222,12 +223,9 @@ function OfferCard({
                 transition={{ duration: 0.2 }}
                 className="block leading-none select-none tracking-tight"
                 style={{
-                  fontSize: "clamp(3rem, 5vw, 4.2rem)",
-                  fontWeight: 800,
-                  background: `linear-gradient(135deg, ${offer.accentColor}, #0f172a)`,
-                  WebkitBackgroundClip: "text",
-                  WebkitTextFillColor: "transparent",
-                  backgroundClip: "text",
+                  fontSize: "clamp(2.25rem, 3.6vw, 3rem)",
+                  fontWeight: 600,
+                  color: offer.accentColor,
                 }}
               >
                 {offer.heroText}
@@ -300,8 +298,9 @@ export default function OffersSection({ activeOffer }: OffersSectionProps) {
           <span
             className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 uppercase whitespace-nowrap pointer-events-none -z-10 tracking-tighter"
             style={{
-              fontSize: "clamp(4rem, 12vw, 140px)",
-              fontWeight: 900,
+              // Cỡ chữ vừa khung tiêu đề (max-w-4xl) để chữ chìm không bị cắt ở hai mép
+              fontSize: "clamp(2.5rem, 9vw, 100px)",
+              fontWeight: 600,
               color: "rgba(226,232,240,0.55)",
             }}
           >
@@ -331,20 +330,13 @@ export default function OffersSection({ activeOffer }: OffersSectionProps) {
             className="tracking-tight leading-[1.1]"
             style={{
               fontSize: "clamp(2rem, 5vw, 3.5rem)",
-              fontWeight: 800,
+              fontWeight: 600,
               color: "#0f172a",
             }}
           >
             Khoản chi rõ ràng.{" "}
             <br className="hidden sm:block" />
-            <span
-              style={{
-                background: "linear-gradient(90deg, #0284c7, #0d9488)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-              }}
-            >
+            <span style={{ color: "#0284c7" }}>
               Không "bẫy" chi phí.
             </span>
           </motion.h2>
@@ -361,7 +353,7 @@ export default function OffersSection({ activeOffer }: OffersSectionProps) {
             <span
               style={{
                 color: "#0f172a",
-                fontWeight: 700,
+                fontWeight: 600,
                 textDecoration: "underline",
                 textDecorationColor: "#0284c7",
                 textDecorationThickness: "2px",

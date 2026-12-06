@@ -39,16 +39,16 @@ export default function PaymentSuccessModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
       <DialogA11y onClose={onClose} />
-      <div className="card w-full max-w-md rounded-2xl border border-neutral-200">
-        <div className="p-5 border-b border-neutral-200 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-dental-50 flex items-center justify-center text-dental-600">
+      <div className="card w-full max-w-md rounded-2xl border border-line">
+        <div className="p-5 border-b border-line flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-brand-soft flex items-center justify-center text-brand">
             <Receipt size={20} />
           </div>
           <div>
-            <h2 className="text-base font-medium text-neutral-800">
+            <h2 className="text-base font-medium text-ink">
               Thu tiền thành công
             </h2>
-            <p className="text-sm text-neutral-500 mt-0.5">
+            <p className="text-sm text-muted mt-0.5">
               {invoice.bookingCode} · {invoice.patientName}
             </p>
           </div>
@@ -56,26 +56,26 @@ export default function PaymentSuccessModal({
 
         <div className="p-5 space-y-3 text-sm">
           <div className="flex justify-between">
-            <span className="text-neutral-500">Tổng tiền đã thu</span>
-            <span className="font-medium text-dental-700 text-base">
+            <span className="text-muted">Tổng tiền đã thu</span>
+            <span className="font-medium text-brand text-base">
               {formatCurrency(invoice.finalAmount)}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-neutral-500">Phương thức</span>
-            <span className="text-neutral-800">
+            <span className="text-muted">Phương thức</span>
+            <span className="text-ink">
               {invoice.paymentMethod === 0 ? "Thu tại quầy" : "VNPAY"}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-neutral-500">Thời gian</span>
-            <span className="text-neutral-800">
+            <span className="text-muted">Thời gian</span>
+            <span className="text-ink">
               {invoice.paidAt ? formatDateTime(invoice.paidAt) : "—"}
             </span>
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 p-5 border-t border-neutral-200">
+        <div className="flex justify-end gap-2 p-5 border-t border-line">
           <button className="btn btn-secondary btn-sm" onClick={onClose}>
             Đóng
           </button>

@@ -20,12 +20,12 @@ const IMG_3 = "https://uploads-ssl.webflow.com/63f5c4b5515277076bce21b5/6405a8a9
 
 // Gradient 50/50 — opacity thấp để ảnh nền nổi bật, màu chỉ tạo tint nhận diện nhẹ
 const BASE_SERVICES = [
-  { id: "braces",    num: "01", title: "Niềng Răng Thẩm Mỹ",  desc: "Khắc phục triệt để răng hô, móm, lệch lạc. Lập phác đồ điều trị 3D chuẩn xác, bảo tồn tối đa răng thật.", image: IMG_1, overlay: "linear-gradient(to bottom, rgba(30,58,138,0.32) 0%, rgba(37,99,235,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
-  { id: "implant",   num: "02", title: "Cấy Ghép Implant",     desc: "Trồng răng không đau với công nghệ định vị 3D. Khôi phục 99% khả năng ăn nhai và thẩm mỹ như răng thật.", image: IMG_2, overlay: "linear-gradient(to bottom, rgba(6,78,59,0.32) 0%, rgba(5,150,105,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
-  { id: "veneer",    num: "03", title: "Răng Sứ Thẩm Mỹ",     desc: "Thiết kế dáng răng chuẩn tỉ lệ vàng khuôn mặt. Mỏng nhẹ, không mài nhỏ răng, không gây viêm lợi.", image: IMG_3, overlay: "linear-gradient(to bottom, rgba(76,29,149,0.32) 0%, rgba(124,58,237,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
-  { id: "whitening", num: "04", title: "Tẩy Trắng Răng",       desc: "Trắng sáng lên 8-10 tone chỉ sau 1 buổi. An toàn cho men răng, không gây ê buốt kéo dài.", image: IMG_1, overlay: "linear-gradient(to bottom, rgba(146,64,14,0.32) 0%, rgba(217,119,6,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
-  { id: "pediatric", num: "05", title: "Nha Khoa Trẻ Em",      desc: "Không gian thân thiện, bác sĩ chuyên biệt. Xây dựng thói quen vệ sinh răng miệng đúng cách từ sớm.", image: IMG_2, overlay: "linear-gradient(to bottom, rgba(131,24,67,0.32) 0%, rgba(219,39,119,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
-  { id: "general",   num: "06", title: "Nha Khoa Tổng Quát",   desc: "Chăm sóc sức khỏe răng miệng toàn diện cho cả gia đình. Vô trùng tuyệt đối, quy trình nhẹ nhàng.", image: IMG_3, overlay: "linear-gradient(to bottom, rgba(7,89,133,0.32) 0%, rgba(2,132,199,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
+  { id: "braces",    num: "01", title: "Niềng răng thẩm mỹ",  desc: "Khắc phục triệt để răng hô, móm, lệch lạc. Lập phác đồ điều trị 3D chuẩn xác, bảo tồn tối đa răng thật.", image: IMG_1, overlay: "linear-gradient(to bottom, rgba(30,58,138,0.32) 0%, rgba(37,99,235,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
+  { id: "implant",   num: "02", title: "Cấy ghép Implant",     desc: "Trồng răng không đau với công nghệ định vị 3D. Khôi phục 99% khả năng ăn nhai và thẩm mỹ như răng thật.", image: IMG_2, overlay: "linear-gradient(to bottom, rgba(6,78,59,0.32) 0%, rgba(5,150,105,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
+  { id: "veneer",    num: "03", title: "Răng sứ thẩm mỹ",     desc: "Thiết kế dáng răng chuẩn tỉ lệ vàng khuôn mặt. Mỏng nhẹ, không mài nhỏ răng, không gây viêm lợi.", image: IMG_3, overlay: "linear-gradient(to bottom, rgba(76,29,149,0.32) 0%, rgba(124,58,237,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
+  { id: "whitening", num: "04", title: "Tẩy trắng răng",       desc: "Trắng sáng lên 8-10 tone chỉ sau 1 buổi. An toàn cho men răng, không gây ê buốt kéo dài.", image: IMG_1, overlay: "linear-gradient(to bottom, rgba(146,64,14,0.32) 0%, rgba(217,119,6,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
+  { id: "pediatric", num: "05", title: "Nha khoa trẻ em",      desc: "Không gian thân thiện, bác sĩ chuyên biệt. Xây dựng thói quen vệ sinh răng miệng đúng cách từ sớm.", image: IMG_2, overlay: "linear-gradient(to bottom, rgba(131,24,67,0.32) 0%, rgba(219,39,119,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
+  { id: "general",   num: "06", title: "Nha khoa tổng quát",   desc: "Chăm sóc sức khỏe răng miệng toàn diện cho cả gia đình. Vô trùng tuyệt đối, quy trình nhẹ nhàng.", image: IMG_3, overlay: "linear-gradient(to bottom, rgba(7,89,133,0.32) 0%, rgba(2,132,199,0.22) 50%, rgba(0,0,0,0.04) 100%)" },
 ];
 
 const N = BASE_SERVICES.length;
@@ -177,11 +177,9 @@ export default function ServicesSection({
         {/* Heading */}
         <Reveal style={{ marginBottom: "65px", overflow: "hidden" }}>
           <div>
-            <p style={{ color: "#407af5", fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", marginBottom: "8px", lineHeight: "160%" }}>
-              Dịch vụ
-            </p>
-            <h2 style={{ color: "#33353c", fontSize: "clamp(32px, 4vw, 48px)", fontWeight: 400, lineHeight: "120%", margin: 0 }}>
-              Dịch Vụ Của Chúng Tôi
+            {/* Bỏ nhãn nhỏ "Dịch vụ" vì lặp lại tiêu đề; tiêu đề viết hoa chữ đầu, đậm 600 như các section khác */}
+            <h2 style={{ color: "#33353c", fontSize: "clamp(32px, 4vw, 48px)", fontWeight: 600, lineHeight: "120%", letterSpacing: "-0.02em", margin: 0 }}>
+              Dịch vụ của chúng tôi
             </h2>
           </div>
         </Reveal>
@@ -320,7 +318,7 @@ export default function ServicesSection({
               <i className="ph-duotone ph-receipt text-2xl" />
             </div>
             <div>
-              <h4 className="font-bold text-lg" style={{ color: "var(--color-neutral-900)" }}>
+              <h4 className="font-semibold text-lg" style={{ color: "var(--color-neutral-900)" }}>
                 Bạn cần tham khảo chi tiết toàn bộ bảng giá?
               </h4>
               <p className="text-sm mt-0.5" style={{ color: "var(--color-neutral-500)" }}>
@@ -333,7 +331,7 @@ export default function ServicesSection({
             className="btn btn-primary whitespace-nowrap flex items-center gap-2 px-6 py-3 text-sm"
           >
             <i className="ph-bold ph-calendar-check text-base" />
-            Xem Bảng Giá & Đặt Lịch Khám
+            Xem bảng giá và đặt lịch
           </button>
         </Reveal>
 

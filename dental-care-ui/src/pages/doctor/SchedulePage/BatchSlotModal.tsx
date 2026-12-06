@@ -60,18 +60,18 @@ export function BatchSlotModal({
         style={{ maxWidth: 1280, maxHeight: "92vh" }}
       >
         {/* Header co dinh */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-neutral-100 shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line shrink-0">
           <div>
-            <h2 className="text-base font-medium text-neutral-800">Đăng ký lịch làm việc</h2>
+            <h2 className="text-base font-medium text-ink">Đăng ký lịch làm việc</h2>
             {doctorDepartmentName && (
-              <p className="text-xs text-neutral-400 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Khoa {doctorDepartmentName} — dịch vụ và phòng đã lọc theo khoa
               </p>
             )}
           </div>
           <button
             onClick={onClose}
-            className="text-neutral-400 hover:text-neutral-600 text-xl leading-none p-1 ml-4"
+            className="text-muted hover:text-muted text-xl leading-none p-1 ml-4"
           >
             ×
           </button>
@@ -79,29 +79,29 @@ export function BatchSlotModal({
 
         {/* Body co scroll — 2 cot chinh */}
         <div className="flex-1 overflow-y-auto">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-neutral-100">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-0 divide-y md:divide-y-0 md:divide-x divide-line">
 
             {/* COT TRAI: Mini calendar + thong tin tuan */}
             <div className="p-5 space-y-4">
 
               {/* Thong tin tuan cua ngay duoc preselect */}
               {weekStats && (
-                <div className="rounded-xl bg-dental-50 border border-dental-200 px-4 py-3 text-sm space-y-1">
-                  <p className="text-dental-700 font-medium text-xs uppercase tracking-wide">
+                <div className="rounded-xl bg-brand-soft border border-brand/25 px-4 py-3 text-sm space-y-1">
+                  <p className="text-brand font-medium text-xs uppercase tracking-wide">
                     Tuần {weekStats.fmtStart} – {weekStats.fmtEnd}
                   </p>
                   <div className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs">
-                    <span className="text-dental-700">
+                    <span className="text-brand">
                       <span className="font-medium">{weekStats.totalHours}h</span> đã đăng ký
                     </span>
                     {weekStats.approved > 0 && (
-                      <span className="text-dental-600">{weekStats.approved} khung giờ đã duyệt</span>
+                      <span className="text-brand">{weekStats.approved} khung giờ đã duyệt</span>
                     )}
                     {weekStats.pending > 0 && (
-                      <span className="text-amber-600">{weekStats.pending} khung giờ chờ duyệt</span>
+                      <span className="text-warning">{weekStats.pending} khung giờ chờ duyệt</span>
                     )}
                     {weekStats.rejected > 0 && (
-                      <span className="text-red-500">{weekStats.rejected} khung giờ bị từ chối</span>
+                      <span className="text-danger">{weekStats.rejected} khung giờ bị từ chối</span>
                     )}
                   </div>
                 </div>
@@ -110,22 +110,22 @@ export function BatchSlotModal({
               {/* Mini calendar chon ngay */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-neutral-700">Chọn ngày *</p>
-                  <span className="text-xs text-neutral-400">{selectedDates.size} ngày</span>
+                  <p className="text-sm font-medium text-ink">Chọn ngày *</p>
+                  <span className="text-xs text-muted">{selectedDates.size} ngày</span>
                 </div>
 
-                <div className="border border-neutral-200 rounded-xl p-3 space-y-2">
+                <div className="border border-line rounded-xl p-3 space-y-2">
                   {/* Dieu huong thang */}
                   <div className="flex items-center justify-between">
                     <button type="button" onClick={prevCalMonth} className="btn btn-secondary text-xs px-2.5 py-1">‹</button>
-                    <span className="text-sm font-medium text-neutral-700">T{calMonth}/{calYear}</span>
+                    <span className="text-sm font-medium text-ink">T{calMonth}/{calYear}</span>
                     <button type="button" onClick={nextCalMonth} className="btn btn-secondary text-xs px-2.5 py-1">›</button>
                   </div>
 
                   {/* Header thu trong tuan */}
                   <div className="grid grid-cols-7 gap-0.5">
                     {["T2","T3","T4","T5","T6","T7","CN"].map((d) => (
-                      <div key={d} className="text-center text-xs text-neutral-400 py-0.5">{d}</div>
+                      <div key={d} className="text-center text-xs text-muted py-0.5">{d}</div>
                     ))}
                   </div>
 
@@ -147,12 +147,12 @@ export function BatchSlotModal({
                           className={[
                             "relative h-9 rounded-lg text-xs transition-colors duration-100 flex flex-col items-center justify-center gap-0",
                             isPast
-                              ? "text-neutral-300 cursor-not-allowed"
+                              ? "text-placeholder cursor-not-allowed"
                               : isSelected
-                              ? "bg-dental-600 text-white font-medium"
+                              ? "bg-brand text-on-brand font-medium"
                               : isToday(ds)
-                              ? "bg-dental-50 text-dental-700 border border-dental-200 hover:bg-dental-100"
-                              : "text-neutral-700 hover:bg-dental-50",
+                              ? "bg-brand-soft text-brand border border-brand/25 hover:bg-brand-soft"
+                              : "text-ink hover:bg-brand-soft",
                           ].join(" ")}
                         >
                           <span>{day.getDate()}</span>
@@ -165,7 +165,7 @@ export function BatchSlotModal({
                                   title={sess === "morning" ? "Buổi sáng" : sess === "afternoon" ? "Buổi chiều" : "Buổi tối"}
                                   className={[
                                     "w-1 h-1 rounded-full",
-                                    isSelected ? "bg-white/80" : SESSION_COLOR[sess],
+                                    isSelected ? "bg-surface-raised/80" : SESSION_COLOR[sess],
                                   ].join(" ")}
                                 />
                               ))}
@@ -173,7 +173,7 @@ export function BatchSlotModal({
                           )}
                           {/* Dot do nho goc phai khi co slot bi tu choi */}
                           {hasRejected && !isSelected && (
-                            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-red-400" />
+                            <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-danger" />
                           )}
                         </button>
                       );
@@ -182,7 +182,7 @@ export function BatchSlotModal({
                 </div>
 
                 {/* Chu giai */}
-                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-neutral-400">
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
                   {(["morning","afternoon","evening"] as const).map((sess) => (
                     <span key={sess} className="flex items-center gap-1">
                       <span className={`w-1.5 h-1.5 rounded-full ${SESSION_COLOR[sess]} inline-block`} />
@@ -190,13 +190,13 @@ export function BatchSlotModal({
                     </span>
                   ))}
                   <span className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400 inline-block" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-danger inline-block" />
                     Có slot bị từ chối
                   </span>
                 </div>
 
                 {hasDateWithSchedule && (
-                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+                  <div className="rounded-xl border border-warning/25 bg-warning-soft px-3 py-2 text-xs text-warning">
                     Một số ngày đã có lịch. Slot trùng giờ sẽ tự bỏ qua, slot mới sẽ được thêm bình thường.
                   </div>
                 )}
@@ -209,7 +209,7 @@ export function BatchSlotModal({
               {/* Chon dich vu va phong */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-neutral-600">Dịch vụ *</label>
+                  <label className="text-xs font-medium text-muted">Dịch vụ *</label>
                   <select
                     className="form-input w-full"
                     value={serviceId}
@@ -222,7 +222,7 @@ export function BatchSlotModal({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-medium text-neutral-600">Phòng khám *</label>
+                  <label className="text-xs font-medium text-muted">Phòng khám *</label>
                   <select
                     className="form-input w-full"
                     value={roomId}
@@ -239,8 +239,8 @@ export function BatchSlotModal({
               {/* Grid slot theo tung ca buoi */}
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-neutral-700">Chọn khung giờ *</p>
-                  <span className="text-xs text-neutral-400">{selectedSlots.size} khung đã chọn</span>
+                  <p className="text-sm font-medium text-ink">Chọn khung giờ *</p>
+                  <span className="text-xs text-muted">{selectedSlots.size} khung đã chọn</span>
                 </div>
 
                 <div className="space-y-4 pt-1">
@@ -250,14 +250,14 @@ export function BatchSlotModal({
                     const selectedInSession = sessionSlots.filter((t) => selectedSlots.has(t.startTime)).length;
 
                     return (
-                      <div key={session} className="rounded-xl border border-neutral-200 p-3 space-y-3">
+                      <div key={session} className="rounded-xl border border-line p-3 space-y-3">
                         {/* Header ca buoi: ten ca + so BN + nut chon tat ca */}
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2">
                             <span className={`w-2.5 h-2.5 rounded-full ${SESSION_COLOR[session]} shrink-0`} />
-                            <span className="text-xs font-medium text-neutral-700">{SESSION_LABEL[session]}</span>
+                            <span className="text-xs font-medium text-ink">{SESSION_LABEL[session]}</span>
                             {selectedInSession > 0 && (
-                              <span className="text-xs text-neutral-400">
+                              <span className="text-xs text-muted">
                                 ({selectedInSession}/{sessionSlots.length} khung)
                               </span>
                             )}
@@ -268,8 +268,8 @@ export function BatchSlotModal({
                             className={[
                               "text-xs px-3 py-1 rounded-lg border transition-colors shrink-0",
                               allInSession
-                                ? "border-dental-400 text-dental-600 bg-dental-50 hover:bg-dental-100"
-                                : "border-neutral-200 text-neutral-500 hover:border-neutral-300",
+                                ? "border-brand text-brand bg-brand-soft hover:bg-brand-soft"
+                                : "border-line text-muted hover:border-line",
                             ].join(" ")}
                           >
                             {allInSession ? "Bỏ cả ca" : "Chọn cả ca"}
@@ -289,7 +289,7 @@ export function BatchSlotModal({
                                   "rounded-xl border px-1 py-2 text-xs transition-colors duration-100 text-center leading-tight",
                                   isChosen
                                     ? SESSION_CHIP_SELECTED[session]
-                                    : "border-neutral-200 text-neutral-500 hover:border-neutral-300 hover:bg-neutral-50",
+                                    : "border-line text-muted hover:border-line hover:bg-surface-subtle",
                                 ].join(" ")}
                               >
                                 <span className="font-medium block">{tmpl.startTime}</span>
@@ -301,8 +301,8 @@ export function BatchSlotModal({
 
                         {/* Input so BN cho ca buoi — chi hien khi da chon it nhat 1 slot trong ca */}
                         {selectedInSession > 0 && (
-                          <div className="flex items-center gap-2 pt-1 border-t border-neutral-100">
-                            <span className="text-xs text-neutral-500 shrink-0">Số bệnh nhân mỗi khung giờ:</span>
+                          <div className="flex items-center gap-2 pt-1 border-t border-line">
+                            <span className="text-xs text-muted shrink-0">Số bệnh nhân mỗi khung giờ:</span>
                             <input
                               type="number"
                               min={1}
@@ -311,7 +311,7 @@ export function BatchSlotModal({
                               onChange={(e) => updateSessionMaxSlots(session, Number(e.target.value))}
                               className="form-input py-1 px-2 text-sm w-20 text-center"
                             />
-                            <span className="text-xs text-neutral-400">BN tối đa</span>
+                            <span className="text-xs text-muted">BN tối đa</span>
                           </div>
                         )}
                       </div>
@@ -322,7 +322,7 @@ export function BatchSlotModal({
 
               {/* Tom tat so slot se duoc tao */}
               {selectedDates.size > 0 && selectedSlots.size > 0 && (
-                <div className="rounded-xl bg-dental-50 border border-dental-200 px-4 py-3 text-sm text-dental-700">
+                <div className="rounded-xl bg-brand-soft border border-brand/25 px-4 py-3 text-sm text-brand">
                   Sẽ tạo tối đa{" "}
                   <span className="font-medium">{totalSlots} khung giờ</span>
                   {" "}({selectedDates.size} ngày × {selectedSlots.size} khung giờ).
@@ -335,8 +335,8 @@ export function BatchSlotModal({
         </div>{/* end body scroll */}
 
         {/* Footer co dinh */}
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-neutral-100 shrink-0">
-          <div className="text-xs text-neutral-400">
+        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-line shrink-0">
+          <div className="text-xs text-muted">
             {selectedDates.size > 0 || selectedSlots.size > 0 ? (
               <span>
                 {selectedDates.size} ngày · {selectedSlots.size} khung giờ

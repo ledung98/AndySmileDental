@@ -36,15 +36,15 @@ export default function DashboardPeakHours({ data }: Props) {
     <article aria-labelledby="peak-title" className="card flex flex-col gap-4 p-5 md:p-6">
       <div className="flex flex-wrap justify-between gap-3">
         <div>
-          <h2 id="peak-title" className="text-base font-medium text-neutral-900">Giờ cao điểm</h2>
-          <p className="mt-1 text-[13px] text-neutral-500">Số lịch hẹn trung bình mỗi giờ, {data.weeks} tuần gần nhất</p>
+          <h2 id="peak-title" className="text-base font-medium text-ink">Giờ cao điểm</h2>
+          <p className="mt-1 text-[13px] text-muted">Số lịch hẹn trung bình mỗi giờ, {data.weeks} tuần gần nhất</p>
         </div>
-        {peak && <span className="self-start text-[13px] text-neutral-600">Đông nhất: <span className="font-medium text-neutral-900">{peakLabel}</span></span>}
+        {peak && <span className="self-start text-[13px] text-muted">Đông nhất: <span className="font-medium text-ink">{peakLabel}</span></span>}
       </div>
       {max === 0 ? <EmptyWidget message={`Chưa có lịch hẹn trong ${data.weeks} tuần qua`} /> : (
         <>
           <div className="overflow-x-auto">
-            <div role="grid" aria-label="Số lịch hẹn trung bình theo thứ và giờ" className="grid min-w-[520px] grid-cols-[44px_repeat(12,minmax(0,1fr))] gap-[3px] text-[11px] text-neutral-500">
+            <div role="grid" aria-label="Số lịch hẹn trung bình theo thứ và giờ" className="grid min-w-[520px] grid-cols-[44px_repeat(12,minmax(0,1fr))] gap-[3px] text-[11px] text-muted">
               <span role="presentation" />
               {HOURS.map(hour => <span key={hour} role="columnheader" className="adm-num pb-1 text-center">{hour}h</span>)}
               {days.map(day => (
@@ -72,13 +72,13 @@ export default function DashboardPeakHours({ data }: Props) {
               ))}
             </div>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-500">
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-muted">
             <div className="flex items-center gap-1.5" aria-hidden="true">
               <span>Ít</span>
               {[0, 1, 2, 3, 4, 5].map(level => <span key={level} className={`adm-heat-${level} h-2.5 w-5 rounded-[3px]`} />)}
               <span>Nhiều</span>
             </div>
-            <span aria-live="polite" className="adm-num min-h-4 text-neutral-700">{hovered ?? 'Rê chuột hoặc chọn một ô để xem số lịch'}</span>
+            <span aria-live="polite" className="adm-num min-h-4 text-ink">{hovered ?? 'Rê chuột hoặc chọn một ô để xem số lịch'}</span>
           </div>
         </>
       )}

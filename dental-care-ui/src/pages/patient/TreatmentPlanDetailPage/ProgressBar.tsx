@@ -9,17 +9,17 @@ export default function ProgressBar({ done, total }: ProgressBarProps) {
   const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : 0;
   return (
     <div className="space-y-1">
-      <div className="flex justify-between text-xs text-neutral-500">
+      <div className="flex justify-between text-xs text-muted">
         <span>Tiến độ buổi khám</span>
-        <span className="font-medium text-dental-600">{done}/{total} buổi</span>
+        <span className="font-medium text-brand">{done}/{total} buổi</span>
       </div>
-      <div className="w-full h-2 bg-neutral-100 rounded-full overflow-hidden">
+      <div className="w-full h-2 bg-surface-subtle rounded-full overflow-hidden">
         <div
-          className="h-full bg-dental-500 rounded-full transition-all duration-500"
+          className="h-full bg-brand rounded-full transition-all duration-500"
           style={{ width: `${pct}%` }}
         />
       </div>
-      <p className="text-xs text-neutral-400 text-right">{pct}% hoàn thành</p>
+      <p className="text-xs text-muted text-right">{pct}% hoàn thành</p>
     </div>
   );
 }

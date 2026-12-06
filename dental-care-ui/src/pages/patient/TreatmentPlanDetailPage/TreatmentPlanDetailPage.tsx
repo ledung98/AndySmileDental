@@ -78,7 +78,7 @@ export default function TreatmentPlanDetailPage() {
   if (loading) {
     return (
       <div className="p-6 space-y-4">
-        <div className="h-8 bg-neutral-100 rounded w-32 animate-pulse" />
+        <div className="h-8 bg-surface-subtle rounded w-32 animate-pulse" />
         <div className="card h-48 animate-pulse" />
       </div>
     );
@@ -86,7 +86,7 @@ export default function TreatmentPlanDetailPage() {
 
   if (!plan) {
     return (
-      <div className="p-6 text-neutral-500">
+      <div className="p-6 text-muted">
         Không tìm thấy kế hoạch điều trị, hoặc bạn không có quyền xem.
       </div>
     );
@@ -116,43 +116,43 @@ export default function TreatmentPlanDetailPage() {
       {/* Card thông tin chính của kế hoạch */}
       <div className="card space-y-3">
         <div className="flex items-start justify-between gap-2 flex-wrap">
-          <h2 className="text-base font-medium text-neutral-800">{plan.planTitle}</h2>
+          <h2 className="text-base font-medium text-ink">{plan.planTitle}</h2>
           <span className="badge badge-info">{PLAN_TYPE_LABEL[plan.planType]}</span>
         </div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
             <p className="form-label">Bệnh nhân</p>
-            <p className="text-neutral-800">{plan.patientName}</p>
+            <p className="text-ink">{plan.patientName}</p>
           </div>
           <div>
             <p className="form-label">Bác sĩ phụ trách</p>
-            <p className="text-neutral-800">{plan.doctorName}</p>
+            <p className="text-ink">{plan.doctorName}</p>
           </div>
           <div>
             <p className="form-label">Ngày bắt đầu</p>
-            <p className="text-neutral-800">{fmtDate(plan.startDate)}</p>
+            <p className="text-ink">{fmtDate(plan.startDate)}</p>
           </div>
           <div>
             <p className="form-label">Ngày kết thúc (dự kiến)</p>
-            <p className="text-neutral-800">{fmtDate(plan.endDate ?? null)}</p>
+            <p className="text-ink">{fmtDate(plan.endDate ?? null)}</p>
           </div>
         </div>
         {plan.description && (
           <div>
             <p className="form-label">Mô tả</p>
-            <p className="text-neutral-700 text-xs">{plan.description}</p>
+            <p className="text-ink text-xs">{plan.description}</p>
           </div>
         )}
         {plan.notes && (
           <div>
             <p className="form-label">Ghi chú bác sĩ</p>
-            <p className="text-neutral-600 text-xs">{plan.notes}</p>
+            <p className="text-muted text-xs">{plan.notes}</p>
           </div>
         )}
       </div>
 
       {/* Tabs điều hướng */}
-      <div className="flex border-b border-neutral-200 gap-1">
+      <div className="flex border-b border-line gap-1">
         {TABS.map(t => (
           <button
             key={t.key}
@@ -160,8 +160,8 @@ export default function TreatmentPlanDetailPage() {
             className={[
               "px-3 py-2 text-xs font-medium border-b-2 transition-colors",
               tab === t.key
-                ? "border-dental-500 text-dental-600"
-                : "border-transparent text-neutral-500 hover:text-neutral-700",
+                ? "border-brand text-brand"
+                : "border-transparent text-muted hover:text-ink",
             ].join(" ")}
           >
             {t.label}
@@ -174,24 +174,24 @@ export default function TreatmentPlanDetailPage() {
         <div className="card space-y-3">
           <div className="grid grid-cols-3 gap-3 text-center text-xs">
             <div>
-              <p className="text-neutral-400">Tổng chi phí</p>
-              <p className="font-medium text-neutral-800 mt-1">{formatCurrency(plan.totalAmount)}</p>
+              <p className="text-muted">Tổng chi phí</p>
+              <p className="font-medium text-ink mt-1">{formatCurrency(plan.totalAmount)}</p>
             </div>
             <div>
-              <p className="text-neutral-400">Tiền cọc</p>
-              <p className="font-medium text-neutral-800 mt-1">{formatCurrency(plan.initialDeposit)}</p>
+              <p className="text-muted">Tiền cọc</p>
+              <p className="font-medium text-ink mt-1">{formatCurrency(plan.initialDeposit)}</p>
             </div>
             <div>
-              <p className="text-neutral-400">Đã thanh toán</p>
-              <p className="font-medium text-dental-600 mt-1">{formatCurrency(plan.amountPaid)}</p>
+              <p className="text-muted">Đã thanh toán</p>
+              <p className="font-medium text-brand mt-1">{formatCurrency(plan.amountPaid)}</p>
             </div>
           </div>
           {plan.nextBookingDate && (
-            <div className="flex items-center gap-2 text-sm text-neutral-600 border-t border-neutral-100 pt-3">
-              <CalendarDays size={14} className="text-dental-500 shrink-0" />
+            <div className="flex items-center gap-2 text-sm text-muted border-t border-line pt-3">
+              <CalendarDays size={14} className="text-brand shrink-0" />
               <span>
                 Lịch tái khám kế tiếp:{" "}
-                <span className="font-medium text-neutral-800">{fmtDate(plan.nextBookingDate)}</span>
+                <span className="font-medium text-ink">{fmtDate(plan.nextBookingDate)}</span>
               </span>
             </div>
           )}

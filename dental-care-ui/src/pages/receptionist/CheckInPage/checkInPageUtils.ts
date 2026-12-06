@@ -22,5 +22,5 @@ export const inProgressRows = (called: QueueEntrySummary[]) => called.map(entry 
   primary: entry.patientName,
   secondary: `${formatDoctorName(entry.doctorName)}${entry.roomName ? ` · ${entry.roomName}` : ""}${entry.calledAt ? ` · từ ${entry.calledAt.slice(11, 16)}` : ""}`,
   badge: "Đang khám",
-  badgeClass: "badge badge-info",
+  badgeClass: "badge badge-brand",
 }));

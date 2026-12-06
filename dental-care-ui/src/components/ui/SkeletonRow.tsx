@@ -11,7 +11,7 @@ export default function SkeletonRow({ cols = 5 }: SkeletonRowProps) {
     <tr className="animate-pulse">
       {Array.from({ length: cols }).map((_, i) => (
         <td key={i} className="px-4 py-3">
-          <div className="h-4 bg-neutral-100 rounded w-full" />
+          <div className="h-4 bg-surface-subtle rounded w-full" />
         </td>
       ))}
     </tr>

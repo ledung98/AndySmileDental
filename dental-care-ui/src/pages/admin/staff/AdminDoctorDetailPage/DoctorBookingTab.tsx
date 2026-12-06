@@ -57,8 +57,8 @@ function RecordRow({ label, value }: { label: string; value: string | null | und
   if (!value) return null;
   return (
     <div className="space-y-0.5">
-      <p className="text-xs text-neutral-400">{label}</p>
-      <p className="text-sm text-neutral-800 whitespace-pre-line">{value}</p>
+      <p className="text-xs text-muted">{label}</p>
+      <p className="text-sm text-ink whitespace-pre-line">{value}</p>
     </div>
   );
 }
@@ -185,26 +185,26 @@ export default function DoctorBookingTab({ staffId }: Props) {
             <option value={7}>Chờ thanh toán</option>
           </select>
           {!loading && (
-            <span className="text-sm text-neutral-400">{total} lịch hẹn</span>
+            <span className="text-sm text-muted">{total} lịch hẹn</span>
           )}
         </div>
       )}
 
       {loading && !qfHasFixedStatus && (
-        <span className="text-sm text-neutral-400 block">{total} lịch hẹn</span>
+        <span className="text-sm text-muted block">{total} lịch hẹn</span>
       )}
 
       {/* Skeleton */}
       {loading && (
         <div className="space-y-2 animate-pulse">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-20 bg-neutral-100 rounded-xl" />
+            <div key={i} className="h-20 bg-surface-subtle rounded-xl" />
           ))}
         </div>
       )}
 
       {!loading && bookings.length === 0 && (
-        <div className="text-center py-16 text-neutral-400 text-sm">
+        <div className="text-center py-16 text-muted text-sm">
           Không có lịch hẹn nào phù hợp bộ lọc
         </div>
       )}
@@ -218,20 +218,20 @@ export default function DoctorBookingTab({ staffId }: Props) {
             >
               {/* Ngày giờ */}
               <div className="shrink-0 text-center min-w-20">
-                <p className="text-sm font-medium text-neutral-800">{formatTime(b.startTime)}</p>
-                <p className="text-xs text-neutral-400">{b.workDate}</p>
+                <p className="text-sm font-medium text-ink">{formatTime(b.startTime)}</p>
+                <p className="text-xs text-muted">{b.workDate}</p>
               </div>
 
               {/* Thông tin bệnh nhân */}
               <div className="flex-1 min-w-40">
-                <p className="text-sm font-medium text-neutral-800">{b.patientName}</p>
-                <p className="text-xs text-neutral-400 mt-0.5">{b.patientPhone}</p>
-                <p className="text-xs text-neutral-400">{b.serviceName}</p>
+                <p className="text-sm font-medium text-ink">{b.patientName}</p>
+                <p className="text-xs text-muted mt-0.5">{b.patientPhone}</p>
+                <p className="text-xs text-muted">{b.serviceName}</p>
               </div>
 
               {/* Mã booking */}
               <div className="shrink-0 hidden md:block">
-                <p className="text-xs font-mono text-neutral-400">{b.bookingCode}</p>
+                <p className="text-xs font-mono text-muted">{b.bookingCode}</p>
               </div>
 
               {/* Badge trạng thái */}
@@ -262,7 +262,7 @@ export default function DoctorBookingTab({ staffId }: Props) {
           >
             Trước
           </button>
-          <span className="text-sm text-neutral-500">
+          <span className="text-sm text-muted">
             Trang {page + 1} / {totalPages}
           </span>
           <button
@@ -281,12 +281,12 @@ export default function DoctorBookingTab({ staffId }: Props) {
           <DialogA11y onClose={closeModal} />
           <div className="card w-full max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden">
             {/* Header */}
-            <div className="p-4 border-b border-neutral-100 flex items-center justify-between shrink-0">
+            <div className="p-4 border-b border-line flex items-center justify-between shrink-0">
               <div>
-                <h2 className="text-base font-medium text-neutral-800">
+                <h2 className="text-base font-medium text-ink">
                   Phiếu khám — {selectedBooking.patientName}
                 </h2>
-                <p className="text-xs text-neutral-400 mt-0.5">
+                <p className="text-xs text-muted mt-0.5">
                   {selectedBooking.bookingCode} · {selectedBooking.workDate} · {formatTime(selectedBooking.startTime)}
                 </p>
               </div>
@@ -300,13 +300,13 @@ export default function DoctorBookingTab({ staffId }: Props) {
               {loadingRecord && (
                 <div className="space-y-3 animate-pulse">
                   {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-12 bg-neutral-100 rounded-lg" />
+                    <div key={i} className="h-12 bg-surface-subtle rounded-lg" />
                   ))}
                 </div>
               )}
 
               {recordError && (
-                <div className="text-center py-10 text-neutral-400 text-sm">{recordError}</div>
+                <div className="text-center py-10 text-muted text-sm">{recordError}</div>
               )}
 
               {!loadingRecord && medicalRecord && (
@@ -322,12 +322,12 @@ export default function DoctorBookingTab({ staffId }: Props) {
 
                   {medicalRecord.entries && medicalRecord.entries.length > 0 && (
                     <div className="space-y-3">
-                      <h3 className="text-xs font-medium text-neutral-400 uppercase tracking-widest border-t border-neutral-100 pt-3">
+                      <h3 className="text-xs font-medium text-muted uppercase tracking-widest border-t border-line pt-3">
                         Chi tiết khám ({medicalRecord.entries.length} lần)
                       </h3>
                       {medicalRecord.entries.map((entry, idx) => (
-                        <div key={entry.recordEntryId} className="border border-neutral-100 rounded-xl p-4 space-y-3">
-                          <p className="text-xs font-medium text-teal-600">Lần {idx + 1} — {entry.visitDate}</p>
+                        <div key={entry.recordEntryId} className="border border-line rounded-xl p-4 space-y-3">
+                          <p className="text-xs font-medium text-brand">Lần {idx + 1} — {entry.visitDate}</p>
                           <div className="grid grid-cols-2 gap-3">
                             <RecordRow label="Lý do khám" value={entry.chiefComplaint} />
                             <RecordRow label="Kết quả thăm khám" value={entry.examinationNote} />

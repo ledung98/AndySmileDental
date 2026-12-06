@@ -56,8 +56,8 @@ export default function StaffCreateModal({
     <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-xs">
       <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-lg shadow-xl flex flex-col max-h-[85vh] p-0 overflow-hidden">
-        <div className="p-4 border-b border-neutral-100 dark:border-neutral-50">
-          <h2 className="text-base font-semibold text-neutral-800 dark:text-neutral-800">
+        <div className="p-4 border-b border-line">
+          <h2 className="text-base font-semibold text-ink">
             Thêm {tabLabel} mới
           </h2>
         </div>
@@ -71,9 +71,9 @@ export default function StaffCreateModal({
           <FormField label="Số điện thoại *">
             <input className="form-input w-full" placeholder="09xxxxxxxx"
               value={form.phoneNumber} onChange={(e) => set("phoneNumber", e.target.value)} />
-            <p className="text-xs text-neutral-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               Mật khẩu mặc định:{" "}
-              <strong className="text-neutral-600 dark:text-neutral-600">
+              <strong className="text-muted">
                 {isDoctor ? "Doctor@123" : "Receptionist@123"}
               </strong>. Nhân viên tự đổi khi đăng nhập lần đầu.
             </p>
@@ -135,7 +135,7 @@ export default function StaffCreateModal({
           )}
         </div>
 
-        <div className="p-4 border-t border-neutral-100 dark:border-neutral-50 flex justify-end gap-2 bg-neutral-50 dark:bg-neutral-50/50 rounded-b-xl">
+        <div className="p-4 border-t border-line flex justify-end gap-2 bg-surface-subtle rounded-b-xl">
           <button onClick={onClose} className="btn btn-secondary" disabled={submitting}>Huỷ</button>
           <button onClick={onSubmit} disabled={submitting} className="btn btn-primary disabled:opacity-50">
             {submitting ? "Đang tạo..." : `Tạo ${tabLabel}`}

@@ -24,7 +24,7 @@ export function ClinicalFields({ idPrefix, values, onChange, showMissing = false
     const invalid = showMissing && missing[key];
     const common = {
       id,
-      className: `form-input ${invalid ? "border-red-400!" : ""}`,
+      className: `form-input ${invalid ? "border-danger!" : ""}`,
       value: values[key],
       placeholder,
       "aria-invalid": invalid || undefined,
@@ -35,7 +35,7 @@ export function ClinicalFields({ idPrefix, values, onChange, showMissing = false
       <div>
         <label className="form-label" htmlFor={id}>{label}</label>
         {multiline ? <textarea rows={2} {...common} /> : <input {...common} />}
-        {invalid && <p id={`${id}-error`} className="mt-1 text-xs text-red-600">Cần có trước khi hoàn thành ca.</p>}
+        {invalid && <p id={`${id}-error`} className="mt-1 text-xs text-danger">Cần có trước khi hoàn thành ca.</p>}
       </div>
     );
   };
@@ -46,8 +46,8 @@ export function ClinicalFields({ idPrefix, values, onChange, showMissing = false
       {mainField("diagnosis", "Chẩn đoán", "Ví dụ: Sâu ngà răng 16", true)}
       {mainField("followUp", "Hướng xử lý", "Ví dụ: Trám composite răng 16", true)}
 
-      <details className="rounded-xl border border-neutral-100 px-3 py-2" open={hasExtra || undefined}>
-        <summary className="cursor-pointer text-sm font-medium text-dental-700">
+      <details className="rounded-xl border border-line px-3 py-2" open={hasExtra || undefined}>
+        <summary className="cursor-pointer text-sm font-medium text-brand">
           Thêm chi tiết (tuỳ chọn)
         </summary>
         <div className="mt-3 grid gap-3 md:grid-cols-2">

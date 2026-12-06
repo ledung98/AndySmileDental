@@ -1,40 +1,25 @@
 // Hằng số và helper dùng chung cho BookingManagementPage
 import type { BadgeVariant } from "../../../../components/ui/StatusBadge";
+import { getBookingStatusVariant } from "../../../../utils/bookingUtils";
 
 export const BOOKING_STATUS_OPTIONS = [
   { value: "", label: "Tất cả trạng thái" },
   { value: "0", label: "Chờ xác nhận" },
   { value: "1", label: "Đã xác nhận" },
-  { value: "2", label: "Đã vào phòng chờ" },
+  { value: "2", label: "Đã check-in" },
   { value: "3", label: "Đang khám" },
   { value: "4", label: "Hoàn thành" },
   { value: "5", label: "Đã huỷ" },
   { value: "6", label: "Không đến" },
-  { value: "7", label: "Chờ thu tiền" },
+  { value: "7", label: "Chờ thanh toán" },
 ];
 
 // Đồng bộ với PAGE_SIZE_OPTIONS nội bộ của Pagination component
 export const PAGE_SIZE_OPTIONS = [10, 20, 50];
 
-// Map bookingStatus → BadgeVariant để truyền vào StatusBadge shared
+// Map bookingStatus → BadgeVariant, dùng chung bảng 8 trạng thái trong bookingUtils (extended-rules 7.6)
 export function getStatusVariant(status: number): BadgeVariant {
-  switch (status) {
-    case 0: // Chờ xác nhận — PENDING
-      return "warning";
-    case 1: // Đã xác nhận — CONFIRMED
-    case 2: // Đã check-in — CHECKED_IN
-    case 3: // Đang khám — IN_PROGRESS
-      return "info";
-    case 4: // Hoàn thành — DONE
-      return "success";
-    case 5: // Đã huỷ — CANCELLED
-    case 6: // Không đến — NO_SHOW
-      return "danger";
-    case 7: // Chờ thu tiền — WAITING_PAYMENT
-      return "warning";
-    default:
-      return "neutral";
-  }
+  return getBookingStatusVariant(status);
 }
 
 // Map paymentStatus → BadgeVariant để truyền vào StatusBadge shared

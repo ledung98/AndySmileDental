@@ -11,7 +11,7 @@ function SlotRowSkeleton() {
     <tr className="animate-pulse">
       {Array.from({ length: 7 }).map((_, i) => (
         <td key={i} className="px-4 py-3">
-          <div className="h-4 bg-neutral-100 rounded w-full" />
+          <div className="h-4 bg-surface-subtle rounded w-full" />
         </td>
       ))}
     </tr>
@@ -63,19 +63,19 @@ export default function Step2SelectSlot({
   return (
     <div className="space-y-4">
       {/* Thông tin bệnh nhân đã chọn */}
-      <div className="card flex items-center justify-between gap-3 bg-dental-50 border border-dental-100">
+      <div className="card flex items-center justify-between gap-3 bg-brand-soft border border-brand/15">
         <div>
-          <p className="text-xs text-dental-600 font-medium">Bệnh nhân đã chọn</p>
-          <p className="text-sm font-medium text-neutral-800 mt-0.5">
+          <p className="text-xs text-brand font-medium">Bệnh nhân đã chọn</p>
+          <p className="text-sm font-medium text-ink mt-0.5">
             {selectedPatient?.fullName}
           </p>
-          <p className="text-xs text-neutral-400">
+          <p className="text-xs text-muted">
             {selectedPatient?.patientCode}
             {selectedPatient?.phoneNumber ? ` · ${selectedPatient.phoneNumber}` : ""}
           </p>
         </div>
         <button
-          className="text-neutral-400 hover:text-neutral-600"
+          className="text-muted hover:text-muted"
           onClick={onChangePatient}
           title="Đổi bệnh nhân"
         >
@@ -106,14 +106,14 @@ export default function Step2SelectSlot({
               Tải lại
             </button>
             {lastUpdatedLabel && (
-              <span className="text-xs text-neutral-400">
+              <span className="text-xs text-muted">
                 Cập nhật lúc {lastUpdatedLabel}
               </span>
             )}
           </div>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-neutral-200">
+        <div className="overflow-x-auto rounded-xl border border-line">
           <table className="data-table w-full">
             <thead>
               <tr>
@@ -133,12 +133,12 @@ export default function Step2SelectSlot({
               {!loadingSlots && slots.length === 0 && (
                 <tr>
                   <td colSpan={7} className="py-4">
-                    <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4">
-                      <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                        <CalendarCheck size={18} className="text-neutral-400" />
+                    <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4">
+                      <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                        <CalendarCheck size={18} className="text-muted" />
                       </div>
-                      <p className="text-sm font-medium text-neutral-600">Không có lịch trống</p>
-                      <p className="text-xs text-neutral-400 mt-1">Không có khung giờ nào còn chỗ trong ngày này.</p>
+                      <p className="text-sm font-medium text-muted">Không có lịch trống</p>
+                      <p className="text-xs text-muted mt-1">Không có khung giờ nào còn chỗ trong ngày này.</p>
                     </div>
                   </td>
                 </tr>
@@ -151,7 +151,7 @@ export default function Step2SelectSlot({
                   <tr
                     key={slot.doctorScheduleId}
                     className={`cursor-pointer transition-colors ${
-                      isSelected ? "bg-dental-50" : "hover:bg-neutral-50"
+                      isSelected ? "bg-brand-soft" : "hover:bg-surface-subtle"
                     }`}
                     onClick={() => onSelectSlot(isSelected ? null : slot)}
                   >
@@ -159,11 +159,11 @@ export default function Step2SelectSlot({
                       {fmtTime(slot.startTime)} – {fmtTime(slot.endTime)}
                     </td>
                     <td>{slot.doctorName}</td>
-                    <td className="text-neutral-500">
+                    <td className="text-muted">
                       {slot.departmentName ?? "—"}
                     </td>
                     <td>{slot.serviceName}</td>
-                    <td className="text-neutral-500">
+                    <td className="text-muted">
                       {slot.roomName ?? "—"}
                     </td>
                     <td>
@@ -175,14 +175,14 @@ export default function Step2SelectSlot({
                         {slot.remainingSlots} chỗ
                       </span>
                       {slot.confirmStatus === 0 && (
-                        <span className="ml-1 text-xs text-neutral-500">
+                        <span className="ml-1 text-xs text-muted">
                           ({CONFIRM_STATUS_LABELS[0]})
                         </span>
                       )}
                     </td>
                     <td className="text-center">
                       {isSelected && (
-                        <CheckCircle2 size={18} className="mx-auto text-dental-600" />
+                        <CheckCircle2 size={18} className="mx-auto text-brand" />
                       )}
                     </td>
                   </tr>

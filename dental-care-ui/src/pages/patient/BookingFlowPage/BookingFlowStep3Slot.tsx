@@ -47,8 +47,8 @@ export default function BookingFlowStep3Slot({
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-medium text-neutral-800">Chọn ngày và khung giờ</h2>
-        <p className="text-sm text-neutral-500 mt-0.5">
+        <h2 className="text-lg font-medium text-ink">Chọn ngày và giờ khám</h2>
+        <p className="text-sm text-muted mt-0.5">
           {service.serviceName}
           {service.durationMinutes ? ` · ${service.durationMinutes} phút` : ""}
           {doctorName ? ` · ${doctorName}` : ""}
@@ -66,10 +66,10 @@ export default function BookingFlowStep3Slot({
       {loading ? (
         <BookingFlowCardSkeleton count={2} />
       ) : visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-8 px-4 text-center">
-          <Clock size={18} className="text-neutral-400 mx-auto mb-2" aria-hidden="true" />
-          <p className="text-sm font-medium text-neutral-600">Ngày này không còn khung giờ trống</p>
-          <p className="text-xs text-neutral-500 mt-1">Chọn ngày khác có ghi số khung trên dải ngày phía trên.</p>
+        <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-8 px-4 text-center">
+          <Clock size={18} className="text-muted mx-auto mb-2" aria-hidden="true" />
+          <p className="text-sm font-medium text-muted">Ngày này không còn giờ khám trống</p>
+          <p className="text-xs text-muted mt-1">Chọn ngày khác có ghi số giờ khám trống trên dải ngày phía trên.</p>
         </div>
       ) : (
         <div className="space-y-5">
@@ -78,7 +78,7 @@ export default function BookingFlowStep3Slot({
             if (list.length === 0) return null;
             return (
               <div key={session.name} role="group" aria-label={session.name} className="space-y-2.5">
-                <p className="text-xs font-medium text-neutral-500 uppercase tracking-wide">{session.name}</p>
+                <p className="text-xs font-medium text-muted uppercase tracking-wide">{session.name}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                   {list.map((slot) => {
                     const past = isSlotStarted(slot.workDate, slot.startTime);
@@ -94,18 +94,18 @@ export default function BookingFlowStep3Slot({
                         className={[
                           "rounded-xl border px-3 py-2.5 text-left min-h-14 transition-colors",
                           past
-                            ? "border-neutral-100 bg-neutral-50 text-neutral-400 cursor-not-allowed"
+                            ? "border-line bg-surface-subtle text-muted cursor-not-allowed"
                             : selected
-                              ? "border-dental-500 bg-dental-50 dark:bg-dental-500/15"
-                              : "border-neutral-200 bg-white hover:border-dental-300 hover:bg-dental-50/50 dark:hover:bg-dental-500/10",
+                              ? "border-brand bg-brand-soft"
+                              : "border-line bg-surface-raised hover:border-brand/40 hover:bg-brand-soft/50",
                         ].join(" ")}
                       >
-                        <span className="block text-sm font-semibold text-neutral-800 tabular-nums">
+                        <span className="block text-sm font-semibold text-ink tabular-nums">
                           {fmtTimeRange(slot.startTime, slot.endTime, service.durationMinutes)}
                         </span>
                         <span
                           className={`block text-xs mt-0.5 ${
-                            past ? "" : low ? "text-amber-700 dark:text-amber-300" : "text-neutral-500"
+                            past ? "" : low ? "text-warning" : "text-muted"
                           }`}
                         >
                           {past ? "Đã qua giờ" : `Còn ${slot.remainingSlots} chỗ`}
@@ -121,10 +121,10 @@ export default function BookingFlowStep3Slot({
           {pastCount > 0 && (
             <button
               type="button"
-              className="text-xs text-dental-700 dark:text-dental-200 underline underline-offset-2"
+              className="text-xs text-brand underline underline-offset-2"
               onClick={() => setShowPast(!showPast)}
             >
-              {showPast ? "Ẩn khung giờ đã qua" : `Hiện ${pastCount} khung giờ đã qua trong ngày`}
+              {showPast ? "Ẩn giờ đã qua" : `Hiện ${pastCount} giờ đã qua trong ngày`}
             </button>
           )}
         </div>

@@ -50,7 +50,7 @@ export default function DevDentalChartV2Page() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-neutral-900 sm:text-3xl">
+            <h1 className="text-2xl font-semibold text-neutral-900 sm:text-3xl">
               Dental Chart V2 - Clinical Anatomical
             </h1>
             <p className="mt-1 text-sm text-neutral-600">

@@ -57,14 +57,14 @@ export default function RoomModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
       <DialogA11y onClose={onClose} />
-      <div className="w-full max-w-md bg-white rounded-2xl border border-neutral-200 p-6">
-        <h2 className="text-lg font-medium text-neutral-800 mb-5">
+      <div className="w-full max-w-md bg-surface-raised rounded-2xl border border-line p-6">
+        <h2 className="text-lg font-medium text-ink mb-5">
           {editing ? "Chỉnh sửa phòng" : "Thêm phòng mới"}
         </h2>
         <div className="space-y-4">
           <div>
             <label className="form-label mb-1 block">
-              Khoa <span className="text-red-500">*</span>
+              Khoa <span className="text-danger">*</span>
             </label>
             <select
               value={departmentId}
@@ -81,7 +81,7 @@ export default function RoomModal({
           </div>
           <div>
             <label className="form-label mb-1 block">
-              Tên phòng <span className="text-red-500">*</span>
+              Tên phòng <span className="text-danger">*</span>
             </label>
             <input
               value={roomName}

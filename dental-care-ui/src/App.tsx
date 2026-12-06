@@ -72,6 +72,12 @@ import NotificationsPage from "./pages/patient/NotificationsPage";
 import PatientDashboardPage from "./pages/patient/PatientDashboardPage/PatientDashboardPage";
 import PatientPaymentPage from "./pages/patient/PatientPaymentPage";
 import PaymentResultPage from "./pages/patient/PaymentResultPage";
+import ArticleListPage from "./pages/articles/ArticleListPage";
+import ArticleEditorPage from "./pages/articles/ArticleEditorPage";
+import ArticleCategoryPage from "./pages/articles/ArticleCategoryPage";
+import PublicArticleListPage from "./pages/public/articles/PublicArticleListPage";
+import PublicArticleDetailPage from "./pages/public/articles/PublicArticleDetailPage";
+import PublicStaticPage from "./pages/public/articles/PublicStaticPage";
 
 function App() {
   return (
@@ -87,6 +93,13 @@ function App() {
         <Route path="/doctors" element={<DoctorListPage />} />
         {/* Trang tiểu sử bác sĩ công khai — B59, dùng slug thay vì staffId để URL chuyên nghiệp */}
         <Route path="/doctors/:slug" element={<DoctorPublicProfilePage />} />
+        {/* Bài viết công khai, đường dẫn tiếng Việt theo doc/ke-hoach/article-module.md mục 6.1 */}
+        <Route path="/bai-viet" element={<PublicArticleListPage />} />
+        <Route path="/bai-viet/:slug" element={<PublicArticleDetailPage />} />
+        <Route path="/chuyen-muc/:slug" element={<PublicArticleListPage />} />
+        {/* Trang tĩnh soạn ở module bài viết; /trang/gioi-thieu tự chuyển về /gioi-thieu */}
+        <Route path="/gioi-thieu" element={<PublicStaticPage fixedSlug="gioi-thieu" />} />
+        <Route path="/trang/:slug" element={<PublicStaticPage />} />
 
         {/* Trang bảo trì — hiển thị khi server trả 502/503 hoặc mất kết nối hoàn toàn */}
         <Route path="/service-unavailable" element={<ServiceUnavailablePage />} />
@@ -124,6 +137,10 @@ function App() {
           <Route path="cashier" element={<CashierPage />} />
           <Route path="reports" element={<ReportPage />} />
           <Route path="system-config" element={<SystemConfigPage />} />
+          <Route path="articles" element={<ArticleListPage />} />
+          <Route path="articles/new" element={<ArticleEditorPage />} />
+          <Route path="articles/:articleId" element={<ArticleEditorPage />} />
+          <Route path="article-categories" element={<ArticleCategoryPage />} />
           <Route path="profile" element={<AdminProfilePage />} />
         </Route>
 
@@ -202,6 +219,10 @@ function App() {
           <Route path="patients" element={<PatientManagementPage />} />
           <Route path="patients/:patientId" element={<AdminPatientDetailPage />} />
           <Route path="patients/:patientId/bookings/:bookingId" element={<BookingExamDetailPage />} />
+          {/* Dùng chung trang bài viết với Admin, quyền theo role trong useArticleBasePath */}
+          <Route path="articles" element={<ArticleListPage />} />
+          <Route path="articles/new" element={<ArticleEditorPage />} />
+          <Route path="articles/:articleId" element={<ArticleEditorPage />} />
         </Route>
 
         {/* Trang bổ sung thông tin sau đăng nhập Google — public, không cần role */}

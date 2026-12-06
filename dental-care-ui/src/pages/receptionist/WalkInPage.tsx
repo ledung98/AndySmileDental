@@ -208,17 +208,17 @@ export default function WalkInPage() {
             <div
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
                 step === s.num
-                  ? "bg-dental-600 text-white"
+                  ? "bg-brand text-on-brand"
                   : step > s.num
-                  ? "bg-dental-100 text-dental-700"
-                  : "bg-neutral-100 text-neutral-400"
+                  ? "bg-brand-soft text-brand"
+                  : "bg-surface-subtle text-muted"
               }`}
             >
               {step > s.num ? <CheckCircle2 size={12} /> : <span>{s.num}</span>}
               {s.label}
             </div>
             {idx < STEPS.length - 1 && (
-              <ChevronRight size={14} className="text-neutral-300" />
+              <ChevronRight size={14} className="text-placeholder" />
             )}
           </div>
         ))}

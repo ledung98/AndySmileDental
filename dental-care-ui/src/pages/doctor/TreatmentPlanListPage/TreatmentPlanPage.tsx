@@ -15,7 +15,7 @@ export default function TreatmentPlanPage() {
   if (isCreateMode) {
     if (!bookingId) {
       return (
-        <div className="p-6 text-neutral-500">
+        <div className="p-6 text-muted">
           Thiếu bookingId. Vui lòng quay lại trang chi tiết lịch khám.
         </div>
       );

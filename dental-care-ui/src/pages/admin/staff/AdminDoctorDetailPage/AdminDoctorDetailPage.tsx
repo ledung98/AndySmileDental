@@ -38,14 +38,14 @@ export default function AdminDoctorDetailPage() {
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-8 bg-neutral-100 rounded-xl w-52" />
+        <div className="h-8 bg-surface-subtle rounded-xl w-52" />
         <div className="card p-6 space-y-4">
           <div className="flex gap-4 items-center">
-            <div className="w-20 h-20 rounded-full bg-neutral-100 shrink-0" />
+            <div className="w-20 h-20 rounded-full bg-surface-subtle shrink-0" />
             <div className="flex-1 space-y-2">
-              <div className="h-6 bg-neutral-100 rounded w-48" />
-              <div className="h-4 bg-neutral-100 rounded w-32" />
-              <div className="h-4 bg-neutral-100 rounded w-56" />
+              <div className="h-6 bg-surface-subtle rounded w-48" />
+              <div className="h-4 bg-surface-subtle rounded w-32" />
+              <div className="h-4 bg-surface-subtle rounded w-56" />
             </div>
           </div>
         </div>
@@ -55,7 +55,7 @@ export default function AdminDoctorDetailPage() {
 
   if (!doctor) {
     return (
-      <div className="text-center py-20 text-neutral-400 text-sm">
+      <div className="text-center py-20 text-muted text-sm">
         Không tìm thấy thông tin bác sĩ
       </div>
     );
@@ -78,25 +78,25 @@ export default function AdminDoctorDetailPage() {
             <img
               src={doctor.avatarUrl}
               alt="avatar"
-              className="w-20 h-20 rounded-full object-cover shrink-0 border-2 border-neutral-100"
+              className="w-20 h-20 rounded-full object-cover shrink-0 border-2 border-line"
             />
           ) : (
-            <div className="w-20 h-20 rounded-full bg-teal-50 border-2 border-teal-100 flex items-center justify-center text-teal-600 text-2xl font-semibold shrink-0">
+            <div className="w-20 h-20 rounded-full bg-brand-soft border-2 border-brand/15 flex items-center justify-center text-brand text-2xl font-semibold shrink-0">
               {doctor.fullName.charAt(0)}
             </div>
           )}
 
           <div className="flex-1 min-w-0 pt-1">
-            <h1 className="text-xl font-medium text-neutral-800 leading-tight">
+            <h1 className="text-xl font-medium text-ink leading-tight">
               {doctor.fullName}
             </h1>
-            <p className="text-sm text-neutral-400 mt-0.5">
+            <p className="text-sm text-muted mt-0.5">
               {DEGREE_LABEL[doctor.degree ?? 0]} ·{" "}
               {doctor.departmentName ?? "Chưa phân khoa"}
             </p>
             <div className="flex flex-wrap items-center gap-2 mt-3">
               <span
-                className={`badge ${doctor.active ? "badge-success" : "bg-neutral-100 text-neutral-500"}`}
+                className={`badge ${doctor.active ? "badge-success" : "bg-surface-subtle text-muted"}`}
               >
                 {doctor.active ? "Đang hoạt động" : "Vô hiệu hoá"}
               </span>
@@ -122,15 +122,15 @@ export default function AdminDoctorDetailPage() {
       </div>
 
       {/* Tab navigator */}
-      <div className="flex border-b border-neutral-200 gap-1">
+      <div className="flex border-b border-line gap-1">
         {TABS.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setActiveTab(tab.key)}
             className={`px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors ${
               activeTab === tab.key
-                ? "text-teal-700 border-b-2 border-teal-600 bg-teal-50/50"
-                : "text-neutral-500 hover:text-neutral-800"
+                ? "text-brand border-b-2 border-brand bg-brand-soft/50"
+                : "text-muted hover:text-ink"
             }`}
           >
             {tab.label}

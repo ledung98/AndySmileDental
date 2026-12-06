@@ -129,7 +129,7 @@ export default function PatientManagementPage() {
 
       {/* PageSizeSelect — độc lập giữa filter bar và bảng, onChange reset page về 0 */}
       <div className="flex justify-end">
-        <div className="flex items-center gap-2 text-sm text-neutral-500 whitespace-nowrap">
+        <div className="flex items-center gap-2 text-sm text-muted whitespace-nowrap">
           <span>Hiển thị</span>
           <select
             value={pageSize}
@@ -154,7 +154,7 @@ export default function PatientManagementPage() {
           onLock={setLockTarget}
         />
 
-        <div className="px-4 py-3 border-t border-neutral-100">
+        <div className="px-4 py-3 border-t border-line">
           <Pagination
             page={page}
             totalPages={totalPages}

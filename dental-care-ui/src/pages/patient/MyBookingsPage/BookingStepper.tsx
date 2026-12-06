@@ -37,14 +37,14 @@ export default function BookingStepper({ status }: BookingStepperProps) {
       {/* Mobile: progress bar tuyến tính — stepper ngang vỡ layout dưới 640px */}
       <div className="block sm:hidden">
         <div className="flex justify-between mb-1.5">
-          <span className="text-xs text-neutral-500">Tiến trình</span>
-          <span className="text-xs text-dental-600 font-medium">
+          <span className="text-xs text-muted">Tiến trình</span>
+          <span className="text-xs text-brand font-medium">
             {currentStep > 0 ? `Bước ${currentStep}/5: ${currentLabel}` : currentLabel}
           </span>
         </div>
-        <div className="w-full bg-neutral-100 h-1.5 rounded-full">
+        <div className="w-full bg-surface-subtle h-1.5 rounded-full">
           <div
-            className="bg-dental-500 h-full rounded-full transition-all"
+            className="bg-brand h-full rounded-full transition-all"
             style={{ width: `${(currentStep / 5) * 100}%` }}
           />
         </div>
@@ -67,25 +67,25 @@ export default function BookingStepper({ status }: BookingStepperProps) {
                 <div
                   className={[
                     "w-6 h-6 rounded-full flex items-center justify-center transition-colors",
-                    isDone    ? "bg-dental-500"      : "",
-                    isActive  ? "bg-dental-600"      : "",
-                    isPending ? "bg-neutral-100"     : "",
+                    isDone    ? "bg-brand"      : "",
+                    isActive  ? "bg-brand"      : "",
+                    isPending ? "bg-surface-subtle"     : "",
                   ].join(" ")}
                 >
-                  {isDone   && <CheckCircle2 size={14} className="text-white" />}
+                  {isDone   && <CheckCircle2 size={14} className="text-on-brand" />}
                   {isActive && (
                     status === 3
-                      ? <Loader2 size={12} className="text-white animate-spin" />
-                      : <CircleDot size={14} className="text-white" />
+                      ? <Loader2 size={12} className="text-on-brand animate-spin" />
+                      : <CircleDot size={14} className="text-on-brand" />
                   )}
-                  {isPending && <CircleDot size={12} className="text-neutral-300" />}
+                  {isPending && <CircleDot size={12} className="text-placeholder" />}
                 </div>
                 <span
                   className={[
                     "text-center leading-tight text-[10px] w-20",
-                    isDone    ? "text-dental-600"                 : "",
-                    isActive  ? "text-dental-700 font-medium"     : "",
-                    isPending ? "text-neutral-500"                : "",
+                    isDone    ? "text-brand"                 : "",
+                    isActive  ? "text-brand font-medium"     : "",
+                    isPending ? "text-muted"                : "",
                   ].join(" ")}
                 >
                   {step.label}
@@ -96,7 +96,7 @@ export default function BookingStepper({ status }: BookingStepperProps) {
                 <div
                   className={[
                     "flex-1 h-[3px] mx-1 mb-4 transition-colors rounded-full",
-                    isDone ? "bg-dental-400" : "bg-neutral-100",
+                    isDone ? "bg-brand" : "bg-surface-subtle",
                   ].join(" ")}
                 />
               )}

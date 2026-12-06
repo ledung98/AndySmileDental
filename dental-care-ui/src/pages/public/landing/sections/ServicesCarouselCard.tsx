@@ -109,7 +109,8 @@ export default function ServicesCarouselCard({
           borderRadius: "32px",
           // 50/50: gradient phủ nửa trên, ảnh nổi rõ nửa dưới
           // opacity gradient ~0.55 để texture ảnh vẫn thấy qua
-          backgroundImage: `${item.overlay}, url(${item.image})`,
+          // Lớp tối ở nửa trên (nơi đặt chữ) để chữ trắng đạt tương phản, nửa dưới vẫn thấy rõ ảnh
+          backgroundImage: `linear-gradient(to bottom, rgba(15,23,42,0.6) 0%, rgba(15,23,42,0.35) 45%, rgba(15,23,42,0) 72%), ${item.overlay}, url(${item.image})`,
           backgroundSize: "cover",
           backgroundPosition: "center",
           padding: "40px 36px",
@@ -131,7 +132,7 @@ export default function ServicesCarouselCard({
         <h3 style={{
           color: "#fff",
           fontSize: "24px",
-          fontWeight: 700,
+          fontWeight: 600,
           lineHeight: "120%",
           marginTop: 0,
           marginBottom: "16px",

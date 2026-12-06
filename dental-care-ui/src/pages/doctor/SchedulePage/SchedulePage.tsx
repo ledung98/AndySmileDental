@@ -171,7 +171,7 @@ export default function SchedulePage() {
       </div>
 
       {rejectedCount > 0 && (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950/40 dark:border-red-900 dark:text-red-400">
+        <div className="rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger">
           Tháng này có <span className="font-medium">{rejectedCount} khung giờ bị từ chối</span> bởi người quản trị. Mở từng ngày có dấu đỏ để xem lý do và đăng ký lại nếu cần.
         </div>
       )}
@@ -183,20 +183,20 @@ export default function SchedulePage() {
         <div className="lg:col-span-2 card p-5 flex flex-col gap-4">
           <div className="flex items-center justify-between">
             <button onClick={prevMonth} className="btn btn-secondary text-sm px-3 py-1.5">‹ Trước</button>
-            <h2 className="text-base font-medium text-neutral-800 dark:text-neutral-700">{monthNames[viewMonth]} {viewYear}</h2>
+            <h2 className="text-base font-medium text-ink">{monthNames[viewMonth]} {viewYear}</h2>
             <button onClick={nextMonth} className="btn btn-secondary text-sm px-3 py-1.5">Sau ›</button>
           </div>
 
           <div className="grid grid-cols-7 gap-1">
             {weekdayLabels.map((d) => (
-              <div key={d} className="text-center text-xs font-medium text-neutral-400 dark:text-neutral-300 py-1">{d}</div>
+              <div key={d} className="text-center text-xs font-medium text-muted py-1">{d}</div>
             ))}
           </div>
 
           {loading ? (
             <div className="grid grid-cols-7 gap-1">
               {Array.from({ length: 35 }).map((_, i) => (
-                <div key={i} className="h-12 bg-neutral-100 rounded-xl animate-pulse" />
+                <div key={i} className="h-12 bg-surface-subtle rounded-xl animate-pulse" />
               ))}
             </div>
           ) : (
@@ -218,10 +218,10 @@ export default function SchedulePage() {
                     className={[
                       "relative flex flex-col items-center justify-center h-12 rounded-xl text-sm border transition-colors duration-150",
                       isSelected
-                        ? "bg-dental-600 text-white font-medium border-dental-600 shadow-sm"
+                        ? "bg-brand text-on-brand font-medium border-brand shadow-sm"
                         : todayMark
-                        ? "bg-dental-50 text-dental-700 font-medium border-dental-200 hover:bg-dental-100 dark:bg-dental-900/40 dark:text-dental-300 dark:border-dental-800 dark:hover:bg-dental-900/60"
-                        : "bg-surface-raised text-neutral-700 border-transparent hover:bg-dental-50 hover:border-dental-100 dark:text-neutral-600 dark:hover:bg-neutral-100 dark:border-neutral-100",
+                        ? "bg-brand-soft text-brand font-medium border-brand/25 hover:bg-brand-soft"
+                        : "bg-surface-raised text-ink border-transparent hover:bg-brand-soft hover:border-brand/15",
                     ].join(" ")}
                   >
                     <span>{day.getDate()}</span>
@@ -231,13 +231,13 @@ export default function SchedulePage() {
                           <span
                             key={sess}
                             title={SESSION_LABEL_SHORT[sess]}
-                            className={`w-1.5 h-1.5 rounded-full ${isSelected ? "bg-white/90" : SESSION_COLOR[sess]}`}
+                            className={`w-1.5 h-1.5 rounded-full ${isSelected ? "bg-surface-raised/90" : SESSION_COLOR[sess]}`}
                           />
                         ))}
                       </span>
                     )}
                     {hasRejected && !isSelected && (
-                      <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-red-400" />
+                      <span className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-danger" />
                     )}
                   </button>
                 );
@@ -246,15 +246,15 @@ export default function SchedulePage() {
           )}
 
           {/* Chú thích màu buổi */}
-          <div className="flex flex-wrap gap-4 pt-1 border-t border-neutral-100 dark:border-neutral-100">
+          <div className="flex flex-wrap gap-4 pt-1 border-t border-line">
             {(["morning","afternoon","evening"] as const).map((sess) => (
-              <div key={sess} className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+              <div key={sess} className="flex items-center gap-1.5 text-xs text-muted">
                 <span className={`w-2 h-2 rounded-full ${SESSION_COLOR[sess]} inline-block`} />
                 {SESSION_LABEL_SHORT[sess]}
               </div>
             ))}
-            <div className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-              <span className="w-2 h-2 rounded-full bg-red-400 inline-block" />
+            <div className="flex items-center gap-1.5 text-xs text-muted">
+              <span className="w-2 h-2 rounded-full bg-danger inline-block" />
               Có slot bị từ chối
             </div>
           </div>

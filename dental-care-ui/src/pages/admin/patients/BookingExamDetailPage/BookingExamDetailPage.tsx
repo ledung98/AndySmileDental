@@ -18,11 +18,11 @@ import useAutoLoad from "../../../../hooks/useAutoLoad";
 
 const BOOKING_STATUS_BADGE: Record<number, string> = {
   0: "badge badge-warning",
-  1: "badge badge-success",
-  2: "badge badge-success",
-  3: "badge badge-warning",
+  1: "badge badge-neutral",
+  2: "badge badge-info",
+  3: "badge badge-brand",
   4: "badge badge-success",
-  5: "badge badge-danger",
+  5: "badge badge-muted",
   6: "badge badge-danger",
   7: "badge badge-warning",
 };
@@ -95,10 +95,10 @@ export default function BookingExamDetailPage() {
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-6 bg-neutral-100 rounded w-48" />
+        <div className="h-6 bg-surface-subtle rounded w-48" />
         <div className="card p-6 space-y-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-4 bg-neutral-100 rounded w-full" />
+            <div key={i} className="h-4 bg-surface-subtle rounded w-full" />
           ))}
         </div>
       </div>
@@ -107,7 +107,7 @@ export default function BookingExamDetailPage() {
 
   if (!booking) {
     return (
-      <div className="text-center py-20 text-neutral-400 text-sm">
+      <div className="text-center py-20 text-muted text-sm">
         Không tìm thấy thông tin ca khám
       </div>
     );
@@ -126,12 +126,12 @@ export default function BookingExamDetailPage() {
 
       <div className="space-y-1">
         <div className="flex items-center gap-3 flex-wrap">
-          <h1 className="text-xl font-medium text-neutral-800 font-mono">{booking.bookingCode}</h1>
+          <h1 className="text-xl font-medium text-ink font-mono">{booking.bookingCode}</h1>
           <span className={BOOKING_STATUS_BADGE[booking.bookingStatus] ?? "badge"}>
             {booking.bookingStatusLabel}
           </span>
         </div>
-        <p className="text-sm text-neutral-400">
+        <p className="text-sm text-muted">
           {formatDate(booking.workDate)}
           {booking.startTime ? ` — ${formatTime(booking.startTime)} đến ${formatTime(booking.endTime)}` : ""}
         </p>
@@ -139,16 +139,16 @@ export default function BookingExamDetailPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="card p-4 space-y-2 text-sm">
-          <p className="text-xs text-neutral-400 uppercase tracking-wide font-medium">Bệnh nhân</p>
-          <p className="font-medium text-neutral-800">{booking.patientName}</p>
+          <p className="text-xs text-muted uppercase tracking-wide font-medium">Bệnh nhân</p>
+          <p className="font-medium text-ink">{booking.patientName}</p>
         </div>
         <div className="card p-4 space-y-2 text-sm">
-          <p className="text-xs text-neutral-400 uppercase tracking-wide font-medium">Bác sĩ</p>
-          <p className="font-medium text-neutral-800">{booking.doctorName ?? "—"}</p>
+          <p className="text-xs text-muted uppercase tracking-wide font-medium">Bác sĩ</p>
+          <p className="font-medium text-ink">{booking.doctorName ?? "—"}</p>
         </div>
         <div className="card p-4 space-y-2 text-sm">
-          <p className="text-xs text-neutral-400 uppercase tracking-wide font-medium">Dịch vụ</p>
-          <p className="font-medium text-neutral-800">{booking.serviceName ?? "—"}</p>
+          <p className="text-xs text-muted uppercase tracking-wide font-medium">Dịch vụ</p>
+          <p className="font-medium text-ink">{booking.serviceName ?? "—"}</p>
         </div>
       </div>
 
@@ -157,7 +157,7 @@ export default function BookingExamDetailPage() {
       {record ? (
         <BookingExamMedicalRecord record={record} />
       ) : (
-        <div className="card p-5 text-sm text-neutral-400">
+        <div className="card p-5 text-sm text-muted">
           Chưa có phiếu khám cho ca này
         </div>
       )}
@@ -165,7 +165,7 @@ export default function BookingExamDetailPage() {
       {invoice ? (
         <BookingExamInvoice invoice={invoice} />
       ) : (
-        <div className="card p-5 text-sm text-neutral-400">
+        <div className="card p-5 text-sm text-muted">
           Chưa phát sinh hóa đơn
         </div>
       )}

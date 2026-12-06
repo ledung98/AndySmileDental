@@ -45,21 +45,21 @@ export default function BookingFlowSummary({ service, doctorName, workDate, slot
 
   return (
     <aside aria-label="Lựa chọn của bạn" className="card rounded-2xl p-5 space-y-4">
-      <h2 className="text-sm font-medium text-neutral-800">Lựa chọn của bạn</h2>
+      <h2 className="text-sm font-medium text-ink">Lựa chọn của bạn</h2>
       {rows.length === 0 ? (
-        <p className="text-sm text-neutral-500">Chọn dịch vụ để bắt đầu.</p>
+        <p className="text-sm text-muted">Chọn dịch vụ để bắt đầu.</p>
       ) : (
         <dl className="space-y-3">
           {rows.map((r) => (
             <div key={r.k} className="flex items-start gap-3">
-              <dt className="w-16 shrink-0 text-xs text-neutral-500 pt-0.5">{r.k}</dt>
-              <dd className={`flex-1 min-w-0 text-sm ${r.warn ? "text-amber-700 dark:text-amber-300" : "text-neutral-800"}`}>
+              <dt className="w-16 shrink-0 text-xs text-muted pt-0.5">{r.k}</dt>
+              <dd className={`flex-1 min-w-0 text-sm ${r.warn ? "text-warning" : "text-ink"}`}>
                 {r.v}
               </dd>
               {r.step !== undefined && (
                 <button
                   type="button"
-                  className="text-xs text-dental-700 dark:text-dental-200 hover:underline shrink-0 min-h-6"
+                  className="text-xs text-brand hover:underline shrink-0 min-h-6"
                   onClick={() => onEdit(r.step!)}
                   aria-label={`Đổi ${r.k.toLowerCase()}`}
                 >
@@ -71,9 +71,9 @@ export default function BookingFlowSummary({ service, doctorName, workDate, slot
         </dl>
       )}
       {service && (
-        <div className="pt-3 border-t border-dashed border-neutral-200 flex items-center justify-between">
-          <span className="text-xs text-neutral-500">Chi phí dự kiến</span>
-          <span className="text-base font-semibold text-dental-700 dark:text-dental-200 tabular-nums">
+        <div className="pt-3 border-t border-dashed border-line flex items-center justify-between">
+          <span className="text-xs text-muted">Chi phí dự kiến</span>
+          <span className="text-base font-semibold text-brand tabular-nums">
             {fmtPrice(service.price)}
           </span>
         </div>

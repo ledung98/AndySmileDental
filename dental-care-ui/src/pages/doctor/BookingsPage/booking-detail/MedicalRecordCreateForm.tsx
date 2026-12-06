@@ -68,12 +68,12 @@ export function MedicalRecordCreateForm({ bookingId, initialComplaint, showMissi
         onChange={(next) => { setValues(next); if (emptyError) setEmptyError(false); }}
         showMissing={showMissing}
       />
-      {emptyError && <p className="text-sm text-red-600" role="alert">Nhập ít nhất một ô trước khi lưu.</p>}
+      {emptyError && <p className="text-sm text-danger" role="alert">Nhập ít nhất một ô trước khi lưu.</p>}
       <div className="flex flex-wrap items-center gap-3 pt-1">
         <button type="button" className="btn btn-primary" disabled={saving} onClick={handleCreate}>
           {saving ? "Đang lưu..." : "Lưu phiếu khám"}
         </button>
-        <span className="text-xs text-neutral-500">Lưu nháp được khi chưa đủ. Đủ ba ô mới hoàn thành được ca.</span>
+        <span className="text-xs text-muted">Lưu nháp được khi chưa đủ. Đủ ba ô mới hoàn thành được ca.</span>
       </div>
     </div>
   );

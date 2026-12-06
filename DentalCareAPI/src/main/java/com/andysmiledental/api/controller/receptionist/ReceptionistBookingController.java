@@ -5,11 +5,13 @@ import jakarta.validation.constraints.Max;
 import com.andysmiledental.api.dto.request.receptionist.EmergencyRescheduleRequest;
 import com.andysmiledental.api.dto.request.receptionist.CancelAfterCheckInRequest;
 import com.andysmiledental.api.dto.request.receptionist.TransferDoctorRequest;
+import com.andysmiledental.api.dto.request.receptionist.LateRescheduleRequest;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.booking.AvailableSlotResponse;
 import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
 import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
+import com.andysmiledental.api.dto.response.receptionist.RescheduleBoardResponse;
 import com.andysmiledental.api.security.CustomUserDetails;
 import com.andysmiledental.api.service.interfaces.receptionist.IReceptionistBookingService;
 import jakarta.validation.Valid;
@@ -29,6 +31,28 @@ import java.util.List;
 public class ReceptionistBookingController {
 
     private final IReceptionistBookingService receptionistBookingService;
+
+    /** Hiển thị lịch trong ngày và gợi ý khung cho booking đến trễ. */
+    @GetMapping("/{bookingId}/reschedule-board")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<RescheduleBoardResponse>> getRescheduleBoard(
+            @PathVariable String bookingId) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy lịch dời khám thành công",
+                receptionistBookingService.getRescheduleBoard(bookingId)));
+    }
+
+    /** Dời booking trễ sang khung đã chọn và xác nhận bệnh nhân đến quầy. */
+    @PostMapping("/{bookingId}/late-reschedule")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMIN')")
+    public ResponseEntity<ApiResponse<BookingDetailResponse>> lateReschedule(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable String bookingId,
+            @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+            @Valid @RequestBody LateRescheduleRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Dời lịch và xác nhận đến thành công",
+                receptionistBookingService.lateReschedule(bookingId, request,
+                        userDetails.getAccountId(), idempotencyKey)));
+    }
 
     /**
      * Lấy danh sách booking theo ngày cho màn hình check-in của lễ tân.

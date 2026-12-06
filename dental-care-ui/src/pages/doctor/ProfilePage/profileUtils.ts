@@ -13,11 +13,11 @@ export const DEGREE_LABEL: Record<number, string> = {
 // Map booking_status -> nhãn + class badge
 export const BOOKING_STATUS_LABEL: Record<number, { label: string; cls: string }> = {
   0: { label: "Chờ xác nhận",   cls: "badge badge-warning" },
-  1: { label: "Đã xác nhận",    cls: "badge badge-success" },
-  2: { label: "Đã check-in",    cls: "badge badge-success" },
-  3: { label: "Đang khám",      cls: "badge badge-warning" },
+  1: { label: "Đã xác nhận",    cls: "badge badge-neutral" },
+  2: { label: "Đã check-in",    cls: "badge badge-info" },
+  3: { label: "Đang khám",      cls: "badge badge-brand" },
   4: { label: "Hoàn thành",     cls: "badge badge-success" },
-  5: { label: "Đã huỷ",         cls: "badge badge-danger"  },
+  5: { label: "Đã huỷ",         cls: "badge badge-muted"  },
   6: { label: "Không đến",      cls: "badge badge-danger"  },
   7: { label: "Chờ thanh toán", cls: "badge badge-warning" },
 };

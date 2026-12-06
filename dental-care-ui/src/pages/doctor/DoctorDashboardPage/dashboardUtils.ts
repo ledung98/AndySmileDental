@@ -21,11 +21,11 @@ export const percentChange = (current: number, previous: number): string => {
 // Mapping bookingStatus → nhãn + class badge, đồng bộ toàn app
 export const STATUS_MAP: Record<number, { label: string; cls: string }> = {
   0: { label: "Chờ xác nhận", cls: "badge badge-warning" },
-  1: { label: "Đã xác nhận", cls: "badge badge-warning" },
+  1: { label: "Đã xác nhận", cls: "badge badge-neutral" },
   2: { label: "Đã check-in", cls: "badge badge-info" },
-  3: { label: "Đang khám", cls: "badge badge-info" },
+  3: { label: "Đang khám", cls: "badge badge-brand" },
   4: { label: "Hoàn thành", cls: "badge badge-success" },
-  5: { label: "Đã huỷ", cls: "badge badge-danger" },
+  5: { label: "Đã huỷ", cls: "badge badge-muted" },
   6: { label: "Không đến", cls: "badge badge-danger" },
   7: { label: "Chờ thanh toán", cls: "badge badge-warning" },
 };

@@ -2583,6 +2583,110 @@ ALTER TABLE ONLY public.xray_image
     ADD CONSTRAINT xray_image_medical_record_id_fkey FOREIGN KEY (medical_record_id) REFERENCES public.medical_record(medical_record_id);
 
 
+--
+-- Module Bài viết (migration_2026-12-05_article.sql), thêm tay sau bản dump
+--
+
+-- Danh mục bài viết, tối đa 2 cấp (kiểm ở Java). show_in_menu dùng cho menu header mức 2.
+CREATE TABLE IF NOT EXISTS public.article_category (
+    category_id varchar(36) CONSTRAINT article_category_pkey PRIMARY KEY,
+    parent_id varchar(36),
+    service_id integer,
+    name varchar(150) NOT NULL,
+    slug varchar(200) NOT NULL,
+    description text,
+    icon varchar(100),
+    cover_image_url varchar(500),
+    cover_image_alt varchar(255),
+    meta_title varchar(255),
+    meta_description varchar(500),
+    noindex boolean DEFAULT false NOT NULL,
+    show_in_menu boolean DEFAULT false NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    is_deleted boolean DEFAULT false NOT NULL,
+    created_by_account_id varchar(36) NOT NULL,
+    updated_by_account_id varchar(36),
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT ck_article_category_not_self_parent CHECK (parent_id IS NULL OR parent_id <> category_id),
+    CONSTRAINT fk_article_category_parent FOREIGN KEY (parent_id) REFERENCES public.article_category(category_id),
+    CONSTRAINT fk_article_category_service FOREIGN KEY (service_id) REFERENCES public.dental_service(service_id),
+    CONSTRAINT fk_article_category_created_by FOREIGN KEY (created_by_account_id) REFERENCES public.account(account_id),
+    CONSTRAINT fk_article_category_updated_by FOREIGN KEY (updated_by_account_id) REFERENCES public.account(account_id)
+);
+
+-- Slug không trùng trong các danh mục chưa xoá; danh mục đã xoá mềm nhả slug cho bản mới
+CREATE UNIQUE INDEX IF NOT EXISTS ux_article_category_slug_alive
+    ON public.article_category USING btree (slug) WHERE (is_deleted = false);
+
+CREATE INDEX IF NOT EXISTS idx_article_category_parent
+    ON public.article_category USING btree (parent_id);
+
+-- Bài viết (article_type 0) và trang tĩnh như Giới thiệu (article_type 1).
+-- status: 0 Nháp, 1 Chờ duyệt, 2 Đã đăng, 3 Ẩn. Hẹn giờ đăng = status 2 với published_at ở tương lai.
+CREATE TABLE IF NOT EXISTS public.article (
+    article_id varchar(36) CONSTRAINT article_pkey PRIMARY KEY,
+    article_type smallint DEFAULT 0 NOT NULL,
+    category_id varchar(36),
+    author_staff_id varchar(36),
+    medical_reviewer_staff_id varchar(36),
+    created_by_account_id varchar(36) NOT NULL,
+    updated_by_account_id varchar(36),
+    published_by_account_id varchar(36),
+    title varchar(255) NOT NULL,
+    slug varchar(255) NOT NULL,
+    excerpt varchar(1000),
+    content_json jsonb DEFAULT '{}'::jsonb NOT NULL,
+    content_text text,
+    reading_minutes smallint,
+    cover_image_url varchar(500),
+    cover_image_alt varchar(255),
+    meta_title varchar(255),
+    meta_description varchar(500),
+    focus_keyword varchar(150),
+    og_image_url varchar(500),
+    canonical_url varchar(500),
+    noindex boolean DEFAULT false NOT NULL,
+    status smallint DEFAULT 0 NOT NULL,
+    review_note text,
+    published_at timestamp(6) without time zone,
+    is_featured boolean DEFAULT false NOT NULL,
+    view_count bigint DEFAULT 0 NOT NULL,
+    extra jsonb DEFAULT '{}'::jsonb NOT NULL,
+    version bigint DEFAULT 0 NOT NULL,
+    is_deleted boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT ck_article_type CHECK (article_type >= 0),
+    CONSTRAINT ck_article_status CHECK (status >= 0 AND status <= 3),
+    CONSTRAINT ck_article_published_at CHECK (status <> 2 OR published_at IS NOT NULL),
+    CONSTRAINT ck_article_view_count CHECK (view_count >= 0),
+    CONSTRAINT ck_article_reading_minutes CHECK (reading_minutes IS NULL OR reading_minutes >= 0),
+    CONSTRAINT ck_article_content_json_object CHECK (jsonb_typeof(content_json) = 'object'),
+    CONSTRAINT ck_article_extra_object CHECK (jsonb_typeof(extra) = 'object'),
+    CONSTRAINT fk_article_category FOREIGN KEY (category_id) REFERENCES public.article_category(category_id),
+    CONSTRAINT fk_article_author FOREIGN KEY (author_staff_id) REFERENCES public.staff(staff_id),
+    CONSTRAINT fk_article_medical_reviewer FOREIGN KEY (medical_reviewer_staff_id) REFERENCES public.staff(staff_id),
+    CONSTRAINT fk_article_created_by FOREIGN KEY (created_by_account_id) REFERENCES public.account(account_id),
+    CONSTRAINT fk_article_updated_by FOREIGN KEY (updated_by_account_id) REFERENCES public.account(account_id),
+    CONSTRAINT fk_article_published_by FOREIGN KEY (published_by_account_id) REFERENCES public.account(account_id)
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS ux_article_slug_alive
+    ON public.article USING btree (slug) WHERE (is_deleted = false);
+
+-- Trang danh sách công khai: lọc loại, trạng thái, sắp theo ngày đăng mới nhất
+CREATE INDEX IF NOT EXISTS idx_article_public_list
+    ON public.article USING btree (article_type, status, published_at DESC) WHERE (is_deleted = false);
+
+CREATE INDEX IF NOT EXISTS idx_article_category
+    ON public.article USING btree (category_id);
+
+CREATE INDEX IF NOT EXISTS idx_article_created_by
+    ON public.article USING btree (created_by_account_id);
+
+
 -- Completed on 2026-11-25 01:19:49
 
 --

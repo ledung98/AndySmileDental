@@ -40,15 +40,15 @@ export default function PatientPaymentPage() {
 
   return (
     <div className="p-4 md:p-6 max-w-2xl mx-auto space-y-4">
-      <Link to="/patient/bookings" className="text-sm text-teal-700 hover:underline">← Lịch hẹn của tôi</Link>
+      <Link to="/patient/bookings" className="text-sm text-brand hover:underline">← Lịch hẹn của tôi</Link>
       <h1 className="page-title">Thanh toán hóa đơn</h1>
-      {!enabled && <p className="text-amber-800">VNPay sandbox chưa được kích hoạt trên bản này.</p>}
-      {loading && <p className="text-neutral-600">Đang tải hóa đơn...</p>}
-      {error && <p className="rounded-xl bg-red-50 p-4 text-red-700">{error}</p>}
-      {!loading && !error && !invoice && <p className="text-neutral-600">Chưa có hóa đơn cho lịch hẹn này.</p>}
+      {!enabled && <p className="text-warning">VNPay sandbox chưa được kích hoạt trên bản này.</p>}
+      {loading && <p className="text-muted">Đang tải hóa đơn...</p>}
+      {error && <p className="rounded-xl bg-danger-soft p-4 text-danger">{error}</p>}
+      {!loading && !error && !invoice && <p className="text-muted">Chưa có hóa đơn cho lịch hẹn này.</p>}
       {invoice && (
         <div className="card p-5 space-y-4">
-          <p className="text-sm text-neutral-600">Mã lịch hẹn: {invoice.bookingCode}</p>
+          <p className="text-sm text-muted">Mã lịch hẹn: {invoice.bookingCode}</p>
           <div className="space-y-2">
             {invoice.items.map((item) => (
               <div key={item.invoiceItemId} className="flex justify-between gap-3 text-sm">
@@ -57,7 +57,7 @@ export default function PatientPaymentPage() {
               </div>
             ))}
           </div>
-          <div className="flex justify-between border-t border-neutral-200 pt-3 font-medium">
+          <div className="flex justify-between border-t border-line pt-3 font-medium">
             <span>Tổng tiền</span><span>{formatCurrency(invoice.finalAmount)}</span>
           </div>
           {enabled && canCollectInvoice(invoice) ? (
@@ -66,7 +66,7 @@ export default function PatientPaymentPage() {
               {submitting ? "Đang chuyển đến VNPay..." : "Thanh toán qua VNPay"}
             </button>
           ) : (
-            <p className="text-sm text-amber-800">Hóa đơn hiện chưa thể thanh toán qua VNPay.</p>
+            <p className="text-sm text-warning">Hóa đơn hiện chưa thể thanh toán qua VNPay.</p>
           )}
         </div>
       )}

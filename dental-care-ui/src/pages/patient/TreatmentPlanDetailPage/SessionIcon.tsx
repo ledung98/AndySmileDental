@@ -8,7 +8,7 @@ interface SessionIconProps {
 }
 
 export default function SessionIcon({ status }: SessionIconProps) {
-  if (status === 1) return <CheckCircle2 size={18} className="text-dental-500 shrink-0 mt-0.5" />;
-  if (status === 2) return <Circle size={18} className="text-neutral-300 shrink-0 mt-0.5" />;
+  if (status === 1) return <CheckCircle2 size={18} className="text-brand shrink-0 mt-0.5" />;
+  if (status === 2) return <Circle size={18} className="text-placeholder shrink-0 mt-0.5" />;
   return <Clock size={18} className="text-amber-400 shrink-0 mt-0.5" />;
 }

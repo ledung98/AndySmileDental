@@ -1,22 +1,17 @@
-/* Card system — .card và .card-accent dùng trong toàn bộ app */
+/* Card system: .card dùng trong toàn bộ app. Viền line trước, bóng nhẹ sau (extended-rules 7.1 điểm 6) */
 
 .card {
   @apply rounded-2xl p-6;
 
-  /* Nền dùng token — tự đổi theo dark mode vì token được override trong .dark */
+  /* Nền và viền dùng token, tự đổi theo dark mode vì token được override trong .dark */
   background: var(--color-surface-raised);
-  border: 1px solid var(--color-neutral-200);
+  border: 1px solid var(--color-line);
   box-shadow: var(--shadow-card);
 
   transition:
-    box-shadow 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
-}
-
-.card:hover {
-  box-shadow: var(--shadow-raised);
-  border-color: var(--color-dental-200);
+    box-shadow 150ms ease-out,
+    border-color 150ms ease-out,
+    transform 150ms ease-out;
 }
 
 /* Dùng thêm class này cho card có thể click */
@@ -26,16 +21,15 @@
 }
 
 .card-interactive:hover {
-  border-color: var(--color-dental-300);
-  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--color-brand) 35%, var(--color-line));
+  box-shadow: var(--shadow-raised);
 }
 
+/* Giữ tên class cho code cũ; không còn quầng sáng xanh ngoài bảng màu */
 .card-accent {
   @apply rounded-2xl p-6;
 
   background: var(--color-surface-raised);
-  border: 1px solid var(--color-dental-100);
-  box-shadow:
-    0 2px 12px -2px rgba(74, 144, 245, 0.12),
-    var(--shadow-card);
+  border: 1px solid color-mix(in srgb, var(--color-brand) 20%, var(--color-line));
+  box-shadow: var(--shadow-card);
 }

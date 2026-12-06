@@ -47,12 +47,12 @@ export default function PatientTable({
           ) : patients.length === 0 ? (
             <tr>
               <td colSpan={8}>
-                <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4 my-4">
-                  <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                    <Users size={18} className="text-neutral-400" />
+                <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4 my-4">
+                  <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                    <Users size={18} className="text-muted" />
                   </div>
-                  <p className="text-sm font-medium text-neutral-600">Không tìm thấy bệnh nhân nào</p>
-                  <p className="text-xs text-neutral-400 mt-1">Thử thay đổi từ khoá tìm kiếm</p>
+                  <p className="text-sm font-medium text-muted">Không tìm thấy bệnh nhân nào</p>
+                  <p className="text-xs text-muted mt-1">Thử thay đổi từ khoá tìm kiếm</p>
                 </div>
               </td>
             </tr>
@@ -63,10 +63,10 @@ export default function PatientTable({
                 className="cursor-pointer"
                 onClick={() => navigate(`${basePath}/patients/${p.patientId}`)}
               >
-                <td className="font-mono text-xs text-neutral-500">{p.patientCode}</td>
-                <td className="font-medium text-dental-900">{p.fullName}</td>
-                <td>{p.phoneNumber ?? <span className="text-neutral-300">—</span>}</td>
-                <td>{p.email ?? <span className="text-neutral-300">—</span>}</td>
+                <td className="font-mono text-xs text-muted">{p.patientCode}</td>
+                <td className="font-medium text-brand">{p.fullName}</td>
+                <td>{p.phoneNumber ?? <span className="text-placeholder">—</span>}</td>
+                <td>{p.email ?? <span className="text-placeholder">—</span>}</td>
                 <td>{GENDER_LABEL[p.gender] ?? "—"}</td>
                 <td className="text-center">{p.cancelCount} / {p.noshowCount}</td>
                 <td>

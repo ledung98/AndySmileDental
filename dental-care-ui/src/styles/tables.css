@@ -1,43 +1,30 @@
-/* Table system — .data-table dùng cho toàn bộ trang danh sách trong app */
+/* Table system: .data-table dùng cho toàn bộ trang danh sách trong app */
+/* Màu lấy từ token vai trò nên chế độ tối tự đổi, không cần :is(.dark *) riêng */
 
 .data-table {
   @apply w-full text-[14px] border-collapse;
 }
 
+/* Tiêu đề cột: 12px, đậm 600, viết hoa chữ đầu (extended-rules 7.1 điểm 5 và 13) */
 .data-table th {
-  @apply px-5 py-3 text-left text-[12px] font-bold uppercase tracking-wider border-b;
+  @apply px-5 py-3 text-left text-[12px] font-semibold border-b;
 
-  color: var(--color-neutral-500);
+  color: var(--color-muted);
   background: var(--color-surface-subtle);
-  border-color: var(--color-neutral-200);
-}
-
-/* Màu chữ và viền dùng token neutral đã tự đảo trong .dark, chỉ đổi nền ở đây */
-.data-table th:is(.dark *) {
-  background: rgba(30, 41, 59, 0.45);
+  border-color: var(--color-line);
 }
 
 .data-table td {
   @apply px-5 py-3.5 border-b;
 
-  color: var(--color-neutral-600);
-  border-color: var(--color-neutral-100);
-}
-
-.data-table td:is(.dark *) {
-  border-color: rgba(30, 41, 59, 0.7);
+  color: var(--color-ink);
+  border-color: var(--color-line);
 }
 
 .data-table tbody tr {
-  transition:
-    background-color 0.18s ease,
-    box-shadow 0.18s ease;
+  transition: background-color 150ms ease-out;
 }
 
 .data-table tbody tr:hover {
-  background: var(--color-dental-50);
-}
-
-.data-table tbody tr:hover:is(.dark *) {
-  background: rgba(74, 144, 245, 0.08);
+  background: var(--color-brand-soft);
 }

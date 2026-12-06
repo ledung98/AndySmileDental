@@ -14,10 +14,10 @@ interface TableSkeletonBodyProps {
 export default function TableSkeletonBody({ rows = 5, cols = 6 }: TableSkeletonBodyProps) {
   // Chỉ render <tr> thuần — KHÔNG bọc <tbody>, người dùng phải tự đặt bên trong <tbody> của table cha
   return Array.from({ length: rows }).map((_, i) => (
-    <tr key={i} className="border-b border-neutral-100">
+    <tr key={i} className="border-b border-line">
       {Array.from({ length: cols }).map((_, j) => (
         <td key={j} className="px-4 py-3">
-          <div className="h-4 bg-neutral-100 rounded-xl animate-pulse" />
+          <div className="h-4 bg-surface-subtle rounded-xl animate-pulse" />
         </td>
       ))}
     </tr>

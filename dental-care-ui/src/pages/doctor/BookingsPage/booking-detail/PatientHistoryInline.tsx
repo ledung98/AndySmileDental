@@ -24,48 +24,48 @@ export default function PatientHistoryInline({ patientId }: PatientHistoryInline
     return (
       <div className="space-y-1.5">
         {[1, 2].map((i) => (
-          <div key={i} className="h-10 animate-pulse bg-neutral-100 rounded-xl" />
+          <div key={i} className="h-10 animate-pulse bg-surface-subtle rounded-xl" />
         ))}
       </div>
     );
   }
 
   if (history.length === 0) {
-    return <p className="text-xs text-neutral-400">Chưa có lịch sử khám nào trong hệ thống.</p>;
+    return <p className="text-xs text-muted">Chưa có lịch sử khám nào trong hệ thống.</p>;
   }
 
   return (
     <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
       {history.map((rec) => (
-        <div key={rec.medicalRecordId} className="border border-neutral-200 rounded-xl overflow-hidden">
+        <div key={rec.medicalRecordId} className="border border-line rounded-xl overflow-hidden">
           <button
-            className="w-full flex items-start justify-between px-3 py-2 text-left hover:bg-neutral-50 transition-colors"
+            className="w-full flex items-start justify-between px-3 py-2 text-left hover:bg-surface-subtle transition-colors"
             onClick={() => setExpanded(expanded === rec.medicalRecordId ? null : rec.medicalRecordId)}
           >
             <div>
-              <div className="text-xs font-medium text-neutral-700">
+              <div className="text-xs font-medium text-ink">
                 #{rec.bookingCode} · {SERVICE_TYPE_LABEL[rec.serviceType] ?? ""}
               </div>
-              <div className="text-xs text-neutral-400 mt-0.5">{formatDoctorName(rec.doctorName)}</div>
+              <div className="text-xs text-muted mt-0.5">{formatDoctorName(rec.doctorName)}</div>
             </div>
-            <span className="text-neutral-400 text-sm mt-0.5">
+            <span className="text-muted text-sm mt-0.5">
               {expanded === rec.medicalRecordId ? "−" : "+"}
             </span>
           </button>
           {expanded === rec.medicalRecordId && (
-            <div className="px-3 pb-3 pt-1 border-t border-neutral-100 text-xs space-y-1.5 text-neutral-700">
+            <div className="px-3 pb-3 pt-1 border-t border-line text-xs space-y-1.5 text-ink">
               {rec.initialDiagnosis && (
-                <p><span className="text-neutral-400">Chẩn đoán: </span>{rec.initialDiagnosis}</p>
+                <p><span className="text-muted">Chẩn đoán: </span>{rec.initialDiagnosis}</p>
               )}
               {rec.toothPosition && (
-                <p><span className="text-neutral-400">Răng FDI: </span>{rec.toothPosition}</p>
+                <p><span className="text-muted">Răng FDI: </span>{rec.toothPosition}</p>
               )}
               {rec.entries.map((entry) => (
-                <div key={entry.recordEntryId} className="border-l-2 border-neutral-200 pl-2 py-0.5 space-y-0.5">
-                  <div className="font-medium text-neutral-600">
+                <div key={entry.recordEntryId} className="border-l-2 border-line pl-2 py-0.5 space-y-0.5">
+                  <div className="font-medium text-muted">
                     Lần {entry.entryOrder} — {entry.visitDate}
                   </div>
-                  {entry.chiefComplaint && <p className="text-neutral-500">{entry.chiefComplaint}</p>}
+                  {entry.chiefComplaint && <p className="text-muted">{entry.chiefComplaint}</p>}
                   {entry.treatmentNote && <p>{entry.treatmentNote}</p>}
                 </div>
               ))}

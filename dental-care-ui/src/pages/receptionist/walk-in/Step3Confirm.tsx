@@ -39,28 +39,28 @@ export default function Step3Confirm({
   if (bookingResult) {
     return (
       <div className="card text-center space-y-4 py-10">
-        <CheckCircle2 size={48} className="mx-auto text-dental-500" />
+        <CheckCircle2 size={48} className="mx-auto text-brand" />
         <div>
-          <p className="text-lg font-medium text-neutral-800">Tiếp nhận thành công</p>
-          <p className="text-sm text-neutral-500 mt-1">
+          <p className="text-lg font-medium text-ink">Tiếp nhận thành công</p>
+          <p className="text-sm text-muted mt-1">
             Bệnh nhân đã được tiếp nhận và đang chờ khám
           </p>
         </div>
-        <div className="bg-dental-50 rounded-xl px-6 py-4 text-sm space-y-1.5 max-w-xs mx-auto text-left">
+        <div className="bg-brand-soft rounded-xl px-6 py-4 text-sm space-y-1.5 max-w-xs mx-auto text-left">
           <div className="flex justify-between">
-            <span className="text-neutral-500">Mã booking</span>
+            <span className="text-muted">Mã booking</span>
             <span className="font-medium">{bookingResult.bookingCode}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-neutral-500">Bệnh nhân</span>
+            <span className="text-muted">Bệnh nhân</span>
             <span className="font-medium">{bookingResult.patientName}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-neutral-500">Bác sĩ</span>
+            <span className="text-muted">Bác sĩ</span>
             <span className="font-medium">{bookingResult.doctorName}</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-neutral-500">Giờ khám</span>
+            <span className="text-muted">Giờ khám</span>
             <span className="font-medium">
               {fmtTime(bookingResult.startTime)},{" "}
               {new Date(bookingResult.workDate + "T00:00:00").toLocaleDateString("vi-VN", {
@@ -81,31 +81,31 @@ export default function Step3Confirm({
   return (
     <div className="space-y-4">
       <div className="card space-y-3">
-        <h2 className="text-sm font-medium text-neutral-700">Xác nhận thông tin</h2>
+        <h2 className="text-sm font-medium text-ink">Xác nhận thông tin</h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div className="space-y-1.5">
-            <p className="text-xs text-neutral-400 font-medium uppercase tracking-wide">
+            <p className="text-xs text-muted font-medium uppercase tracking-wide">
               Bệnh nhân
             </p>
             <p className="font-medium">{selectedPatient?.fullName}</p>
-            <p className="text-neutral-500">{selectedPatient?.patientCode}</p>
+            <p className="text-muted">{selectedPatient?.patientCode}</p>
             {selectedPatient?.phoneNumber && (
-              <p className="text-neutral-500">{selectedPatient.phoneNumber}</p>
+              <p className="text-muted">{selectedPatient.phoneNumber}</p>
             )}
             {selectedPatient?.allergyNote && (
-              <p className="text-red-500 text-xs">Dị ứng: {selectedPatient.allergyNote}</p>
+              <p className="text-danger text-xs">Dị ứng: {selectedPatient.allergyNote}</p>
             )}
           </div>
 
           <div className="space-y-1.5">
-            <p className="text-xs text-neutral-400 font-medium uppercase tracking-wide">
+            <p className="text-xs text-muted font-medium uppercase tracking-wide">
               Lịch khám
             </p>
             <p className="font-medium">
               {fmtTime(selectedSlot?.startTime ?? "")} –{" "}
               {fmtTime(selectedSlot?.endTime ?? "")}{" "}
-              <span className="text-neutral-400">
+              <span className="text-muted">
                 {selectedSlot?.workDate
                   ? new Date(selectedSlot.workDate + "T00:00:00").toLocaleDateString(
                       "vi-VN",
@@ -114,17 +114,17 @@ export default function Step3Confirm({
                   : ""}
               </span>
             </p>
-            <p className="text-neutral-500">{formatDoctorName(selectedSlot?.doctorName)}</p>
-            <p className="text-neutral-500">{selectedSlot?.serviceName}</p>
+            <p className="text-muted">{formatDoctorName(selectedSlot?.doctorName)}</p>
+            <p className="text-muted">{selectedSlot?.serviceName}</p>
             {selectedSlot?.roomName && (
-              <p className="text-neutral-500">Phòng: {selectedSlot.roomName}</p>
+              <p className="text-muted">Phòng: {selectedSlot.roomName}</p>
             )}
           </div>
         </div>
 
         {bookingNote && (
-          <div className="text-sm text-neutral-600 border-t border-neutral-100 pt-2">
-            <span className="text-neutral-400">Ghi chú: </span>
+          <div className="text-sm text-muted border-t border-line pt-2">
+            <span className="text-muted">Ghi chú: </span>
             {bookingNote}
           </div>
         )}

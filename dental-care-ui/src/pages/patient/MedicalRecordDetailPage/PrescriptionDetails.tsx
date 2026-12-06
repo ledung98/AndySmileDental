@@ -57,29 +57,29 @@ export default function PrescriptionDetails({ bookingId, doctorName }: Prescript
 
   return (
     <section className="card space-y-3" aria-labelledby="prescription-title">
-      <h2 id="prescription-title" className="text-sm font-medium text-neutral-800">Đơn thuốc</h2>
+      <h2 id="prescription-title" className="text-sm font-medium text-ink">Đơn thuốc</h2>
       {loading ? (
         <div className="space-y-2 animate-pulse" aria-label="Đang tải đơn thuốc">
-          <div className="h-4 w-2/3 rounded bg-neutral-100" />
-          <div className="h-4 w-1/2 rounded bg-neutral-100" />
+          <div className="h-4 w-2/3 rounded bg-surface-subtle" />
+          <div className="h-4 w-1/2 rounded bg-surface-subtle" />
         </div>
       ) : error ? (
         <div className="space-y-2 text-sm">
-          <p className="text-red-700">{error}</p>
+          <p className="text-danger">{error}</p>
           <button type="button" className="btn btn-secondary" onClick={() => void loadPrescription()}>Thử tải lại đơn thuốc</button>
         </div>
       ) : prescription ? (
         <>
-          <div className="grid gap-2 text-sm text-neutral-700 sm:grid-cols-2">
-            <p><span className="text-neutral-500">Số đơn: </span>{prescription.bookingCode}</p>
-            <p><span className="text-neutral-500">Ngày kê: </span>{new Date(prescription.createdAt).toLocaleDateString("vi-VN")}</p>
-            <p><span className="text-neutral-500">Bác sĩ: </span>{formatDoctorName(doctorName)}</p>
-            <p><span className="text-neutral-500">Chẩn đoán: </span>{prescription.diagnosis}</p>
+          <div className="grid gap-2 text-sm text-ink sm:grid-cols-2">
+            <p><span className="text-muted">Số đơn: </span>{prescription.bookingCode}</p>
+            <p><span className="text-muted">Ngày kê: </span>{new Date(prescription.createdAt).toLocaleDateString("vi-VN")}</p>
+            <p><span className="text-muted">Bác sĩ: </span>{formatDoctorName(doctorName)}</p>
+            <p><span className="text-muted">Chẩn đoán: </span>{prescription.diagnosis}</p>
           </div>
           <ol className="space-y-2">
             {prescription.items.map((item, index) => (
-              <li key={item.prescriptionItemId} className="rounded-xl border border-neutral-200 p-3 text-sm text-neutral-700">
-                <p className="font-medium text-neutral-900">{index + 1}. {item.medicineName}</p>
+              <li key={item.prescriptionItemId} className="rounded-xl border border-line p-3 text-sm text-ink">
+                <p className="font-medium text-ink">{index + 1}. {item.medicineName}</p>
                 <p>Liều mỗi lần: {item.dosage}</p>
                 <p>Buổi dùng: {doseTimes(item)}</p>
                 <p>Số ngày: {item.days ?? "Không ghi"}</p>
@@ -88,13 +88,13 @@ export default function PrescriptionDetails({ bookingId, doctorName }: Prescript
               </li>
             ))}
           </ol>
-          <p className="text-sm text-neutral-700"><span className="text-neutral-500">Lời dặn: </span>{prescription.advice || "Không có"}</p>
+          <p className="text-sm text-ink"><span className="text-muted">Lời dặn: </span>{prescription.advice || "Không có"}</p>
           <button type="button" className="btn btn-secondary" onClick={() => void handleDownload()} disabled={downloading}>
             {downloading ? "Đang tải..." : "Tải đơn thuốc (PDF)"}
           </button>
         </>
       ) : (
-        <p className="text-sm text-neutral-600">Lần khám này không kê đơn thuốc</p>
+        <p className="text-sm text-muted">Lần khám này không kê đơn thuốc</p>
       )}
     </section>
   );

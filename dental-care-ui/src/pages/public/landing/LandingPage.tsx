@@ -1,122 +1,118 @@
-// ── LandingPage ──
-// File này chỉ làm 2 việc: khai báo SEO meta và sắp xếp thứ tự sections.
-// Mọi data logic → useLandingData.ts
-// Mọi hiệu ứng landing → landingAnimations.css
-// Mọi section → sections/
-// Mọi shared component → components/
-//
-// Thay đổi v2: Bỏ toàn bộ SectionDivider và WaveDivider màu sắc cứng.
-// Nền thống nhất bg-surface xuyên suốt, BackgroundMesh tạo chiều sâu ambient.
-// Mỗi section tự có position: relative + z-index: 1 để nổi lên trên canvas nền.
+// ── LandingPage (thiết kế v3, duyệt ngày 06/12/2026) ──
+// File này chỉ làm 3 việc: khai báo SEO meta, sắp thứ tự section và cuộn tới mục khi mở link có #.
+// Dữ liệu ở useLandingData.ts, giao diện ở landingV3.css (mọi luật bọc trong .lp), từng mục ở sections/.
+// Bản mẫu gốc: doc/ke-hoach/public-redesign/landing-v3/index.html
 
-import "./landingAnimations.css";
-import { useEffect } from "react";
+import "./landingV3.css";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import PublicHeader from "../../../components/layout/shared/PublicHeader";
 import Footer from "../../../components/layout/shared/Footer";
 import FloatingBookingButton from "../../../components/layout/shared/FloatingBookingButton";
 import { useLandingData } from "./useLandingData";
-import BackgroundMesh from "./components/BackgroundMesh";
-import HeroSection from "./sections/HeroSection";
-import WhyUsSection from "./sections/WhyUsSection";
-import ServicesSection from "./sections/ServicesSection";
-import DoctorsSection from "./sections/DoctorsSection";
-import OffersSection from "./sections/OffersSection";
-import CommitmentsSection from "./sections/CommitmentsSection";
-import CTASection from "./sections/CTASection";
+import { useOffscreenPause } from "./useOffscreenPause";
+import { getClinicInfo } from "../../../api/clinicInfoApi";
+import type { ClinicInfo } from "../../../types/clinic";
+import HeroOrbit from "./sections/HeroOrbit";
+import SlotBoard from "./sections/SlotBoard";
+import StoryFilm from "./sections/StoryFilm";
+import PriceMenu from "./sections/PriceMenu";
+import DoctorStrip from "./sections/DoctorStrip";
+import OfferTickets from "./sections/OfferTickets";
+import JourneySection from "./sections/JourneySection";
+import ArticlesMag from "./sections/ArticlesMag";
+import FinalCta from "./sections/FinalCta";
 
-// SEO meta cho trang landing
-function useLandingMeta() {
+const TITLE = "AndySmile Dental | Phòng khám nha khoa, đặt lịch khám online";
+const DESCRIPTION =
+  "Đặt lịch khám nha khoa online tại AndySmile Dental. Xem hồ sơ bác sĩ, lịch còn trống và chi phí dịch vụ trước khi đến khám.";
+
+// Tên dịch vụ cho dải chữ chạy ở hero khi chưa tải được danh sách dịch vụ
+const MARQUEE_FALLBACK = ["Niềng răng", "Trồng Implant", "Tẩy trắng răng", "Bọc răng sứ", "Nha khoa trẻ em", "Cạo vôi răng"];
+const MARQUEE_MAX = 10;
+
+// Thông tin liên hệ thật từ cấu hình phòng khám (Admin sửa ở trang Cấu hình hệ thống), dùng cho nút gọi và JSON-LD
+function useClinicInfo() {
+  const [info, setInfo] = useState<ClinicInfo | null>(null);
   useEffect(() => {
-    document.title = "AndySmile Dental – Phòng Khám Nha Khoa Uy Tín";
-    let desc = document.querySelector('meta[name="description"]');
-    if (!desc) {
-      desc = document.createElement("meta");
-      desc.setAttribute("name", "description");
-      document.head.appendChild(desc);
-    }
-    desc.setAttribute("content", "Đặt lịch khám nha khoa online tại AndySmile Dental. Đội ngũ bác sĩ chuyên môn, cơ sở vật chất hiện đại, quy trình minh bạch chi phí.");
-
-    const ogMeta: Record<string, string> = {
-      "og:title": "AndySmile Dental – Phòng Khám Nha Khoa Uy Tín",
-      "og:description": "Đặt lịch khám nha khoa online. Bác sĩ chuyên môn cao, minh bạch chi phí.",
-      "og:type": "website",
-      "og:url": window.location.href,
-    };
-    Object.entries(ogMeta).forEach(([prop, content]) => {
-      let el = document.querySelector(`meta[property="${prop}"]`);
-      if (!el) { el = document.createElement("meta"); el.setAttribute("property", prop); document.head.appendChild(el); }
-      el.setAttribute("content", content);
-    });
-
-    const ldId = "ld-json-dentist";
-    let ld = document.getElementById(ldId);
-    if (!ld) { ld = document.createElement("script"); ld.setAttribute("type", "application/ld+json"); ld.id = ldId; document.head.appendChild(ld); }
-    ld.textContent = JSON.stringify({
-      "@context": "https://schema.org", "@type": "Dentist",
-      name: "AndySmile Dental",
-      description: "Phòng khám nha khoa uy tín với đội ngũ bác sĩ chuyên môn cao, cơ sở vật chất hiện đại.",
-      url: window.location.origin, telephone: "+84-xxx-xxx-xxx",
-      address: { "@type": "PostalAddress", streetAddress: "Địa chỉ phòng khám", addressLocality: "TP. Hồ Chí Minh", addressCountry: "VN" },
-      openingHours: "Mo-Sa 08:00-17:00", priceRange: "$$",
-    });
-    return () => { document.title = "AndySmile Dental"; };
+    let cancelled = false;
+    getClinicInfo()
+      .then((res) => { if (!cancelled) setInfo(res.data.data ?? null); })
+      .catch(() => { /* lỗi thì ẩn nút gọi và bỏ trường liên hệ khỏi JSON-LD */ });
+    return () => { cancelled = true; };
   }, []);
+  return info;
+}
+
+// Dữ liệu cấu trúc schema.org: chỉ ghi trường đã có thật, không để số điện thoại hay địa chỉ giả
+function buildJsonLd(info: ClinicInfo | null) {
+  const ld: Record<string, unknown> = {
+    "@context": "https://schema.org",
+    "@type": "Dentist",
+    name: info?.name || "AndySmile Dental",
+    description: DESCRIPTION,
+    url: window.location.origin,
+  };
+  if (info?.phone) ld.telephone = info.phone;
+  if (info?.email) ld.email = info.email;
+  if (info?.address) ld.address = { "@type": "PostalAddress", streetAddress: info.address, addressCountry: "VN" };
+  return JSON.stringify(ld);
 }
 
 export default function LandingPage() {
-  useLandingMeta();
   const data = useLandingData();
+  const clinic = useClinicInfo();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const { hash } = useLocation();
+  useOffscreenPause(rootRef);
+
+  // Mở "/#uu-dai" từ menu: chờ dữ liệu dựng xong rồi mới cuộn để không lệch vị trí
+  const ready = !data.loadingServices && !data.loadingDoctors;
+  useEffect(() => {
+    if (!hash || !ready) return;
+    const el = document.getElementById(decodeURIComponent(hash.slice(1)));
+    el?.scrollIntoView({ block: "start" });
+  }, [hash, ready]);
+
+  const names = [...new Set(data.services.map((s) => s.serviceName))].slice(0, MARQUEE_MAX);
 
   return (
-    // Nền trắng sạch làm base — BackgroundMesh thêm chiều sâu phía sau
-    <div
-      className="min-h-screen font-sans antialiased text-neutral-800"
-      style={{ background: "var(--color-surface)", scrollBehavior: "smooth" }}
-      role="document"
-    >
-      {/* Canvas mesh cố định ở background — z-index 0, không che nội dung */}
-      <BackgroundMesh />
+    <div className="landing-root min-h-screen bg-surface">
+      {/* Thẻ head của React 19: tự đưa lên <head>, tự gỡ khi rời trang */}
+      <title>{TITLE}</title>
+      <meta name="description" content={DESCRIPTION} />
+      <meta property="og:title" content={TITLE} />
+      <meta property="og:description" content={DESCRIPTION} />
+      <meta property="og:type" content="website" />
+      <meta property="og:url" content={window.location.origin + "/"} />
+      <script type="application/ld+json">{buildJsonLd(clinic)}</script>
 
-      {/* Header nổi trên mesh */}
-      <div style={{ position: "relative", zIndex: 10 }}>
-        <PublicHeader variant="landing" buttonStyle="draw" />
-      </div>
+      {/* Header và footer nằm ngoài .lp để style của trang chủ không đè lên nút dùng chung */}
+      <PublicHeader variant="landing" buttonStyle="draw" />
 
-      {/* Mọi section đều có position relative + z-index 1 để nổi lên mesh */}
-      <main id="main-content" style={{ position: "relative", zIndex: 1 }}>
-        <HeroSection slogan={data.slogan} sloganPhase={data.sloganPhase} />
-
-        {/* WhyUs giữ nguyên hoàn toàn — đã có cinematic story tốt */}
-        <WhyUsSection />
-
-        {/* Services: redesign sang Accordion ở Bước 2 */}
-        <ServicesSection
-          services={data.services}
-          loadingServices={data.loadingServices}
-          serviceGroups={data.serviceGroups}
+      <main id="main-content" ref={rootRef} className="lp">
+        <HeroOrbit
+          doctorCount={data.loadingDoctors ? null : data.doctors.length}
+          serviceCount={data.loadingServices ? null : data.services.length}
+          marquee={names.length ? names : MARQUEE_FALLBACK}
         />
-
-        {/* Doctors: redesign hover reveal ở Bước 3 */}
-        <DoctorsSection
+        <SlotBoard rows={data.board} loading={data.loadingBoard} departments={data.departments} onPick={data.pickSlot} />
+        <StoryFilm />
+        <PriceMenu services={data.services} loading={data.loadingServices} />
+        <DoctorStrip
           doctors={data.doctors}
-          loadingDoctors={data.loadingDoctors}
-          doctorGroups={data.doctorGroups}
+          loading={data.loadingDoctors}
+          departments={data.departments}
+          board={data.board}
+          onPick={data.pickSlot}
         />
-
-        {/* Offers: redesign Poster Typography ở Bước 4 */}
-        <OffersSection activeOffer={data.activeOffer} />
-
-        {/* Commitments: bỏ teal-50 bg, dùng surface */}
-        <CommitmentsSection />
-
-        {/* CTA: redesign Floating Island ở Bước 4 */}
-        <CTASection />
+        <OfferTickets />
+        <JourneySection />
+        <ArticlesMag articles={data.articles} />
+        <FinalCta phone={clinic?.phone} />
       </main>
 
-      <div style={{ position: "relative", zIndex: 1 }}>
-        <Footer />
-      </div>
-
+      <Footer wide />
       <FloatingBookingButton />
     </div>
   );

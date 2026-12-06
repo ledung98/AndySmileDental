@@ -56,21 +56,21 @@ export default function DentalServiceTable({
               {services.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="py-4">
-                    <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4">
-                      <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                        <Stethoscope size={18} className="text-neutral-400" />
+                    <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4">
+                      <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                        <Stethoscope size={18} className="text-muted" />
                       </div>
-                      <p className="text-sm font-medium text-neutral-600">Chưa có dịch vụ nào</p>
-                      <p className="text-xs text-neutral-400 mt-1">Thêm dịch vụ đầu tiên để bắt đầu quản lý.</p>
+                      <p className="text-sm font-medium text-muted">Chưa có dịch vụ nào</p>
+                      <p className="text-xs text-muted mt-1">Thêm dịch vụ đầu tiên để bắt đầu quản lý.</p>
                     </div>
                   </td>
                 </tr>
               ) : (
                 services.map((svc, i) => (
                   <tr key={svc.serviceId}>
-                    <td className="text-neutral-400">{page * pageSize + i + 1}</td>
+                    <td className="text-muted">{page * pageSize + i + 1}</td>
                     <td>
-                      <div className="font-medium text-neutral-800">{svc.serviceName}</div>
+                      <div className="font-medium text-ink">{svc.serviceName}</div>
                     </td>
                     <td>{svc.departmentName}</td>
                     <td>
@@ -78,16 +78,16 @@ export default function DentalServiceTable({
                         {SERVICE_TYPE_LABELS[svc.serviceType]}
                       </span>
                     </td>
-                    <td className="font-medium text-neutral-700 whitespace-nowrap">
+                    <td className="font-medium text-ink whitespace-nowrap">
                       {formatCurrency(svc.price)}
                     </td>
-                    <td className="text-neutral-500">{svc.durationMinutes} phút</td>
+                    <td className="text-muted">{svc.durationMinutes} phút</td>
                     <td>
                       <span
                         className={`badge ${
                           svc.active
                             ? "badge-success"
-                            : "bg-neutral-100 text-neutral-500"
+                            : "bg-surface-subtle text-muted"
                         }`}
                       >
                         {svc.active ? "Đang hoạt động" : "Vô hiệu"}

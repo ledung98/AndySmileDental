@@ -80,14 +80,14 @@ export default function BookingTable({
             {!isInitialLoad && bookings.length === 0 && !loading && (
               <tr>
                 <td colSpan={6}>
-                  <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4 my-4">
-                    <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                      <CalendarDays size={18} className="text-neutral-400" />
+                  <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4 my-4">
+                    <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                      <CalendarDays size={18} className="text-muted" />
                     </div>
-                    <p className="text-sm font-medium text-neutral-600">
+                    <p className="text-sm font-medium text-muted">
                       Không tìm thấy lịch hẹn nào
                     </p>
-                    <p className="text-xs text-neutral-400 mt-1">
+                    <p className="text-xs text-muted mt-1">
                       Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm
                     </p>
                     <button onClick={onReset} className="btn btn-secondary btn-sm mt-4">
@@ -108,26 +108,26 @@ export default function BookingTable({
                 >
                   <td>
                     <span
-                      className="whitespace-nowrap font-medium text-dental-700 text-xs"
+                      className="whitespace-nowrap font-medium text-brand text-xs"
                       title={booking.bookingCode}
                     >
                       {formatCompactBookingCode(booking.bookingCode)}
                     </span>
                   </td>
                   <td>
-                    <p className="font-medium text-neutral-800 text-sm">
+                    <p className="font-medium text-ink text-sm">
                       {booking.patientName || "—"}
                     </p>
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-muted">
                       {booking.patientPhone || "—"}
                     </p>
                   </td>
                   <td>
-                    <p className="text-sm text-neutral-800">
+                    <p className="text-sm text-ink">
                       {booking.workDate ? formatDate(booking.workDate) : "—"}
                     </p>
                     {booking.startTime && (
-                      <p className="text-xs text-neutral-400">
+                      <p className="text-xs text-muted">
                         {formatTime(booking.startTime)} –{" "}
                         {formatTime(booking.endTime)}
                       </p>
@@ -179,7 +179,7 @@ export default function BookingTable({
 
       {/* Phân trang — không truyền onPageSizeChange vì PageSizeSelect đứng độc lập bên ngoài */}
       {!isInitialLoad && (
-        <div className="px-4 py-3 border-t border-neutral-200">
+        <div className="px-4 py-3 border-t border-line">
           <Pagination
             page={currentPage}
             totalPages={totalPages}

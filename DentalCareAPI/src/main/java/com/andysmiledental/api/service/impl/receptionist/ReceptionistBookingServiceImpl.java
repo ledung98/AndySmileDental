@@ -3,6 +3,8 @@ package com.andysmiledental.api.service.impl.receptionist;
 import com.andysmiledental.api.dto.request.receptionist.EmergencyRescheduleRequest;
 import com.andysmiledental.api.dto.request.receptionist.CancelAfterCheckInRequest;
 import com.andysmiledental.api.dto.request.receptionist.TransferDoctorRequest;
+import com.andysmiledental.api.dto.request.receptionist.LateRescheduleRequest;
+import com.andysmiledental.api.dto.response.receptionist.RescheduleBoardResponse;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.booking.AvailableSlotResponse;
 import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
@@ -38,7 +40,14 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -53,6 +62,234 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
     private final QueueEntryRepository queueEntryRepository;
     private final IdempotencyService idempotencyService;
     private final BookingSsePublisher bookingSsePublisher;
+
+    /** Dựng bảng lịch hôm nay bằng số booking thực, không tin bộ đếm currentSlots. */
+    @Override
+    @Transactional(readOnly = true)
+    public RescheduleBoardResponse getRescheduleBoard(String bookingId) {
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking"));
+        LocalDateTime now = LocalDateTime.now();
+        DoctorSchedule origin = requireLateBooking(booking, now);
+        String doctorId = origin.getDoctor().getStaffId();
+        Integer serviceId = origin.getService().getServiceId();
+        List<DoctorSchedule> own = doctorScheduleRepository.findDailyBoardSlotsForDoctor(
+                doctorId, now.toLocalDate());
+        List<DoctorSchedule> others = doctorScheduleRepository.findDailyBoardSlotsForOtherDoctors(
+                doctorId, now.toLocalDate(), serviceId);
+        List<String> ids = new ArrayList<>();
+        own.forEach(slot -> ids.add(slot.getDoctorScheduleId()));
+        others.forEach(slot -> ids.add(slot.getDoctorScheduleId()));
+        Map<String, Long> counts = new HashMap<>();
+        if (!ids.isEmpty()) {
+            for (Object[] row : bookingRepository.countReservationsByScheduleIds(ids)) {
+                counts.put((String) row[0], ((Number) row[1]).longValue());
+            }
+        }
+        List<RescheduleBoardResponse.SlotInfo> ownSlots = own.stream()
+                .map(slot -> boardSlot(slot, origin, now,
+                        counts.getOrDefault(slot.getDoctorScheduleId(), 0L)))
+                .toList();
+        Map<String, List<RescheduleBoardResponse.OtherSlotInfo>> byDoctor = new LinkedHashMap<>();
+        List<RescheduleBoardResponse.SlotInfo> otherSuggestions = new ArrayList<>();
+        Map<String, String> doctorNames = new HashMap<>();
+        for (DoctorSchedule slot : others) {
+            RescheduleBoardResponse.SlotInfo item = boardSlot(slot, origin, now,
+                    counts.getOrDefault(slot.getDoctorScheduleId(), 0L));
+            if (item.selectable()) {
+                String id = slot.getDoctor().getStaffId();
+                byDoctor.computeIfAbsent(id, ignored -> new ArrayList<>()).add(
+                        new RescheduleBoardResponse.OtherSlotInfo(item.doctorScheduleId(),
+                                item.doctorStaffId(), item.doctorName(), item.startTime(),
+                                item.endTime(), item.serviceName(), item.booked(), item.maxSlots(),
+                                item.state(), true));
+                otherSuggestions.add(item);
+                doctorNames.put(id, slot.getDoctor().getFullName());
+            }
+        }
+        List<RescheduleBoardResponse.OtherDoctor> otherDoctors = byDoctor.entrySet().stream()
+                .map(entry -> new RescheduleBoardResponse.OtherDoctor(entry.getKey(),
+                        doctorNames.get(entry.getKey()), entry.getValue()))
+                .toList();
+        Comparator<RescheduleBoardResponse.SlotInfo> earliest = Comparator
+                .comparing(RescheduleBoardResponse.SlotInfo::startTime)
+                .thenComparing(RescheduleBoardResponse.SlotInfo::doctorScheduleId);
+        RescheduleBoardResponse.SlotInfo suggestion = ownSlots.stream()
+                .filter(RescheduleBoardResponse.SlotInfo::selectable).min(earliest)
+                .orElseGet(() -> otherSuggestions.stream().min(earliest).orElse(null));
+        RescheduleBoardResponse.BookingInfo info = new RescheduleBoardResponse.BookingInfo(
+                bookingId, booking.getPatientProfile().getPatient().getFullName(), serviceId,
+                origin.getService().getServiceName(), doctorId, origin.getDoctor().getFullName(),
+                origin.getDoctorScheduleId(), origin.getStartTime(), origin.getEndTime(),
+                lateMinutes(origin, now));
+        return new RescheduleBoardResponse(info, suggestion, ownSlots, otherDoctors);
+    }
+
+    /** Dời booking đến trễ và check-in sau khi khóa booking cùng hai khung theo thứ tự ổn định. */
+    @Override
+    @Transactional
+    public BookingDetailResponse lateReschedule(String bookingId, LateRescheduleRequest request,
+                                                String actorAccountId, String idempotencyKey) {
+        Booking booking = bookingRepository.findByIdWithLock(bookingId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy booking"));
+        String targetId = request.getTargetScheduleId().trim();
+        String reason = request.getReason() == null ? "" : request.getReason().trim();
+        boolean consent = Boolean.TRUE.equals(request.getPatientConsent());
+        boolean extra = Boolean.TRUE.equals(request.getExtraSlot());
+        boolean agreed = Boolean.TRUE.equals(request.getDoctorAgreed());
+        String payload = "bookingId=" + bookingId + "&targetScheduleId=" + targetId
+                + "&patientConsent=" + consent + "&reason=" + reason
+                + "&extraSlot=" + extra + "&doctorAgreed=" + agreed;
+        var decision = idempotencyService.begin(actorAccountId, "LATE_RESCHEDULE", idempotencyKey, payload);
+        if (decision.replay()) {
+            return mapToDetailResponse(booking);
+        }
+        LocalDateTime now = LocalDateTime.now();
+        DoctorSchedule origin = requireLateBooking(booking, now);
+        String originId = origin.getDoctorScheduleId();
+        if (originId.equals(targetId)) {
+            throw new BadRequestException("Khung đích phải khác khung hiện tại");
+        }
+        if (extra && !agreed) {
+            throw new BadRequestException("Cần xác nhận bác sĩ đã đồng ý nhận thêm");
+        }
+        String firstId = originId.compareTo(targetId) < 0 ? originId : targetId;
+        String secondId = originId.compareTo(targetId) < 0 ? targetId : originId;
+        DoctorSchedule first = doctorScheduleRepository.findByIdWithLock(firstId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy khung: " + firstId));
+        DoctorSchedule second = doctorScheduleRepository.findByIdWithLock(secondId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy khung: " + secondId));
+        DoctorSchedule lockedOrigin = first.getDoctorScheduleId().equals(originId) ? first : second;
+        DoctorSchedule target = first.getDoctorScheduleId().equals(targetId) ? first : second;
+        long booked = bookingRepository.countReservationsByScheduleId(targetId);
+        RescheduleBoardResponse.SlotInfo targetInfo = boardSlot(target, lockedOrigin, now, booked);
+        if (extra) {
+            if (!targetInfo.extendable()) {
+                throw new BadRequestException("Khung này không thể nhận thêm bệnh nhân");
+            }
+            if (booked > target.getMaxSlots()) {
+                throw new ConflictException("Khung này đã vượt số chỗ, vui lòng chọn khung khác");
+            }
+        } else if (!targetInfo.selectable()) {
+            if (target.getService().getServiceId().equals(lockedOrigin.getService().getServiceId())
+                    && target.isActive() && (target.getStatus() == 0 || target.getStatus() == 1)
+                    && target.getWorkDate().equals(now.toLocalDate())
+                    && !LocalDateTime.of(target.getWorkDate(), target.getStartTime()).isAfter(now)
+                    && LocalDateTime.of(target.getWorkDate(), target.getEndTime()).isAfter(now)) {
+                throw new ConflictException("Khung này vừa bắt đầu, vui lòng chọn khung khác");
+            }
+            if (target.getService().getServiceId().equals(lockedOrigin.getService().getServiceId())
+                    && target.isActive() && (target.getStatus() == 0 || target.getStatus() == 1)
+                    && target.getWorkDate().equals(now.toLocalDate())
+                    && LocalDateTime.of(target.getWorkDate(), target.getStartTime()).isAfter(now)
+                    && booked >= target.getMaxSlots()) {
+                throw new ConflictException("Khung này vừa hết chỗ, vui lòng chọn khung khác");
+            }
+            throw new BadRequestException("Khung đích không còn phù hợp để dời lịch");
+        }
+        if (!target.getDoctor().getStaffId().equals(lockedOrigin.getDoctor().getStaffId()) && !consent) {
+            throw new BadRequestException("Cần xác nhận bệnh nhân đồng ý đổi bác sĩ");
+        }
+        Account actor = accountRepository.findById(actorAccountId)
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản lễ tân"));
+        int oldCapacity = target.getMaxSlots();
+        moveLateBooking(booking, lockedOrigin, target, booked, extra);
+        booking.setCheckedInAt(now);
+        booking.setCheckedInBy(actor);
+        booking.setBookingStatus(2);
+        bookingRepository.save(booking);
+        resetConsecutiveNoshowOnArrival(booking.getPatientProfile().getAccount());
+        queueCommandService.createForCheckIn(booking, actor, now);
+        String note = "Đến trễ " + lateMinutes(lockedOrigin, now) + " phút, dời khung "
+                + formatTime(lockedOrigin.getStartTime()) + " sang " + formatTime(target.getStartTime())
+                + " (BS. " + target.getDoctor().getFullName() + ")";
+        if (extra) {
+            note += booked == oldCapacity
+                    ? ". Bác sĩ đồng ý nhận thêm, khung " + formatTime(target.getStartTime())
+                    + " từ " + oldCapacity + " lên " + target.getMaxSlots() + " chỗ"
+                    : ". Bác sĩ đồng ý nhận thêm, vào khung đang diễn ra";
+        }
+        if (!reason.isEmpty()) note += ". Lý do: " + reason;
+        bookingStatusHistoryRepository.save(BookingStatusHistory.builder()
+                .id(UUID.randomUUID().toString()).booking(booking).oldStatus(1).newStatus(2)
+                .changedBy(actor).note(note).build());
+        idempotencyService.succeed(decision, "BOOKING", bookingId);
+        String doctorAccountId = accountRepository.findByStaff_StaffId(target.getDoctor().getStaffId())
+                .map(Account::getAccountId).orElse(null);
+        bookingSsePublisher.publish(SseEventType.BOOKING_CHECKED_IN, bookingId,
+                BookingStatus.values()[2].name(), doctorAccountId, false, false);
+        bookingSsePublisher.publishArrivalsChanged(bookingId, 2,
+                lockedOrigin.getDoctor().getStaffId(), target.getDoctor().getStaffId());
+        return mapToDetailResponse(booking);
+    }
+
+    /** Bắt buộc booking đang BOOKED, đúng ngày và trễ hơn ngưỡng dùng chung. */
+    private DoctorSchedule requireLateBooking(Booking booking, LocalDateTime now) {
+        DoctorSchedule schedule = booking.getDoctorSchedule();
+        if (booking.getBookingStatus() != 1 || schedule == null
+                || !schedule.getWorkDate().equals(now.toLocalDate())) {
+            throw new BadRequestException("Chỉ dời lịch cho booking BOOKED của hôm nay");
+        }
+        if (lateMinutes(schedule, now) <= QueueCommandService.LATE_THRESHOLD_MINUTES) {
+            throw new BadRequestException("Booking chưa trễ hơn 10 phút");
+        }
+        return schedule;
+    }
+
+    /** Tính số phút nguyên để ngưỡng 10 phút giống hàng chờ hiện có. */
+    private int lateMinutes(DoctorSchedule schedule, LocalDateTime now) {
+        return (int) Math.max(0, ChronoUnit.MINUTES.between(
+                LocalDateTime.of(schedule.getWorkDate(), schedule.getStartTime()), now));
+    }
+
+    /** Dùng một quy tắc cho nhãn, khả năng chọn và khả năng thêm chỗ. */
+    private RescheduleBoardResponse.SlotInfo boardSlot(DoctorSchedule slot, DoctorSchedule origin,
+                                                       LocalDateTime now, long booked) {
+        LocalDateTime start = LocalDateTime.of(slot.getWorkDate(), slot.getStartTime());
+        LocalDateTime end = LocalDateTime.of(slot.getWorkDate(), slot.getEndTime());
+        boolean sameDoctor = slot.getDoctor().getStaffId().equals(origin.getDoctor().getStaffId());
+        boolean sameService = slot.getService().getServiceId().equals(origin.getService().getServiceId());
+        boolean different = !slot.getDoctorScheduleId().equals(origin.getDoctorScheduleId());
+        boolean allowedConfirm = sameDoctor ? (slot.getConfirmStatus() == 0 || slot.getConfirmStatus() == 2)
+                : slot.getConfirmStatus() == 2;
+        boolean active = slot.isActive() && (slot.getStatus() == 0 || slot.getStatus() == 1);
+        boolean selectable = different && sameService && allowedConfirm && active
+                && slot.getWorkDate().equals(now.toLocalDate()) && start.isAfter(now)
+                && booked < slot.getMaxSlots();
+        boolean extendable = sameDoctor && different && sameService && allowedConfirm && active
+                && slot.getWorkDate().equals(now.toLocalDate()) && end.isAfter(now) && !selectable;
+        String state = !end.isAfter(now) ? "PAST" : !start.isAfter(now) ? "ONGOING"
+                : slot.getStatus() == 2 ? "LOCKED" : booked >= slot.getMaxSlots() ? "FULL" : "AVAILABLE";
+        return new RescheduleBoardResponse.SlotInfo(slot.getDoctorScheduleId(),
+                slot.getDoctor().getStaffId(), slot.getDoctor().getFullName(), slot.getStartTime(),
+                slot.getEndTime(), slot.getService().getServiceName(), booked, slot.getMaxSlots(),
+                state, selectable, extendable);
+    }
+
+    /** Chuyển khung và đồng bộ số chỗ từ booking thực khi vẫn đang giữ khóa hai khung. */
+    private void moveLateBooking(Booking booking, DoctorSchedule origin, DoctorSchedule target,
+                                 long booked, boolean extra) {
+        if (extra && booked == target.getMaxSlots()) target.setMaxSlots(target.getMaxSlots() + 1);
+        booking.setDoctorSchedule(target);
+        bookingRepository.saveAndFlush(booking);
+        long originCount = bookingRepository.countReservationsByScheduleId(origin.getDoctorScheduleId());
+        long targetCount = bookingRepository.countReservationsByScheduleId(target.getDoctorScheduleId());
+        origin.setCurrentSlots(Math.toIntExact(originCount));
+        target.setCurrentSlots(Math.toIntExact(targetCount));
+        if (origin.getStatus() == 0 || origin.getStatus() == 1) {
+            origin.setStatus(originCount >= origin.getMaxSlots() ? 1 : 0);
+        }
+        if (target.getStatus() == 0 || target.getStatus() == 1) {
+            target.setStatus(targetCount >= target.getMaxSlots() ? 1 : 0);
+        }
+        doctorScheduleRepository.save(origin);
+        doctorScheduleRepository.save(target);
+    }
+
+    /** Định dạng giờ trong lịch sử để lễ tân đọc được chính xác khung đã đổi. */
+    private String formatTime(LocalTime time) {
+        return time.format(DateTimeFormatter.ofPattern("HH:mm"));
+    }
 
     /** Chuyển booking sang bác sĩ khác, cập nhật capacity và Queue trong một transaction. */
     @Override
@@ -255,11 +492,10 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
 
         Pageable pageable = PageRequest.of(page, size);
 
-        // patientName và bookingCode dùng chung 1 keyword: thử cả 2 trường
-        Page<Booking> bookingPage = bookingRepository.searchBookings(
+        // Một keyword khớp mã booking hoặc tên bệnh nhân
+        Page<Booking> bookingPage = bookingRepository.searchBookingsByKeyword(
                 status,
-                normalizedKeyword,   // bookingCode
-                normalizedKeyword,   // patientName
+                normalizedKeyword,
                 workDate,
                 pageable
         );

@@ -1,13 +1,11 @@
-// Bốn chỉ số tháng: doanh thu đã thu, chờ thu, bệnh nhân mới, tỉ lệ hoàn thành, mỗi số kèm so sánh kỳ trước
-import type { AdminCompletionRate, AdminPatientSummary, AdminPendingSummary, AdminRevenueSummary } from '../../../types/dashboard'
-import { formatMillions, formatSignedPercent } from './dashboardUtils'
+// Thẻ chỉ số không trùng nhóm tổng quan theo kỳ: chờ thu và bệnh nhân mới (doanh thu, tỉ lệ hoàn tất nằm ở nhóm tổng quan)
+import type { AdminPatientSummary, AdminPendingSummary } from '../../../types/dashboard'
+import { formatMillions } from './dashboardUtils'
 
 interface Props {
-  revenue: AdminRevenueSummary
   // null khi API hoá đơn chờ thu lỗi, thẻ Chờ thu hiện thông báo thay vì số sai
   pending: AdminPendingSummary | null
   patients: AdminPatientSummary
-  completion: AdminCompletionRate
 }
 
 type Tone = 'good' | 'warn' | 'crit' | 'neutral'
@@ -20,22 +18,10 @@ const TONE_CLASS: Record<Tone, string> = {
   neutral: 'badge badge-neutral',
 }
 
-export default function DashboardKpiCards({ revenue, pending, patients, completion }: Props) {
-  const revenueUp = revenue.paidRevenueThisMonth >= revenue.paidRevenueLastMonth
+export default function DashboardKpiCards({ pending, patients }: Props) {
   const patientDiff = patients.newPatientsThisMonth - patients.newPatientsLastMonth
-  const noShowRate = completion.eligibleAppointmentsThisMonth === 0
-    ? 0
-    : (completion.noShowAppointmentsThisMonth * 100) / completion.eligibleAppointmentsThisMonth
 
   const cards: { label: string; value: string; unit: string; chip: string; tone: Tone; note: string }[] = [
-    {
-      label: 'Doanh thu đã thu',
-      value: formatMillions(revenue.paidRevenueThisMonth),
-      unit: 'tr',
-      chip: formatSignedPercent(revenue.paidRevenueThisMonth, revenue.paidRevenueLastMonth),
-      tone: revenueUp ? 'good' : 'crit',
-      note: 'so với tháng trước',
-    },
     pending
       ? {
           label: 'Chờ thu',
@@ -52,30 +38,22 @@ export default function DashboardKpiCards({ revenue, pending, patients, completi
       unit: '',
       chip: `${patientDiff >= 0 ? '+' : ''}${patientDiff}`,
       tone: patientDiff >= 0 ? 'good' : 'crit',
-      note: 'so với tháng trước',
-    },
-    {
-      label: 'Tỉ lệ hoàn thành',
-      value: completion.completionRate.toLocaleString('vi-VN', { maximumFractionDigits: 1 }),
-      unit: '%',
-      chip: `Không đến ${noShowRate.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%`,
-      tone: noShowRate >= 5 ? 'crit' : noShowRate > 0 ? 'warn' : 'neutral',
-      note: `${completion.eligibleAppointmentsThisMonth} lịch đã qua`,
+      note: 'tháng này so với tháng trước',
     },
   ]
 
   return (
-    <section aria-label="Chỉ số tháng này" className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4">
+    <section aria-label="Chỉ số khác" className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4">
       {cards.map(card => (
         <article key={card.label} className="card flex flex-col gap-2.5 p-5">
-          <span className="text-sm font-medium text-neutral-600">{card.label}</span>
-          <span className="adm-num text-3xl font-medium leading-tight tracking-tight text-neutral-900">
+          <span className="text-sm font-medium text-muted">{card.label}</span>
+          <span className="adm-num text-3xl font-medium leading-tight tracking-tight text-ink">
             {card.value}
-            {card.unit && <span className="ml-1 text-base font-medium text-neutral-500">{card.unit}</span>}
+            {card.unit && <span className="ml-1 text-base font-medium text-muted">{card.unit}</span>}
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <span className={`${TONE_CLASS[card.tone]} adm-num`}>{card.chip}</span>
-            <span className="text-[13px] text-neutral-500">{card.note}</span>
+            <span className="text-[13px] text-muted">{card.note}</span>
           </div>
         </article>
       ))}

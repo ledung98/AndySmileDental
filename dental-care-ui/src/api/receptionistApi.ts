@@ -73,6 +73,60 @@ export const checkIn = (bookingId: string, idempotencyKey: string) =>
     { headers: { "Idempotency-Key": idempotencyKey } },
   );
 
+export interface RescheduleBoardSlot {
+  doctorScheduleId: string;
+  doctorStaffId: string;
+  doctorName: string;
+  startTime: string;
+  endTime: string;
+  serviceName: string;
+  booked: number;
+  maxSlots: number;
+  state: "PAST" | "ONGOING" | "LOCKED" | "FULL" | "AVAILABLE";
+  selectable: boolean;
+  extendable?: boolean;
+}
+
+export interface RescheduleBoardResponse {
+  booking: {
+    bookingId: string;
+    patientName: string;
+    serviceId: number;
+    serviceName: string;
+    doctorStaffId: string;
+    doctorName: string;
+    currentScheduleId: string;
+    startTime: string;
+    endTime: string;
+    lateMinutes: number;
+  };
+  suggestion: RescheduleBoardSlot | null;
+  currentDoctorSlots: RescheduleBoardSlot[];
+  otherDoctors: { doctorStaffId: string; doctorName: string; slots: RescheduleBoardSlot[] }[];
+}
+
+export interface LateRescheduleRequest {
+  targetScheduleId: string;
+  patientConsent: boolean;
+  reason: string;
+  extraSlot: boolean;
+  doctorAgreed: boolean;
+}
+
+// Đọc lịch dời cho booking trễ theo điều kiện do Backend kiểm tra.
+export const getRescheduleBoard = (bookingId: string) =>
+  api.get<ApiResponse<RescheduleBoardResponse>>(
+    `/receptionist/bookings/${bookingId}/reschedule-board`,
+  );
+
+// Dời lịch và xác nhận đến trong cùng lệnh, giữ key cho lần thử lại cùng payload.
+export const lateReschedule = (bookingId: string, data: LateRescheduleRequest, idempotencyKey: string) =>
+  api.post<ApiResponse<BookingDetailResponse>>(
+    `/receptionist/bookings/${bookingId}/late-reschedule`,
+    data,
+    { headers: { "Idempotency-Key": idempotencyKey } },
+  );
+
 // ── Walk-in APIs ──
 
 // Tìm bệnh nhân theo tên, SĐT hoặc mã bệnh nhân

@@ -11,13 +11,13 @@ function PlanCardSkeleton() {
   return (
     <div className="card p-5 animate-pulse space-y-4">
       <div className="flex justify-between">
-        <div className="h-4 bg-neutral-100 rounded w-40" />
-        <div className="h-5 bg-neutral-100 rounded w-20" />
+        <div className="h-4 bg-surface-subtle rounded w-40" />
+        <div className="h-5 bg-surface-subtle rounded w-20" />
       </div>
-      <div className="h-2 bg-neutral-100 rounded w-full" />
+      <div className="h-2 bg-surface-subtle rounded w-full" />
       <div className="space-y-2">
         {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="h-3 bg-neutral-100 rounded w-full" />
+          <div key={i} className="h-3 bg-surface-subtle rounded w-full" />
         ))}
       </div>
     </div>
@@ -47,10 +47,10 @@ export default function TreatmentPlansTab() {
 
   if (plans.length === 0) {
     return (
-      <div className="card p-10 flex flex-col items-center text-neutral-400 text-sm">
+      <div className="card p-10 flex flex-col items-center text-muted text-sm">
         <ClipboardList size={36} className="mb-3 opacity-30" />
         <p>Không có kế hoạch điều trị nào</p>
-        <p className="text-xs mt-1 text-neutral-300">
+        <p className="text-xs mt-1 text-placeholder">
           Kế hoạch niềng răng và implant sẽ hiển thị tại đây
         </p>
       </div>
@@ -61,7 +61,7 @@ export default function TreatmentPlansTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-neutral-500">{plans.length} kế hoạch điều trị</p>
+      <p className="text-sm text-muted">{plans.length} kế hoạch điều trị</p>
       {sorted.map(plan => (
         <TreatmentPlanCard key={plan.treatmentPlanId} plan={plan} />
       ))}

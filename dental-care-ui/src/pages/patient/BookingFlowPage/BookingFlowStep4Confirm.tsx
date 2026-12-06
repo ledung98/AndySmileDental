@@ -71,27 +71,27 @@ export default function BookingFlowStep4Confirm({
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-medium text-neutral-800">Xác nhận đặt lịch</h2>
+      <h2 className="text-lg font-medium text-ink">Xác nhận đặt lịch</h2>
 
       {/* Khung vừa hết chỗ: gợi ý khung thay thế, không tự đổi khi bệnh nhân chưa chọn */}
       {conflict && (
-        <div role="alert" className="rounded-2xl bg-amber-50 border border-amber-200 dark:bg-amber-500/10 dark:border-amber-500/30 p-4 space-y-3">
+        <div role="alert" className="rounded-2xl bg-warning-soft border border-warning/25 p-4 space-y-3">
           <div className="flex gap-2">
-            <AlertTriangle size={16} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" aria-hidden="true" />
+            <AlertTriangle size={16} className="text-warning shrink-0 mt-0.5" aria-hidden="true" />
             <div>
-              <p className="text-sm font-medium text-amber-800 dark:text-amber-200">
-                Khung {conflict.time} vừa có người đặt hết chỗ
+              <p className="text-sm font-medium text-warning">
+                Giờ {conflict.time} vừa kín lịch
               </p>
-              <p className="text-xs text-amber-800 dark:text-amber-200 mt-0.5">
-                Hồ sơ và ghi chú của bạn vẫn giữ nguyên. Chọn một khung gần nhất bên dưới rồi xác nhận lại.
+              <p className="text-xs text-warning mt-0.5">
+                Hồ sơ và ghi chú của bạn vẫn giữ nguyên. Chọn một giờ gần nhất bên dưới rồi xác nhận lại.
               </p>
             </div>
           </div>
           {conflict.loading ? (
-            <p className="text-xs text-amber-800 dark:text-amber-200">Đang tìm khung gần nhất...</p>
+            <p className="text-xs text-warning">Đang tìm giờ gần nhất...</p>
           ) : conflict.alternatives.length === 0 ? (
             <button type="button" className="btn btn-secondary text-xs" onClick={onBack}>
-              Chọn khung giờ khác
+              Chọn giờ khám khác
             </button>
           ) : (
             <div className="flex flex-wrap gap-2">
@@ -112,22 +112,29 @@ export default function BookingFlowStep4Confirm({
       )}
 
       {/* Tóm tắt ở điện thoại; máy tính đã có cột "Lựa chọn của bạn" */}
-      <div className="lg:hidden rounded-2xl border border-dental-100 bg-dental-50/60 dark:bg-dental-500/10 dark:border-dental-500/20 p-4 space-y-1 text-sm">
-        <p className="font-medium text-neutral-800">{selectedService.serviceName}</p>
-        <p className="text-neutral-600">{fmtLongDate(selectedSlot.workDate)} · {timeRange}</p>
-        <p className="text-neutral-600">
+      <div className="lg:hidden rounded-2xl border border-brand/15 bg-brand-soft/60 p-4 space-y-1 text-sm">
+        <p className="font-medium text-ink">{selectedService.serviceName}</p>
+        <p className="text-muted">{fmtLongDate(selectedSlot.workDate)} · {timeRange}</p>
+        <p className="text-muted">
           {selectedSlot.doctorName}
           {selectedSlot.roomName ? ` · ${selectedSlot.roomName}` : ""}
         </p>
-        <p className="text-neutral-600">Chi phí dự kiến: {fmtPrice(selectedService.price)}</p>
+        <p className="text-muted">Chi phí dự kiến: {fmtPrice(selectedService.price)}</p>
       </div>
 
       {/* Đặt cho ai: hồ sơ đã có lịch đang mở được khoá sẵn */}
       <div className="space-y-2.5">
         <p id="booking-profile-label" className="form-label">Đặt cho ai</p>
-        {profiles.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 px-4 py-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-neutral-500">Chưa có hồ sơ bệnh nhân.</p>
+        {!isPatient ? (
+          <div className="rounded-xl border border-brand/15 bg-brand-soft/60 px-4 py-4 flex items-center justify-between gap-3 flex-wrap">
+            <p className="text-sm text-muted">Đăng nhập để chọn hồ sơ và xác nhận lịch.</p>
+            <button type="button" className="btn btn-primary text-xs shrink-0" onClick={onSubmit}>
+              Đăng nhập
+            </button>
+          </div>
+        ) : profiles.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-line bg-surface-subtle px-4 py-4 flex items-center justify-between gap-3">
+            <p className="text-sm text-muted">Chưa có hồ sơ bệnh nhân.</p>
             <button type="button" className="btn btn-secondary text-xs shrink-0" onClick={onCreateProfile}>
               <Plus size={13} /> Tạo hồ sơ
             </button>
@@ -150,23 +157,23 @@ export default function BookingFlowStep4Confirm({
                     className={[
                       "w-full text-left rounded-xl border px-3.5 py-3 transition-colors flex items-center gap-3",
                       lockedDate
-                        ? "border-neutral-100 bg-neutral-50 opacity-75 cursor-not-allowed"
+                        ? "border-line bg-surface-subtle opacity-75 cursor-not-allowed"
                         : selected
-                          ? "border-dental-500 bg-dental-50 dark:bg-dental-500/15"
-                          : "border-neutral-200 bg-white hover:border-dental-300",
+                          ? "border-brand bg-brand-soft"
+                          : "border-line bg-surface-raised hover:border-brand/40",
                     ].join(" ")}
                   >
                     <span
                       className={[
                         "w-9 h-9 rounded-full flex items-center justify-center shrink-0 text-xs font-semibold",
-                        selected ? "bg-dental-600 text-white" : "bg-dental-100 text-dental-700 dark:bg-dental-500/20 dark:text-dental-200",
+                        selected ? "bg-brand text-on-brand" : "bg-brand-soft text-brand",
                       ].join(" ")}
                     >
                       {selected ? <Check size={16} strokeWidth={2.5} aria-hidden="true" /> : initials(p.fullName)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-sm font-medium text-neutral-800 truncate">{p.fullName}</span>
-                      <span className="block text-xs text-neutral-500 mt-0.5">
+                      <span className="block text-sm font-medium text-ink truncate">{p.fullName}</span>
+                      <span className="block text-xs text-muted mt-0.5">
                         {RELATIONSHIP_LABELS[p.relationshipType] ?? "Khác"}
                         {p.defaultProfile ? " · mặc định" : ""}
                       </span>
@@ -179,11 +186,11 @@ export default function BookingFlowStep4Confirm({
               })}
             </div>
             {hiddenCount > 0 && (
-              <button type="button" className="text-xs text-dental-700 dark:text-dental-200 underline underline-offset-2" onClick={() => setShowAllProfiles(true)}>
+              <button type="button" className="text-xs text-brand underline underline-offset-2" onClick={() => setShowAllProfiles(true)}>
                 Xem thêm {hiddenCount} hồ sơ
               </button>
             )}
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs text-muted">
               Mỗi hồ sơ chỉ giữ một lịch hẹn đang chờ khám. Hồ sơ đã có lịch được khoá sẵn.
               {allLocked && " Tất cả hồ sơ đều đang có lịch: huỷ lịch cũ trong Lịch hẹn của tôi hoặc tạo hồ sơ người thân mới."}
             </p>
@@ -198,7 +205,7 @@ export default function BookingFlowStep4Confirm({
 
       <div>
         <label className="form-label" htmlFor="booking-note">
-          Ghi chú cho bác sĩ <span className="text-neutral-400 font-normal">(không bắt buộc)</span>
+          Ghi chú cho bác sĩ <span className="text-muted font-normal">(không bắt buộc)</span>
         </label>
         <textarea
           id="booking-note"
@@ -210,22 +217,22 @@ export default function BookingFlowStep4Confirm({
           onChange={(e) => setNote(e.target.value)}
           aria-describedby="booking-note-count"
         />
-        <p id="booking-note-count" className="text-xs text-neutral-400 text-right mt-1 tabular-nums">
+        <p id="booking-note-count" className="text-xs text-muted text-right mt-1 tabular-nums">
           {note.length}/{NOTE_MAX}
         </p>
       </div>
 
-      <p className="rounded-xl bg-neutral-50 px-4 py-3 text-xs text-neutral-600 leading-relaxed">
+      <p className="rounded-xl bg-surface-subtle px-4 py-3 text-xs text-muted leading-relaxed">
         Lịch được ghi nhận ngay sau khi bấm xác nhận. Bạn có thể huỷ trong mục Lịch hẹn của tôi trước ngày khám.
         Đổi lịch chỉ áp dụng cho lịch tái khám do bác sĩ hẹn.
       </p>
 
       {/* Thanh hành động dính đáy màn hình khi cuộn, để nút xác nhận không bị đẩy xuống dưới danh sách hồ sơ dài */}
-      <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-3 bg-white border-t border-neutral-100 flex items-center gap-3 z-10">
+      <div className="sticky bottom-0 -mx-6 -mb-6 px-6 py-3 bg-surface-raised border-t border-line flex items-center gap-3 z-10">
         <button type="button" className="btn btn-secondary" onClick={onBack} disabled={submitting}>
           <ChevronLeft size={14} /> Quay lại
         </button>
-        <div className="hidden sm:block flex-1 min-w-0 text-xs text-neutral-500 truncate">
+        <div className="hidden sm:block flex-1 min-w-0 text-xs text-muted truncate">
           {fmtLongDate(selectedSlot.workDate)} · {timeRange}
         </div>
         <button
@@ -240,7 +247,7 @@ export default function BookingFlowStep4Confirm({
               Đang xử lý...
             </span>
           ) : (
-            "Xác nhận đặt lịch"
+            isPatient ? "Xác nhận đặt lịch" : "Đăng nhập để xác nhận"
           )}
         </button>
       </div>

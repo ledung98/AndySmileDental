@@ -1,6 +1,7 @@
 package com.andysmiledental.api.service.interfaces.shared;
 
 import com.andysmiledental.api.dto.response.admin.StaffResponse;
+import com.andysmiledental.api.dto.response.clinic.ClinicInfoResponse;
 
 import java.util.List;
 
@@ -14,4 +15,7 @@ public interface IPublicClinicService {
 
     // Lấy chi tiết 1 bác sĩ theo staffId — fallback khi bác sĩ chưa có profileSlug, không yêu cầu đăng nhập
     StaffResponse getDoctorById(String staffId);
+
+    // Thông tin liên hệ công khai (hotline, địa chỉ, giờ làm, bản đồ) từ các key clinic_* của system_config
+    ClinicInfoResponse getClinicInfo();
 }

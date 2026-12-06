@@ -199,12 +199,47 @@
      FONT
   ========================================================= */
 
+  /* Be Vietnam Pro nạp trong main.tsx qua @fontsource */
   --font-sans:
-    "Inter",
+    "Be Vietnam Pro",
     system-ui,
     -apple-system,
     BlinkMacSystemFont,
     "Segoe UI",
     sans-serif;
+
+}
+
+/* Token theo vai trò, bảng màu phương án A (chốt 05/12/2026), quy tắc ở extended-rules mục 7.1 */
+/* Code mới dùng nhóm này; các thang dental, neutral, green, yellow, red, accent ở trên giữ tạm cho code cũ */
+/* static: luôn xuất biến CSS kể cả khi chưa có class nào dùng, để var(--color-brand) dùng được ở mọi nơi */
+/* Giá trị chế độ tối nằm trong base.css, lớp .dark */
+@theme static {
+
+  /* Thương hiệu: nút chính, link, mục đang chọn. Chữ trắng trên brand đạt 5,51:1 */
+  --color-brand: #0A6EA8;
+  --color-brand-hover: #085A8A;
+  --color-brand-soft: #EAF3F9;
+  --color-on-brand: #FFFFFF;
+
+  /* Chữ và viền: ink 14:1, muted 5,3:1, placeholder 4,8:1 trên nền trang */
+  --color-ink: #0F2A3D;
+  --color-muted: #5B6B78;
+  --color-placeholder: #647384;
+  --color-line: #E3E8EC;
+
+  /* Trạng thái: chữ màu đậm trên nền -soft của chính nó đều đạt từ 4,6:1 */
+  --color-success: #1A7A50;
+  --color-success-soft: #E8F4EE;
+  --color-warning: #9A5B00;
+  --color-warning-soft: #FBF1E3;
+  --color-danger: #C23B32;
+  --color-danger-soft: #FBECEB;
+  --color-info: #0A6EA8;
+  --color-info-soft: #EAF3F9;
+
+  /* San hô nhấn: chỉ dùng ở trang công khai và bài viết, không dùng trong trang nội bộ */
+  --color-accent: #B34A31;
+  --color-accent-soft: #FBEEE9;
 
 }

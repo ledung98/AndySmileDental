@@ -26,6 +26,10 @@ public interface IPatientBookingService {
     AvailabilitySummaryResponse getAvailabilitySummary(Integer serviceId, LocalDate fromDate, LocalDate toDate,
                                                        String doctorStaffId);
 
+    // Giờ khám còn chỗ của một bác sĩ trong N ngày tới (mọi dịch vụ), N bị chặn bởi cấu hình
+    List<com.andysmiledental.api.dto.response.booking.DoctorUpcomingSlotResponse> getDoctorUpcomingSlots(
+            String doctorStaffId, int days);
+
     // idempotencyKey có thể null: không có thì xử lý như trước, có thì gửi lại an toàn
     BookingResponse createBooking(CreateBookingRequest request, String accountId, String idempotencyKey);
 

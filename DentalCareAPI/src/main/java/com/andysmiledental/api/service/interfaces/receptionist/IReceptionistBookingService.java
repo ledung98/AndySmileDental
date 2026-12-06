@@ -3,6 +3,8 @@ package com.andysmiledental.api.service.interfaces.receptionist;
 import com.andysmiledental.api.dto.request.receptionist.EmergencyRescheduleRequest;
 import com.andysmiledental.api.dto.request.receptionist.CancelAfterCheckInRequest;
 import com.andysmiledental.api.dto.request.receptionist.TransferDoctorRequest;
+import com.andysmiledental.api.dto.request.receptionist.LateRescheduleRequest;
+import com.andysmiledental.api.dto.response.receptionist.RescheduleBoardResponse;
 import com.andysmiledental.api.dto.response.PageResponse;
 import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
 import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
@@ -12,6 +14,13 @@ import java.time.LocalDate;
 import java.util.List;
 
 public interface IReceptionistBookingService {
+
+    // Xem lịch hôm nay và gợi ý khung cho booking đến trễ.
+    RescheduleBoardResponse getRescheduleBoard(String bookingId);
+
+    // Dời booking đến trễ và xác nhận đến trong cùng transaction.
+    BookingDetailResponse lateReschedule(String bookingId, LateRescheduleRequest request,
+                                         String actorAccountId, String idempotencyKey);
 
     // Lấy danh sách booking hôm nay (hoặc theo ngày chỉ định), hỗ trợ lọc keyword và status
     PageResponse<BookingTaskResponse> getTodayBookings(

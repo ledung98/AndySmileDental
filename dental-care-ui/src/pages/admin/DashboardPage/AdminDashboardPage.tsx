@@ -4,13 +4,14 @@ import type { ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
 import {
   getAdminActionItems,
-  getAdminBookingTrend,
+  getAdminBookingTrendInRange,
   getAdminOperations,
+  getAdminOverview,
   getAdminPeakHours,
+  getAdminPatientSummary,
   getAdminPendingInvoices,
   getAdminRevenueByMonth,
   getAdminServiceRevenue,
-  getAdminStatCards,
   getAdminTopDoctors,
   getAdminTreatmentSummary,
 } from '../../../api/dashboardApi'
@@ -18,6 +19,8 @@ import type {
   AdminActionItems,
   AdminBookingTrend,
   AdminOperationsToday,
+  AdminOverview,
+  AdminPatientSummary,
   AdminPeakHours,
   AdminPendingInvoices,
   AdminPendingSummary,
@@ -30,6 +33,9 @@ import DashboardActionItems from './DashboardActionItems'
 import DashboardDoctors from './DashboardDoctors'
 import DashboardKpiCards from './DashboardKpiCards'
 import DashboardOutcomeChart from './DashboardOutcomeChart'
+import DashboardOverview from './DashboardOverview'
+import { currentMonthValue, RANGE_OPTIONS, resolveRange } from './dashboardRange'
+import type { RangeKey } from './dashboardRange'
 import DashboardPeakHours from './DashboardPeakHours'
 import DashboardRevenueChart from './DashboardRevenueChart'
 import DashboardServiceRevenue from './DashboardServiceRevenue'
@@ -38,9 +44,10 @@ import DashboardTodayStrip from './DashboardTodayStrip'
 import DashboardTreatment from './DashboardTreatment'
 import './adminDashboard.css'
 
-type KpiData = Awaited<ReturnType<typeof getAdminStatCards>>
+type KpiData = AdminPatientSummary
 
 interface DashboardData {
+  overview: AdminOverview
   operations: [AdminOperationsToday, AdminPendingSummary]
   kpis: KpiData
   revenue: [AdminRevenueByMonth, AdminRevenueByMonth]
@@ -53,32 +60,37 @@ interface DashboardData {
 }
 
 type Section = keyof DashboardData
-const SECTIONS: Section[] = ['operations', 'kpis', 'revenue', 'trend', 'peak', 'services', 'treatment', 'doctors', 'actions']
-const TREND_OPTIONS = [7, 14, 30]
+const SECTIONS: Section[] = ['overview', 'operations', 'kpis', 'revenue', 'trend', 'peak', 'services', 'treatment', 'doctors', 'actions']
 
 export default function AdminDashboardPage() {
-  const currentYear = new Date().getFullYear()
   const [data, setData] = useState<Partial<DashboardData>>({})
   const [errors, setErrors] = useState<Section[]>([])
   const [loading, setLoading] = useState<Section[]>([])
-  const [trendDays, setTrendDays] = useState(14)
-  const [revenueYear, setRevenueYear] = useState(currentYear)
   const [lastUpdatedAt, setLastUpdatedAt] = useState<Date | null>(null)
+  // Bộ lọc thời gian dùng chung cho nhóm tổng quan và bảng bác sĩ
+  const [rangeKey, setRangeKey] = useState<RangeKey>('thisMonth')
+  const [pickedMonth, setPickedMonth] = useState(currentMonthValue())
+  const range = resolveRange(rangeKey, pickedMonth)
+  const { from: rangeFrom, to: rangeTo } = range
+  // Biểu đồ doanh thu theo tháng lấy năm của ngày bắt đầu kỳ
+  const revenueYear = Number(rangeFrom.slice(0, 4))
 
-  // Gọi API tương ứng của từng khối, bộ lọc năm và số ngày chỉ ảnh hưởng hai biểu đồ xu hướng
+  // Gọi API tương ứng của từng khối, một bộ lọc thời gian duy nhất điều khiển tổng quan, doanh thu theo tháng,
+  // kết quả lịch hẹn và bác sĩ
   const fetchSection = useCallback(async (section: Section): Promise<DashboardData[Section]> => {
     switch (section) {
+      case 'overview': return getAdminOverview(rangeFrom, rangeTo)
       case 'operations': return getAdminOperations()
-      case 'kpis': return getAdminStatCards()
+      case 'kpis': return getAdminPatientSummary()
       case 'revenue': return Promise.all([getAdminRevenueByMonth(revenueYear), getAdminRevenueByMonth(revenueYear - 1)])
-      case 'trend': return getAdminBookingTrend(trendDays)
+      case 'trend': return getAdminBookingTrendInRange(rangeFrom, rangeTo)
       case 'peak': return getAdminPeakHours(4)
       case 'services': return getAdminServiceRevenue(6)
       case 'treatment': return getAdminTreatmentSummary(3)
-      case 'doctors': return getAdminTopDoctors(5)
+      case 'doctors': return getAdminTopDoctors(5, { from: rangeFrom, to: rangeTo })
       case 'actions': return Promise.all([getAdminActionItems(), getAdminPendingInvoices(10)])
     }
-  }, [revenueYear, trendDays])
+  }, [revenueYear, rangeFrom, rangeTo])
 
   // Tải độc lập từng khối để một API lỗi không làm mất toàn bộ dashboard
   const loadSection = useCallback(async (section: Section) => {
@@ -106,11 +118,13 @@ export default function AdminDashboardPage() {
     mountedRef.current = true
     refreshAll()
   }, [refreshAll])
-  const trendReadyRef = useRef(false)
+  const rangeReadyRef = useRef(false)
   useEffect(() => {
-    if (!trendReadyRef.current) { trendReadyRef.current = true; return }
+    if (!rangeReadyRef.current) { rangeReadyRef.current = true; return }
+    void loadSection('overview')
     void loadSection('trend')
-  }, [trendDays]) // eslint-disable-line react-hooks/exhaustive-deps
+    void loadSection('doctors')
+  }, [rangeFrom, rangeTo]) // eslint-disable-line react-hooks/exhaustive-deps
   const revenueReadyRef = useRef(false)
   useEffect(() => {
     if (!revenueReadyRef.current) { revenueReadyRef.current = true; return }
@@ -137,33 +151,14 @@ export default function AdminDashboardPage() {
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M7.5 3.5c-2.2 0-3.8 1.7-3.8 4.2 0 2.4.8 4.3 1.4 6.6.5 2 .8 5.9 2.4 6.2 1.3.2 1.6-2.6 2.1-4.4.3-1.1.9-1.9 2.4-1.9s2.1.8 2.4 1.9c.5 1.8.8 4.6 2.1 4.4 1.6-.3 1.9-4.2 2.4-6.2.6-2.3 1.4-4.2 1.4-6.6 0-2.5-1.6-4.2-3.8-4.2-1.7 0-2.6 1-4.5 1s-2.8-1-4.5-1z" /></svg>
           </span>
           <div>
-            <p className="text-[13px] font-medium text-neutral-500" aria-live="polite">
+            <p className="text-[13px] font-medium text-muted" aria-live="polite">
               {new Date().toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' })}
               {lastUpdatedAt && ` · cập nhật ${lastUpdatedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`}
             </p>
-            <h1 className="mt-0.5 text-2xl font-medium tracking-tight text-neutral-900">Tổng quan phòng khám</h1>
+            <h1 className="mt-0.5 text-2xl font-medium tracking-tight text-ink">Tổng quan phòng khám</h1>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Số ngày của biểu đồ kết quả lịch hẹn" className="flex gap-1 rounded-xl border border-neutral-200 bg-surface-raised p-1">
-            {TREND_OPTIONS.map(days => (
-              <button
-                key={days}
-                type="button"
-                aria-pressed={trendDays === days}
-                onClick={() => setTrendDays(days)}
-                className={`min-h-9 rounded-lg px-3 text-sm font-medium transition-colors ${trendDays === days ? 'bg-[var(--ad-accent-soft)] text-[var(--ad-accent)]' : 'text-neutral-600 hover:text-neutral-900'}`}
-              >
-                {days} ngày
-              </button>
-            ))}
-          </div>
-          <label className="flex items-center">
-            <span className="sr-only">Năm của biểu đồ doanh thu</span>
-            <select value={revenueYear} onChange={event => setRevenueYear(Number(event.target.value))} className="form-input min-h-11 w-auto py-2">
-              {[currentYear, currentYear - 1, currentYear - 2].map(year => <option key={year} value={year}>Doanh thu {year}</option>)}
-            </select>
-          </label>
           <button type="button" onClick={refreshAll} className="btn btn-secondary min-h-11">
             <RefreshCw size={16} className={isLoading ? 'animate-spin motion-reduce:animate-none' : ''} aria-hidden="true" />
             {isLoading ? 'Đang cập nhật' : 'Làm mới'}
@@ -171,13 +166,43 @@ export default function AdminDashboardPage() {
         </div>
       </header>
 
+      <div role="group" aria-label="Bộ lọc thời gian" className="flex flex-wrap items-center gap-2">
+        <div className="flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-surface-raised p-1">
+          {RANGE_OPTIONS.map(option => (
+            <button
+              key={option.key}
+              type="button"
+              aria-pressed={rangeKey === option.key}
+              onClick={() => setRangeKey(option.key)}
+              className={`min-h-9 rounded-lg px-3 text-sm font-medium transition-colors ${rangeKey === option.key ? 'bg-[var(--ad-accent-soft)] text-[var(--ad-accent)]' : 'text-muted hover:text-ink'}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        {rangeKey === 'pickMonth' && (
+          <label className="flex items-center gap-2 text-sm text-muted">
+            <span>Tháng</span>
+            <input
+              type="month"
+              value={pickedMonth}
+              max={currentMonthValue()}
+              onChange={event => event.target.value && setPickedMonth(event.target.value)}
+              className="form-input min-h-11 w-auto py-2"
+            />
+          </label>
+        )}
+      </div>
+
       {renderSection('operations', 'h-40', 'Không thể tải tình hình vận hành hôm nay.', () => operations && <DashboardTodayStrip operations={operations[0]} pending={operations[1]} />)}
+
+      {renderSection('overview', 'h-96', 'Không thể tải tổng quan theo kỳ.', () => data.overview && <DashboardOverview data={data.overview} periodLabel={range.label} />)}
 
       {errors.includes('kpis')
         ? <ErrorWidget message="Không thể tải chỉ số tháng." onRetry={() => void loadSection('kpis')} />
         : kpis && (operations || errors.includes('operations'))
-          ? <DashboardKpiCards revenue={kpis[1]} patients={kpis[2]} completion={kpis[3]} pending={operations?.[1] ?? null} />
-          : <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4">{Array.from({ length: 4 }, (_, index) => <WidgetSkeleton key={index} height="h-36" />)}</div>}
+          ? <DashboardKpiCards patients={kpis} pending={operations?.[1] ?? null} />
+          : <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4">{Array.from({ length: 2 },(_, index) => <WidgetSkeleton key={index} height="h-36" />)}</div>}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {renderSection('revenue', 'h-80', 'Không thể tải biểu đồ doanh thu.', () => data.revenue && <DashboardRevenueChart current={data.revenue[0]} previous={data.revenue[1]} />)}

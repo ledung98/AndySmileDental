@@ -33,13 +33,13 @@ export default function ScheduleApprovalBulkActions({
   const isDisabled = bulkSubmitting || rejectSubmitting;
 
   return (
-    <div className="card p-3 flex flex-col gap-2 bg-dental-50/40 border-dental-200">
+    <div className="card p-3 flex flex-col gap-2 bg-brand-soft/40 border-brand/25">
       {/* Dòng đếm số lịch đã chọn và nút bỏ chọn */}
       <div className="flex items-center justify-between">
-        <span className="text-sm text-dental-700 font-medium">
+        <span className="text-sm text-brand font-medium">
           Đã chọn {selectAllCrossPage ? totalElements : selectedCount} lịch
           {selectAllCrossPage && (
-            <span className="ml-1 text-xs text-dental-500">(toàn bộ)</span>
+            <span className="ml-1 text-xs text-brand">(toàn bộ)</span>
           )}
         </span>
         <button
@@ -53,12 +53,12 @@ export default function ScheduleApprovalBulkActions({
 
       {/* Banner chọn tất cả xuyên trang — hiện khi đã tick hết trang hiện tại nhưng chưa chọn all cross-page */}
       {allPageSelected && !selectAllCrossPage && totalElements > pageSize && (
-        <div className="flex items-center gap-2 rounded-xl bg-dental-50 border border-dental-200 px-3 py-2 text-sm text-dental-700">
+        <div className="flex items-center gap-2 rounded-xl bg-brand-soft border border-brand/25 px-3 py-2 text-sm text-brand">
           <span>Đã chọn {pageSize} lịch trên trang này.</span>
           <button
             onClick={onSelectAllCrossPage}
             disabled={fetchingAllIds || isDisabled}
-            className="font-medium underline underline-offset-2 hover:text-dental-900 disabled:opacity-50"
+            className="font-medium underline underline-offset-2 hover:text-brand disabled:opacity-50"
           >
             {fetchingAllIds
               ? "Đang tải..."

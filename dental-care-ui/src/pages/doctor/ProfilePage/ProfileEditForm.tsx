@@ -26,7 +26,7 @@ export default function ProfileEditForm({
 }: ProfileEditFormProps) {
   return (
     <div className="card space-y-4">
-      <div className="text-sm font-medium text-neutral-800">
+      <div className="text-sm font-medium text-ink">
         Cập nhật hồ sơ hiển thị
       </div>
       <div className="grid grid-cols-2 gap-4">
@@ -69,7 +69,7 @@ export default function ProfileEditForm({
               {(profile.certificateImages ?? []).map((cert, idx) => (
                 <div key={cert.id} className="relative group">
                   <img src={cert.imageUrl} alt={cert.caption ?? `Bằng cấp ${idx + 1}`}
-                    className="w-24 h-24 object-cover rounded-xl border border-neutral-200" />
+                    className="w-24 h-24 object-cover rounded-xl border border-line" />
                   {/* Nút xóa dùng icon X từ lucide, bo tròn full, cỡ chuẩn */}
                   <button
                     disabled={deletingCertId === cert.id}
@@ -117,7 +117,7 @@ export default function ProfileEditForm({
                 }
               }} />
           </label>
-          <p className="text-xs text-neutral-400 mt-1.5">
+          <p className="text-xs text-muted mt-1.5">
             Ảnh bằng cấp được lưu ngay khi tải lên, không cần nhấn "Lưu thay đổi". Định dạng JPG/PNG/WebP, tối đa 5 MB.
           </p>
         </div>

@@ -63,7 +63,7 @@ export const DAY_LABELS = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 
 // Nhãn trạng thái duyệt slot
 export const CONFIRM_STATUS: Record<number, { label: string; cls: string }> = {
-  0: { label: "Tự tạo", cls: "bg-neutral-100 text-neutral-500" },
+  0: { label: "Tự tạo", cls: "bg-surface-subtle text-muted" },
   1: { label: "Chờ duyệt", cls: "badge-warning" },
   2: { label: "Đã duyệt", cls: "badge-success" },
   3: { label: "Từ chối", cls: "badge-danger" },
@@ -74,5 +74,5 @@ export const SCHEDULE_STATUS: Record<number, { label: string; cls: string }> = {
   0: { label: "Còn chỗ", cls: "badge-success" },
   1: { label: "Đầy", cls: "badge-warning" },
   2: { label: "Khoá", cls: "badge-danger" },
-  3: { label: "Huỷ", cls: "bg-neutral-100 text-neutral-400" },
+  3: { label: "Huỷ", cls: "bg-surface-subtle text-muted" },
 };

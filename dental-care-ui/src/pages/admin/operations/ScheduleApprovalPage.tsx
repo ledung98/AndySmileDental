@@ -70,7 +70,7 @@ export default function ScheduleApprovalPage() {
         }`}
       >
         <div className="overflow-hidden">
-          <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger">
             ⚠️ Đây là các lịch chờ duyệt nhưng ngày làm việc đã trôi qua. Duyệt
             không còn ý nghĩa với các lịch này — chỉ có thể từ chối để dọn dẹp.
           </div>
@@ -109,7 +109,7 @@ export default function ScheduleApprovalPage() {
       )}
 
       {loadError && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger">
           <span>{loadError} Dữ liệu gần nhất vẫn được giữ lại.</span>
           <button
             type="button"

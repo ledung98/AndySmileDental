@@ -62,7 +62,7 @@ export function ImplantSessionsSection({ planId, sessions, isActive, onChanged }
 
   return (
     <div className="card space-y-4">
-      <h3 className="text-sm font-semibold text-neutral-800">Các giai đoạn điều trị</h3>
+      <h3 className="text-sm font-semibold text-ink">Các giai đoạn điều trị</h3>
 
       <table className="data-table">
         <thead>
@@ -109,13 +109,13 @@ export function ImplantSessionsSection({ planId, sessions, isActive, onChanged }
           ))}
           {sessions.length === 0 && (
             <tr>
-              <td colSpan={6} className="text-center text-neutral-400">Chưa có giai đoạn nào</td>
+              <td colSpan={6} className="text-center text-muted">Chưa có giai đoạn nào</td>
             </tr>
           )}
         </tbody>
       </table>
 
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         Việc thu tiền từng giai đoạn do Thu ngân (Admin) thực hiện tại trang Thu ngân, không thực hiện ở đây.
       </p>
 
@@ -126,7 +126,7 @@ export function ImplantSessionsSection({ planId, sessions, isActive, onChanged }
               + Thêm giai đoạn mới
             </button>
           ) : (
-            <div className="space-y-3 border-t border-neutral-100 pt-3">
+            <div className="space-y-3 border-t border-line pt-3">
               <div>
                 <label className="form-label">Tên giai đoạn</label>
                 <input

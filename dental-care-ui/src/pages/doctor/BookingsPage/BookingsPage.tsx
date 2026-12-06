@@ -255,8 +255,8 @@ export default function BookingsPage() {
           <h1 className="page-title">Danh sách bệnh nhân</h1>
           <p className="page-subtitle">{fmtDate(date)} · {totalElements} bệnh nhân</p>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-neutral-400">
-          {refreshing ? <Loader2 size={12} className="animate-spin text-dental-500" /> : <RefreshCw size={12} />}
+        <div className="flex items-center gap-1.5 text-xs text-muted">
+          {refreshing ? <Loader2 size={12} className="animate-spin text-brand" /> : <RefreshCw size={12} />}
           Tự động cập nhật khi có thay đổi
         </div>
       </div>

@@ -26,6 +26,11 @@ export interface ServiceRevenue { serviceName: string; revenue: number; bookingC
 export interface AdminServiceRevenue { month: number; year: number; services: ServiceRevenue[] }
 export interface UpcomingTreatmentSession { treatmentPlanId: string; patientCode: string; planType: number | null; planTitle: string | null; completedSessions: number | null; totalSessions: number | null; plannedDate: string; overdue: boolean }
 export interface AdminTreatmentSummary { activeBraces: number; activeImplant: number; activeOther: number; dueNext7Days: number; overdue: number; sessions: UpcomingTreatmentSession[] }
+// Tổng quan theo kỳ: bốn chỉ số kỳ này và kỳ trước, phần trăm thay đổi (null khi kỳ trước bằng 0), xu hướng theo ngày
+export interface OverviewPeriod { revenue: number; completedVisits: number; finalizedBookings: number; completionRate: number; lostRate: number }
+export interface OverviewChange { revenue: number | null; completedVisits: number | null; completionRate: number | null; lostRate: number | null }
+export interface OverviewDailyPoint { date: string; revenue: number; completedVisits: number }
+export interface AdminOverview { from: string; to: string; previousFrom: string; previousTo: string; current: OverviewPeriod; previous: OverviewPeriod; change: OverviewChange; trend: OverviewDailyPoint[] }
 export interface AdminActionItems { pendingScheduleApprovals: number; noShowToday: number; overdueFollowUps: number; overduePendingInvoices: number }
 
 export interface DoctorTodayStats { totalBookingsToday: number; completedBookingsToday: number; waitingBookingsToday: number; completedSessionsThisMonth: number; completedSessionsLastMonth: number; contributedRevenueThisMonth: number; contributedRevenueLastMonth: number }

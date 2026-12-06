@@ -42,24 +42,24 @@ export default function MedicalHistoryTab({ patientId, navigate, basePath }: Pro
       {loading ? (
         <div className="space-y-3 animate-pulse">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-24 bg-neutral-100 rounded-xl" />
+            <div key={i} className="h-24 bg-surface-subtle rounded-xl" />
           ))}
         </div>
       ) : bookings.length === 0 ? (
-        <div className="card py-12 text-center text-neutral-400 text-sm">Chưa có lần khám nào</div>
+        <div className="card py-12 text-center text-muted text-sm">Chưa có lần khám nào</div>
       ) : (
         <div className="space-y-3">
           {bookings.map((b) => (
             <div key={b.bookingId} className="card p-4 space-y-2">
               <div className="flex justify-between items-start">
                 <div>
-                  <p className="font-medium text-sm text-neutral-800">{formatDate(b.workDate)}</p>
-                  <p className="text-xs text-neutral-500 mt-0.5">{b.doctorName ?? "—"}</p>
+                  <p className="font-medium text-sm text-ink">{formatDate(b.workDate)}</p>
+                  <p className="text-xs text-muted mt-0.5">{b.doctorName ?? "—"}</p>
                 </div>
                 <span className="badge badge-success text-xs">{b.bookingStatusLabel}</span>
               </div>
-              <div className="text-sm text-neutral-600">
-                <span className="text-neutral-400">Dịch vụ:</span> {b.serviceName ?? "—"}
+              <div className="text-sm text-muted">
+                <span className="text-muted">Dịch vụ:</span> {b.serviceName ?? "—"}
               </div>
               <button
                 className="btn btn-secondary btn-sm"
@@ -81,7 +81,7 @@ export default function MedicalHistoryTab({ patientId, navigate, basePath }: Pro
           >
             Trước
           </button>
-          <span className="text-sm text-neutral-500 self-center">
+          <span className="text-sm text-muted self-center">
             Trang {page + 1} / {totalPages}
           </span>
           <button

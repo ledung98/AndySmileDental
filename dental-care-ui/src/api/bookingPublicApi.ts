@@ -119,6 +119,17 @@ export const getPublicAvailability = (
     params: { serviceId, fromDate, toDate, doctorStaffId },
   })
 
+// Giờ khám còn chỗ của một bác sĩ trong N ngày tới (mọi dịch vụ): khối "Lịch khám 7 ngày tới" ở trang bác sĩ
+export interface DoctorUpcomingSlotItem extends AvailableSlotItem {
+  serviceId: number
+}
+
+export const getDoctorUpcomingSlots = (doctorStaffId: string, days = 7) =>
+  axiosInstance.get<ApiResponse<DoctorUpcomingSlotItem[]>>(
+    `/public/booking/doctors/${encodeURIComponent(doctorStaffId)}/upcoming-slots`,
+    { params: { days } },
+  )
+
 // Bước 4: tạo booking cho bệnh nhân đã đăng nhập — cần token PATIENT
 // idempotencyKey giữ nguyên khi bấm lại cùng một lựa chọn để Backend trả lại đúng lịch đã tạo, không tạo trùng
 export const createPatientBooking = (data: CreatePatientBookingPayload, idempotencyKey: string) =>

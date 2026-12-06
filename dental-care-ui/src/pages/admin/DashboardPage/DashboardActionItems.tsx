@@ -40,23 +40,23 @@ export default function DashboardActionItems({ items, invoices, overdueHours }: 
   return (
     <article aria-labelledby="actions-title" className="card flex flex-col gap-3 p-5 md:p-6">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="actions-title" className="text-base font-medium text-neutral-900">Cần xử lý</h2>
-        <span className="adm-num text-[13px] text-neutral-500">{rows.length} việc</span>
+        <h2 id="actions-title" className="text-base font-medium text-ink">Cần xử lý</h2>
+        <span className="adm-num text-[13px] text-muted">{rows.length} việc</span>
       </div>
       {rows.length === 0 ? (
-        <div className="flex flex-col items-center gap-1 rounded-xl bg-neutral-50 px-4 py-8 text-center">
-          <p className="text-sm font-medium text-neutral-800">Không có việc tồn đọng</p>
-          <p className="text-xs text-neutral-500">Hoá đơn, lịch duyệt và tái khám đều đúng hạn.</p>
+        <div className="flex flex-col items-center gap-1 rounded-xl bg-surface-subtle px-4 py-8 text-center">
+          <p className="text-sm font-medium text-ink">Không có việc tồn đọng</p>
+          <p className="text-xs text-muted">Hoá đơn, lịch duyệt và tái khám đều đúng hạn.</p>
         </div>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {rows.map(row => (
-            <li key={row.key} className="flex items-center gap-3 rounded-xl bg-neutral-50 px-3.5 py-3">
+            <li key={row.key} className="flex items-center gap-3 rounded-xl bg-surface-subtle px-3.5 py-3">
               <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-full ${SEVERITY[row.severity].dot}`} />
               <span className="sr-only">{SEVERITY[row.severity].label}: </span>
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="text-sm font-medium text-neutral-800">{row.title}</span>
-                <span className="truncate text-xs text-neutral-500">{row.sub}</span>
+                <span className="text-sm font-medium text-ink">{row.title}</span>
+                <span className="truncate text-xs text-muted">{row.sub}</span>
               </span>
               <Link to={row.to} className="btn btn-secondary min-h-9 shrink-0 px-3 text-[13px]">{row.action}</Link>
             </li>

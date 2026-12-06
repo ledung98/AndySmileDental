@@ -23,7 +23,7 @@ function RowSkeleton() {
     <tr className="animate-pulse">
       {Array.from({ length: 5 }).map((_, i) => (
         <td key={i} className="px-4 py-3">
-          <div className="h-4 bg-neutral-100 rounded w-full" />
+          <div className="h-4 bg-surface-subtle rounded w-full" />
         </td>
       ))}
     </tr>
@@ -60,7 +60,7 @@ export default function HistoryTab() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-neutral-500">{totalElements} lần khám đã hoàn thành</p>
+      <p className="text-sm text-muted">{totalElements} lần khám đã hoàn thành</p>
 
       <div className="card p-0 overflow-x-auto">
         <table className="data-table w-full">
@@ -77,7 +77,7 @@ export default function HistoryTab() {
             {showSkeleton && Array.from({ length: 5 }).map((_, i) => <RowSkeleton key={i} />)}
             {!loading && bookings.length === 0 && (
               <tr>
-                <td colSpan={5} className="py-16 text-center text-sm text-neutral-400">
+                <td colSpan={5} className="py-16 text-center text-sm text-muted">
                   <Stethoscope size={32} className="mx-auto mb-2 opacity-30" />
                   Chưa có lần khám nào hoàn thành
                 </td>
@@ -85,19 +85,19 @@ export default function HistoryTab() {
             )}
             {bookings.map(b => (
               <tr key={b.bookingId}>
-                <td className="px-4 py-3 text-sm font-medium text-neutral-700 whitespace-nowrap">
+                <td className="px-4 py-3 text-sm font-medium text-ink whitespace-nowrap">
                   {fmtDate(b.workDate)}
-                  <div className="text-xs text-neutral-400">
+                  <div className="text-xs text-muted">
                     {fmtTime(b.startTime)}
                   </div>
                 </td>
-                <td className="px-4 py-3 text-xs text-neutral-500 whitespace-nowrap">
+                <td className="px-4 py-3 text-xs text-muted whitespace-nowrap">
                   {b.bookingCode}
                 </td>
-                <td className="px-4 py-3 text-sm text-neutral-600">
+                <td className="px-4 py-3 text-sm text-muted">
                   {b.serviceName}
                 </td>
-                <td className="px-4 py-3 text-sm text-neutral-600">
+                <td className="px-4 py-3 text-sm text-muted">
                   {b.doctorName ?? "—"}
                 </td>
                 <td className="px-4 py-3">
@@ -115,7 +115,7 @@ export default function HistoryTab() {
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-neutral-500">
+        <div className="flex items-center justify-between text-sm text-muted">
           <span>Trang {page + 1} / {totalPages}</span>
           <div className="flex gap-1">
             <button

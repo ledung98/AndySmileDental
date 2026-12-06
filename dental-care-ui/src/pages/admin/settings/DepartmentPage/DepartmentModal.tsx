@@ -53,14 +53,14 @@ export default function DepartmentModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs animate-fadeIn">
       <DialogA11y onClose={onClose} />
-      <div className="bg-white rounded-2xl border border-neutral-200 w-full max-w-md p-6 shadow-xl">
-        <h2 className="text-lg font-semibold text-neutral-800 mb-5">
+      <div className="bg-surface-raised rounded-2xl border border-line w-full max-w-md p-6 shadow-xl">
+        <h2 className="text-lg font-semibold text-ink mb-5">
           {editing ? "Chỉnh sửa khoa" : "Thêm khoa mới"}
         </h2>
         <div className="space-y-4">
           <div>
             <label className="form-label mb-1.5 block">
-              Tên khoa <span className="text-red-500">*</span>
+              Tên khoa <span className="text-danger">*</span>
             </label>
             <input
               value={name}

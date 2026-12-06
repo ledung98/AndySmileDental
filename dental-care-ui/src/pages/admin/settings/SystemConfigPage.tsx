@@ -169,15 +169,15 @@ export default function SystemConfigPage() {
             {Array.from({ length: 7 }).map((_, i) => (
               <div
                 key={i}
-                className="h-12 rounded-xl bg-neutral-100 animate-pulse"
+                className="h-12 rounded-xl bg-surface-subtle animate-pulse"
               />
             ))}
           </div>
         ) : filtered.length === 0 ? (
           // Empty state
-          <div className="flex flex-col items-center justify-center py-20 text-neutral-400">
+          <div className="flex flex-col items-center justify-center py-20 text-muted">
             <svg
-              className="w-16 h-16 mb-4 text-neutral-300"
+              className="w-16 h-16 mb-4 text-placeholder"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -214,7 +214,7 @@ export default function SystemConfigPage() {
                 const meta = CONFIG_LABELS[config.configKey];
                 return (
                   <tr key={config.configKey}>
-                    <td className="font-medium text-dental-800">
+                    <td className="font-medium text-brand">
                       {meta?.label ?? config.configKey}
                     </td>
                     <td>
@@ -227,10 +227,10 @@ export default function SystemConfigPage() {
                         {config.configValue}
                       </span>
                     </td>
-                    <td className="text-neutral-500 text-sm max-w-xs">
+                    <td className="text-muted text-sm max-w-xs">
                       {config.description ?? meta?.hint ?? "—"}
                     </td>
-                    <td className="text-neutral-400 text-sm whitespace-nowrap">
+                    <td className="text-muted text-sm whitespace-nowrap">
                       {formatDateTime(config.updatedAt)}
                     </td>
                     <td>
@@ -254,10 +254,10 @@ export default function SystemConfigPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm">
           <DialogA11y onClose={() => setEditTarget(null)} />
           <div className="card w-full max-w-md p-6 space-y-4 rounded-xl">
-            <h2 className="text-lg font-medium text-dental-800">
+            <h2 className="text-lg font-medium text-brand">
               Chỉnh sửa cấu hình
             </h2>
-            <p className="text-sm text-neutral-500 font-mono bg-neutral-50 px-3 py-1.5 rounded-xl">
+            <p className="text-sm text-muted font-mono bg-surface-subtle px-3 py-1.5 rounded-xl">
               {editTarget.key}
             </p>
 
@@ -275,7 +275,7 @@ export default function SystemConfigPage() {
                 disabled={submitting}
               />
               {CONFIG_LABELS[editTarget.key] && (
-                <p className="text-xs text-neutral-400 mt-1">
+                <p className="text-xs text-muted mt-1">
                   {CONFIG_LABELS[editTarget.key].hint}
                 </p>
               )}

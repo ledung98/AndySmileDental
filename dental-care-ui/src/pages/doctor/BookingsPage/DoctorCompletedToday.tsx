@@ -24,33 +24,33 @@ export default function DoctorCompletedToday({ tasks }: DoctorCompletedTodayProp
         aria-expanded={open}
       >
         <div className="flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-teal-50 text-teal-600">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-soft text-brand">
             <CheckCircle2 size={19} />
           </span>
           <div>
-            <h2 className="font-medium text-neutral-900">Đã khám và bàn giao hôm nay</h2>
-            <p className="mt-0.5 text-sm text-neutral-500">
+            <h2 className="font-medium text-ink">Đã khám và bàn giao hôm nay</h2>
+            <p className="mt-0.5 text-sm text-muted">
               {tasks.length} ca, mở lại để xem hoặc bổ sung hồ sơ trong thời gian cho phép
             </p>
           </div>
         </div>
-        <ChevronDown size={18} className={`text-neutral-400 transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown size={18} className={`text-muted transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="border-t border-neutral-100 px-5 pb-4">
+        <div className="border-t border-line px-5 pb-4">
           {tasks.map((task) => {
             const waitingPayment = task.bookingStatus === 7;
             const needsNewInvoice = waitingPayment && task.collectionFlow == null;
             return (
-              <div key={task.bookingId} className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 py-3 last:border-b-0">
+              <div key={task.bookingId} className="flex flex-wrap items-center justify-between gap-3 border-b border-line py-3 last:border-b-0">
                 <div className="flex min-w-0 items-center gap-3">
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${waitingPayment ? "bg-amber-50 text-amber-600" : "bg-teal-50 text-teal-600"}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${waitingPayment ? "bg-warning-soft text-warning" : "bg-brand-soft text-brand"}`}>
                     {waitingPayment ? <ReceiptText size={17} /> : <CheckCircle2 size={17} />}
                   </span>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-neutral-900">{task.patientName}</p>
-                    <p className="mt-0.5 text-xs text-neutral-500">
+                    <p className="truncate text-sm font-medium text-ink">{task.patientName}</p>
+                    <p className="mt-0.5 text-xs text-muted">
                       {fmtTime(task.startTime)} · {task.serviceName} · {task.bookingCode}
                     </p>
                   </div>

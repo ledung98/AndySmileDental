@@ -21,10 +21,10 @@ export default function DashboardRevenueChart({ current, previous }: Props) {
     <article aria-labelledby="rev-chart-title" className="card flex flex-col gap-4 p-5 md:p-6">
       <div className="flex flex-wrap justify-between gap-3">
         <div>
-          <h2 id="rev-chart-title" className="text-base font-medium text-neutral-900">Doanh thu đã thu theo tháng</h2>
-          <p className="mt-1 text-[13px] text-neutral-500">Hoá đơn đã thanh toán, đơn vị triệu đồng</p>
+          <h2 id="rev-chart-title" className="text-base font-medium text-ink">Doanh thu đã thu theo tháng</h2>
+          <p className="mt-1 text-[13px] text-muted">Hoá đơn đã thanh toán, đơn vị triệu đồng</p>
         </div>
-        <div className="flex items-center gap-4 text-[13px] text-neutral-600">
+        <div className="flex items-center gap-4 text-[13px] text-muted">
           <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-[var(--ad-done)]" />{current.year}</span>
           <span className="flex items-center gap-1.5"><span aria-hidden="true" className="w-4 border-t-2 border-dashed border-[var(--ad-prev)]" />{previous.year}</span>
         </div>

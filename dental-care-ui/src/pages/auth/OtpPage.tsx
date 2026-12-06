@@ -40,8 +40,8 @@ export default function OtpPage() {
   };
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex flex-col justify-center items-center px-6">
-      <div className="w-full max-w-sm bg-white border border-neutral-200 rounded-2xl p-8">
+    <div className="min-h-screen bg-surface-subtle flex flex-col justify-center items-center px-6">
+      <div className="w-full max-w-sm bg-surface-raised border border-line rounded-2xl p-8">
         {/* Header */}
         <div className="flex flex-col items-center mb-8">
           <img
@@ -49,11 +49,11 @@ export default function OtpPage() {
             alt="logo"
             className="w-12 h-12 object-contain mb-3"
           />
-          <h1 className="text-neutral-800 text-xl font-medium">Xác thực OTP</h1>
-          <p className="text-neutral-400 text-sm text-center mt-1">
+          <h1 className="text-ink text-xl font-medium">Xác thực OTP</h1>
+          <p className="text-muted text-sm text-center mt-1">
             Mã OTP đã được gửi về email đăng ký
           </p>
-          <span className="text-dental-600 text-sm font-medium mt-1">
+          <span className="text-brand text-sm font-medium mt-1">
             {phoneNumber}
           </span>
         </div>
@@ -61,14 +61,14 @@ export default function OtpPage() {
         {/* Input OTP */}
         <div className="space-y-4">
           <div>
-            <label className="block text-sm text-neutral-600 mb-1.5">
+            <label className="block text-sm text-muted mb-1.5">
               Mã OTP (6 số)
             </label>
             <input
               type="text"
               maxLength={6}
               inputMode="numeric"
-              className="w-full bg-white border border-neutral-200 rounded-xl px-4 py-3 text-center text-xl tracking-[0.5em] text-neutral-800 outline-none focus:border-dental-500 transition-colors"
+              className="w-full bg-surface-raised border border-line rounded-xl px-4 py-3 text-center text-xl tracking-[0.5em] text-ink outline-none focus:border-brand transition-colors"
               placeholder="------"
               value={otp}
               onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
@@ -78,13 +78,13 @@ export default function OtpPage() {
           <button
             disabled={submitting}
             onClick={handleVerify}
-            className="w-full bg-dental-600 hover:bg-dental-700 disabled:opacity-50 text-white rounded-xl py-2.5 text-sm font-medium transition-colors"
+            className="w-full bg-brand hover:bg-brand-hover disabled:opacity-50 text-on-brand rounded-xl py-2.5 text-sm font-medium transition-colors"
           >
             {submitting ? "Đang xác thực..." : "Xác nhận"}
           </button>
           <button
             onClick={() => navigate("/login")}
-            className="w-full text-sm text-neutral-400 hover:text-neutral-600 transition-colors py-1"
+            className="w-full text-sm text-muted hover:text-muted transition-colors py-1"
           >
             Quay lại đăng nhập
           </button>

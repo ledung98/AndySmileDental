@@ -72,14 +72,14 @@ export default function StaffTable({
             {items.length === 0 ? (
               <tr>
                 <td colSpan={colCount} className="py-4 px-4">
-                  <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center">
-                    <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                      <Users size={18} className="text-neutral-400" />
+                  <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center">
+                    <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                      <Users size={18} className="text-muted" />
                     </div>
-                    <p className="text-sm font-medium text-neutral-600">
+                    <p className="text-sm font-medium text-muted">
                       Không tìm thấy {tabLabel.toLowerCase()} nào
                     </p>
-                    <p className="text-xs text-neutral-400 mt-1">
+                    <p className="text-xs text-muted mt-1">
                       Thử thay đổi bộ lọc hoặc thêm {tabLabel.toLowerCase()} mới
                     </p>
                   </div>
@@ -96,9 +96,9 @@ export default function StaffTable({
                         `/admin/${isDoctor ? "doctors" : "staff"}/${doc.staffId}`
                       )
                     }
-                    className="cursor-pointer hover:bg-neutral-50 transition-colors"
+                    className="cursor-pointer hover:bg-surface-subtle transition-colors"
                   >
-                    <td className="text-center font-medium text-neutral-400">{stt}</td>
+                    <td className="text-center font-medium text-muted">{stt}</td>
                     <td>
                       <div className="flex items-center gap-3">
                         {doc.avatarUrl ? (
@@ -108,12 +108,12 @@ export default function StaffTable({
                             alt="avatar"
                           />
                         ) : (
-                          <div className="w-9 h-9 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 text-sm font-semibold shrink-0">
+                          <div className="w-9 h-9 rounded-full bg-brand-soft flex items-center justify-center text-brand text-sm font-semibold shrink-0">
                             {doc.fullName.charAt(0)}
                           </div>
                         )}
                         <div className="flex flex-col">
-                          <span className="font-semibold text-neutral-900">
+                          <span className="font-semibold text-ink">
                             {doc.fullName}
                           </span>
                           {doc.headOfDepartment && (

@@ -2,6 +2,7 @@ package com.andysmiledental.api.controller;
 
 import com.andysmiledental.api.entity.Account;
 import com.andysmiledental.api.entity.Role;
+import com.andysmiledental.api.entity.Staff;
 import com.andysmiledental.api.security.CustomUserDetails;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -83,6 +84,11 @@ class InvoiceAndBookingControllerTest {
                 .roles(Set.of(role))
                 .build();
 
+        // Endpoint bác sĩ lấy staffId từ tài khoản; thiếu hồ sơ bác sĩ sẽ bị 403 do kiểm tra sở hữu
+        if ("DOCTOR".equals(roleName)) {
+            account.setStaff(Staff.builder().staffId(UUID.randomUUID().toString()).build());
+        }
+
         CustomUserDetails userDetails = new CustomUserDetails(account);
         UsernamePasswordAuthenticationToken auth =
                 new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
@@ -138,6 +144,8 @@ class InvoiceAndBookingControllerTest {
 
         mockMvc.perform(patch("/api/admin/cashier/invoices/" + FAKE_INVOICE_ID + "/mark-paid")
                         .param("paymentMethod", "0")
+                        // Header bắt buộc; thiếu thì Spring lỗi 500 trước khi tới bước kiểm quyền
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON))
                 // Không phải 403 — ADMIN có quyền. 404/400/500 là chấp nhận được vì invoiceId giả
                 .andExpect(status().is(org.hamcrest.Matchers.not(403)));
@@ -150,6 +158,8 @@ class InvoiceAndBookingControllerTest {
 
         mockMvc.perform(patch("/api/admin/cashier/invoices/" + FAKE_INVOICE_ID + "/mark-paid")
                         .param("paymentMethod", "0")
+                        // Header bắt buộc; thiếu thì Spring lỗi 500 trước khi tới bước kiểm quyền
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }
@@ -161,6 +171,8 @@ class InvoiceAndBookingControllerTest {
 
         mockMvc.perform(patch("/api/admin/cashier/invoices/" + FAKE_INVOICE_ID + "/mark-paid")
                         .param("paymentMethod", "0")
+                        // Header bắt buộc; thiếu thì Spring lỗi 500 trước khi tới bước kiểm quyền
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isForbidden());
     }

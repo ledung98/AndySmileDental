@@ -41,8 +41,8 @@ export default function ConfirmModal({
         aria-describedby={messageId}
         className="card w-full max-w-sm p-6 space-y-4"
       >
-        <h2 id={titleId} className="text-base font-medium text-neutral-800">{title}</h2>
-        <p id={messageId} className="text-sm text-neutral-500">{message}</p>
+        <h2 id={titleId} className="text-base font-medium text-ink">{title}</h2>
+        <p id={messageId} className="text-sm text-muted">{message}</p>
         <div className="flex justify-end gap-2 pt-1">
           <button
             type="button"

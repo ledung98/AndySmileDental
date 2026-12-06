@@ -19,8 +19,8 @@ import { getCommandErrorMessage, getErrorMessage } from "../../utils/errorUtils"
 import { createIdempotencyKey } from "../../utils/idempotency";
 import { formatDoctorName } from "../../utils/formatUtils";
 import ReceptionistQueueBoard from "./ReceptionistQueueBoard";
-import EmergencyRescheduleModal from "./EmergencyRescheduleModal";
 import TransferDoctorModal from "./TransferDoctorModal";
+import LateRescheduleModal from "./LateRescheduleModal";
 import PaymentDrawer from "./CheckInPage/PaymentDrawer";
 import { ArrivalsLane, Lane, PaymentsLane, ReadOnlyList } from "./CheckInPage/OpsLanes";
 import { inProgressRows, minutesLateToday, todayIso } from "./CheckInPage/checkInPageUtils";
@@ -65,7 +65,7 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
 
   const [submittingBookingId, setSubmittingBookingId] = useState<string | null>(null);
   const [acknowledgingSignalId, setAcknowledgingSignalId] = useState<string | null>(null);
-  const [rescheduleTarget, setRescheduleTarget] = useState<BookingTaskResponse | null>(null);
+  const [lateRescheduleTarget, setLateRescheduleTarget] = useState<BookingTaskResponse | null>(null);
   const [transferTarget, setTransferTarget] = useState<BookingTaskResponse | null>(null);
   const [payingInvoice, setPayingInvoice] = useState<InvoiceResponse | null>(null);
   const checkInKeys = useRef(new Map<string, string>());
@@ -205,8 +205,8 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
 
   const stages: { key: Stage; label: string; count: number; note: string; noteClass: string }[] = [
     { key: "all", label: "Tất cả", count: totalToday, note: "", noteClass: "" },
-    { key: "arrivals", label: "Cần xác nhận đến", count: arrivals.length, note: lateCount > 0 ? `${lateCount} trễ` : "", noteClass: "font-medium text-red-700" },
-    { key: "queue", label: "Chờ khám", count: filteredQueue.length, note: longestWait > 0 ? `lâu nhất ${longestWait >= 1440 ? `${Math.floor(longestWait / 1440)} ngày` : longestWait >= 60 ? `${Math.floor(longestWait / 60)} giờ` : `${longestWait} phút`}` : "", noteClass: longestWait >= 20 ? "font-medium text-amber-800" : "text-neutral-500" },
+    { key: "arrivals", label: "Cần xác nhận đến", count: arrivals.length, note: lateCount > 0 ? `${lateCount} trễ` : "", noteClass: "font-medium text-danger" },
+    { key: "queue", label: "Chờ khám", count: filteredQueue.length, note: longestWait > 0 ? `lâu nhất ${longestWait >= 1440 ? `${Math.floor(longestWait / 1440)} ngày` : longestWait >= 60 ? `${Math.floor(longestWait / 60)} giờ` : `${longestWait} phút`}` : "", noteClass: longestWait >= 20 ? "font-medium text-warning" : "text-muted" },
     { key: "inProgress", label: "Đang khám", count: filteredCalled.length, note: "", noteClass: "" },
     { key: "payments", label: "Chờ thanh toán", count: invoices.length, note: "", noteClass: "" },
     { key: "done", label: "Hoàn tất", count: doneBookings.length, note: "", noteClass: "" },
@@ -225,9 +225,9 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
 
       <div className="card flex flex-wrap items-end gap-3 p-4">
         <div className="flex min-w-0 flex-[999_1_320px] flex-col gap-1.5">
-          <label htmlFor="ops-search" className="text-[13px] font-medium text-neutral-600">Tìm bệnh nhân ở mọi bước</label>
+          <label htmlFor="ops-search" className="text-[13px] font-medium text-muted">Tìm bệnh nhân ở mọi bước</label>
           <div className="relative">
-            <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
+            <Search size={16} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
             <input
               id="ops-search"
               ref={searchRef}
@@ -237,11 +237,11 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
               placeholder="Nguyễn Văn A, 0901 234 567, AND-1127"
               className="form-input form-input-icon-left min-h-11 pr-10"
             />
-            <kbd aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-neutral-200 px-1.5 text-xs text-neutral-500">/</kbd>
+            <kbd aria-hidden="true" className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-line px-1.5 text-xs text-muted">/</kbd>
           </div>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="ops-date" className="text-[13px] font-medium text-neutral-600">Ngày khám</label>
+          <label htmlFor="ops-date" className="text-[13px] font-medium text-muted">Ngày khám</label>
           <input id="ops-date" type="date" value={date} onChange={event => { setLoading({ arrivals: true, queue: true, payments: false }); setDate(event.target.value); }} className="form-input min-h-11 w-auto" />
         </div>
         <button type="button" className="btn btn-secondary min-h-11" onClick={() => void refreshAll()} disabled={anyLoading}>
@@ -261,11 +261,11 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
             type="button"
             aria-pressed={stage === item.key}
             onClick={() => setStage(item.key)}
-            className={`flex min-h-16 flex-col items-start gap-0.5 rounded-xl px-3.5 py-2.5 text-left transition-colors ${stage === item.key ? "border-2 border-dental-700 bg-dental-50" : "border border-neutral-200 bg-surface-raised hover:border-dental-300"}`}
+            className={`flex min-h-16 flex-col items-start gap-0.5 rounded-xl px-3.5 py-2.5 text-left transition-colors ${stage === item.key ? "border-2 border-brand bg-brand-soft" : "border border-line bg-surface-raised hover:border-brand/40"}`}
           >
-            <span className="text-[13px] font-medium text-neutral-600">{item.label}</span>
+            <span className="text-[13px] font-medium text-muted">{item.label}</span>
             <span className="flex items-baseline gap-2">
-              <span className="text-xl font-medium tabular-nums text-neutral-900">{item.count}</span>
+              <span className="text-xl font-medium tabular-nums text-ink">{item.count}</span>
               {item.note && <span className={`text-xs ${item.noteClass}`}>{item.note}</span>}
             </span>
           </button>
@@ -273,7 +273,7 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
       </nav>
 
       {errors.length > 0 && (
-        <p role="status" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="status" className="rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger">
           Một phần dữ liệu chưa tải được. Bảng đang hiển thị dữ liệu lần trước, bấm Làm mới để thử lại.
         </p>
       )}
@@ -286,7 +286,7 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
             isToday={isToday}
             submittingBookingId={submittingBookingId}
             onCheckIn={handleCheckIn}
-            onReschedule={setRescheduleTarget}
+            onLateReschedule={setLateRescheduleTarget}
             onTransfer={setTransferTarget}
           />
         )}
@@ -345,14 +345,12 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
         )}
       </div>
 
-      {rescheduleTarget && (
-        <EmergencyRescheduleModal
-          bookingId={rescheduleTarget.bookingId}
-          patientName={rescheduleTarget.patientName}
-          currentStartTime={rescheduleTarget.startTime}
-          currentEndTime={rescheduleTarget.endTime}
-          onClose={() => setRescheduleTarget(null)}
-          onSuccess={async () => { setRescheduleTarget(null); await fetchArrivals(); }}
+      {lateRescheduleTarget && (
+        <LateRescheduleModal
+          bookingId={lateRescheduleTarget.bookingId}
+          onClose={() => setLateRescheduleTarget(null)}
+          onSuccess={async () => { await Promise.all([fetchArrivals(), fetchQueue()]); }}
+          onStale={async () => { await Promise.all([fetchArrivals(), fetchQueue()]); }}
         />
       )}
       {transferTarget && (

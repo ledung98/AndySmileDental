@@ -23,11 +23,11 @@ export default function RejectModal({
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
       <DialogA11y onClose={onClose} />
-      <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-surface-raised shadow-lg">
-        <div className="flex items-center justify-between p-5 border-b border-neutral-200">
+      <div className="w-full max-w-md rounded-2xl border border-line bg-surface-raised shadow-lg">
+        <div className="flex items-center justify-between p-5 border-b border-line">
           <div>
-            <p className="text-base font-medium text-neutral-800">{title}</p>
-            <p className="text-xs text-neutral-400 mt-0.5">{description}</p>
+            <p className="text-base font-medium text-ink">{title}</p>
+            <p className="text-xs text-muted mt-0.5">{description}</p>
           </div>
           <button
             onClick={onClose}
@@ -48,12 +48,12 @@ export default function RejectModal({
             onChange={(e) => setReason(e.target.value)}
             maxLength={500}
           />
-          <p className="text-right text-xs text-neutral-300">
+          <p className="text-right text-xs text-placeholder">
             {reason.length}/500
           </p>
         </div>
 
-        <div className="flex justify-end gap-2 p-5 border-t border-neutral-200">
+        <div className="flex justify-end gap-2 p-5 border-t border-line">
           <button
             onClick={onClose}
             disabled={submitting}

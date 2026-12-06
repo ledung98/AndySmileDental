@@ -2,6 +2,7 @@ package com.andysmiledental.api.controller.public_;
 
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.dto.response.admin.StaffResponse;
+import com.andysmiledental.api.dto.response.clinic.ClinicInfoResponse;
 import com.andysmiledental.api.service.interfaces.shared.IPublicClinicService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -42,5 +43,15 @@ public class PublicClinicController {
     public ResponseEntity<ApiResponse<StaffResponse>> getDoctorBySlug(@PathVariable String slug) {
         return ResponseEntity.ok(ApiResponse.success("Lấy thông tin bác sĩ thành công",
                 publicClinicService.getDoctorBySlug(slug)));
+    }
+
+    /**
+     * Trang giới thiệu: hotline, email, địa chỉ, giờ làm, link bản đồ của phòng khám.
+     * Chỉ đọc các key clinic_* trong danh sách cho phép của system_config, Admin sửa ở trang Cấu hình hệ thống.
+     */
+    @GetMapping("/info")
+    public ResponseEntity<ApiResponse<ClinicInfoResponse>> getClinicInfo() {
+        return ResponseEntity.ok(ApiResponse.success("Lấy thông tin phòng khám thành công",
+                publicClinicService.getClinicInfo()));
     }
 }

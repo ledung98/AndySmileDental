@@ -47,7 +47,7 @@ export default function DoctorEditForm({
           <img
             src={doctor.avatarUrl ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(doctor.fullName)}&background=0d9488&color=fff&size=80`}
             alt={doctor.fullName}
-            className="w-20 h-20 rounded-2xl object-cover border border-neutral-200"
+            className="w-20 h-20 rounded-2xl object-cover border border-line"
           />
           {uploadingAvatar && (
             <div className="absolute inset-0 rounded-2xl bg-black/40 flex items-center justify-center">
@@ -56,8 +56,8 @@ export default function DoctorEditForm({
           )}
         </div>
         <div className="space-y-1">
-          <p className="text-sm font-medium text-neutral-700">Ảnh đại diện</p>
-          <p className="text-xs text-neutral-400">JPG, PNG, WebP, tối đa 2MB</p>
+          <p className="text-sm font-medium text-ink">Ảnh đại diện</p>
+          <p className="text-xs text-muted">JPG, PNG, WebP, tối đa 2MB</p>
           <label className="btn btn-secondary text-xs py-1 px-3 cursor-pointer inline-block">
             {uploadingAvatar ? "Đang tải..." : "Chọn ảnh mới"}
             <input
@@ -73,13 +73,13 @@ export default function DoctorEditForm({
 
       {/* Thông tin cá nhân */}
       <div>
-        <h3 className="text-xs font-medium text-neutral-400 uppercase tracking-widest mb-3 pb-1 border-b border-neutral-100">
+        <h3 className="text-xs font-medium text-muted uppercase tracking-widest mb-3 pb-1 border-b border-line">
           Thông tin cá nhân
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="form-label mb-1 block">
-              Họ và tên <span className="text-red-500">*</span>
+              Họ và tên <span className="text-danger">*</span>
             </label>
             <input
               value={form.fullName}
@@ -90,7 +90,7 @@ export default function DoctorEditForm({
           </div>
           <div>
             <label className="form-label mb-1 block">
-              Số điện thoại <span className="text-red-500">*</span>
+              Số điện thoại <span className="text-danger">*</span>
             </label>
             <input
               value={form.phoneNumber}
@@ -144,7 +144,7 @@ export default function DoctorEditForm({
 
       {/* Thông tin chuyên môn */}
       <div>
-        <h3 className="text-xs font-medium text-neutral-400 uppercase tracking-widest mb-3 pb-1 border-b border-neutral-100">
+        <h3 className="text-xs font-medium text-muted uppercase tracking-widest mb-3 pb-1 border-b border-line">
           Thông tin chuyên môn
         </h3>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

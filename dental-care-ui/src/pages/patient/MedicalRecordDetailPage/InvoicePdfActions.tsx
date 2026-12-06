@@ -105,12 +105,12 @@ export default function InvoicePdfActions({
 
   return (
     <div className="card space-y-3">
-      <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-        <span className="text-sm font-medium text-neutral-800">
+      <div className="flex items-center gap-2 border-b border-line pb-3">
+        <span className="text-sm font-medium text-ink">
           Hóa đơn dịch vụ
         </span>
       </div>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted">
         Xem phiếu hóa đơn gồm phiếu khám lâm sàng và bảng chi phí dịch vụ của buổi khám này.
       </p>
       <div className="flex gap-2">

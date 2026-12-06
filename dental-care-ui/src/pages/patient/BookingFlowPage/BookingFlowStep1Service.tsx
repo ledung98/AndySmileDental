@@ -68,14 +68,14 @@ export default function BookingFlowStep1Service({
       {/* Banner đăng nhập — friendly thay vì cảnh báo amber */}
       {!isPatient && (
         <BookingFlowReveal>
-          <div className="rounded-2xl border border-dental-100 bg-dental-50 px-5 py-4 flex items-center justify-between gap-4 flex-wrap">
+          <div className="rounded-2xl border border-brand/15 bg-brand-soft px-5 py-4 flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-dental-100 flex items-center justify-center shrink-0">
-                <LogIn size={16} className="text-dental-600" />
+              <div className="w-9 h-9 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
+                <LogIn size={16} className="text-brand" />
               </div>
               <div>
-                <p className="text-sm font-medium text-dental-800">Đăng nhập để đặt lịch</p>
-                <p className="text-xs text-dental-600/70 mt-0.5">
+                <p className="text-sm font-medium text-brand">Đăng nhập để đặt lịch</p>
+                <p className="text-xs text-brand/70 mt-0.5">
                   Dịch vụ, bác sĩ và lịch sử khám được lưu tự động
                 </p>
               </div>
@@ -91,10 +91,10 @@ export default function BookingFlowStep1Service({
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
           <div className="flex items-center gap-2">
-            <Stethoscope size={18} className="text-dental-500 shrink-0" />
-            <h2 className="font-medium text-neutral-700">Chọn dịch vụ</h2>
+            <Stethoscope size={18} className="text-brand shrink-0" />
+            <h2 className="font-medium text-ink">Chọn dịch vụ</h2>
             {!loading && services.length > 0 && (
-              <span className="text-xs text-neutral-400">
+              <span className="text-xs text-muted">
                 ({filteredServices.length}/{services.length})
               </span>
             )}
@@ -120,7 +120,7 @@ export default function BookingFlowStep1Service({
         <div className="relative">
           <Search
             size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 pointer-events-none"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted pointer-events-none"
           />
           <input
             type="search"
@@ -138,14 +138,14 @@ export default function BookingFlowStep1Service({
         <BookingFlowCardSkeleton count={6} />
       ) : filteredServices.length === 0 ? (
         <BookingFlowReveal>
-          <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center">
-            <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-              <Smile size={18} className="text-neutral-400" />
+          <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center">
+            <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+              <Smile size={18} className="text-muted" />
             </div>
-            <p className="text-sm font-medium text-neutral-600">
+            <p className="text-sm font-medium text-muted">
               {hasFilter ? "Không tìm thấy dịch vụ phù hợp" : "Chưa có dịch vụ nào"}
             </p>
-            <p className="text-xs text-neutral-400 mt-1">
+            <p className="text-xs text-muted mt-1">
               {hasFilter
                 ? "Thử thay đổi từ khóa hoặc chọn khoa khác"
                 : "Vui lòng thử lại sau"}
@@ -174,19 +174,19 @@ export default function BookingFlowStep1Service({
                 <span className="draw-card-sides" aria-hidden="true" />
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-dental-50 flex items-center justify-center shrink-0 group-hover:bg-dental-100 transition-colors">
+                    <div className="w-9 h-9 rounded-xl bg-brand-soft flex items-center justify-center shrink-0 group-hover:bg-brand-soft transition-colors">
                       <i
                         className={`ph-duotone ${
                           SERVICE_TYPE_ICON[svc.serviceType] ?? "ph-tooth"
-                        } text-dental-500 text-lg`}
+                        } text-brand text-lg`}
                       />
                     </div>
                     <div>
-                      <p className="font-medium text-neutral-800 text-sm leading-snug">
+                      <p className="font-medium text-ink text-sm leading-snug">
                         {svc.serviceName}
                       </p>
                       {svc.departmentName && (
-                        <p className="text-xs text-neutral-400 mt-0.5">{svc.departmentName}</p>
+                        <p className="text-xs text-muted mt-0.5">{svc.departmentName}</p>
                       )}
                     </div>
                   </div>
@@ -198,13 +198,13 @@ export default function BookingFlowStep1Service({
                     {SERVICE_TYPE_LABELS[svc.serviceType] ?? "Dịch vụ"}
                   </span>
                 </div>
-                <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-neutral-100">
-                  <span className="text-sm text-dental-600 font-medium">
+                <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-line">
+                  <span className="text-sm text-brand font-medium">
                     {svc.price > 0
                       ? svc.price.toLocaleString("vi-VN") + "đ"
                       : "Miễn phí"}
                   </span>
-                  <span className="text-xs text-neutral-400 flex items-center gap-1">
+                  <span className="text-xs text-muted flex items-center gap-1">
                     <Clock size={11} />
                     {svc.durationMinutes} phút
                   </span>

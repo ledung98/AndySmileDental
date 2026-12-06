@@ -75,15 +75,15 @@ export default function TransferDoctorModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4">
       <DialogA11y onClose={onClose} />
-      <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface-raised p-5">
+      <div className="w-full max-w-lg rounded-2xl border border-line bg-surface-raised p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-medium text-neutral-900">
+            <h2 className="flex items-center gap-2 text-base font-medium text-ink">
               <ArrowRightLeft size={17} /> Chuyển bác sĩ
             </h2>
-            <p className="mt-1 text-sm text-neutral-500">{patientName}, lịch ngày {workDate}</p>
+            <p className="mt-1 text-sm text-muted">{patientName}, lịch ngày {workDate}</p>
           </div>
-          <button type="button" className="rounded-xl p-2 text-neutral-500 hover:bg-surface-subtle" disabled={submitting} onClick={onClose}>
+          <button type="button" className="rounded-xl p-2 text-muted hover:bg-surface-subtle" disabled={submitting} onClick={onClose}>
             <X size={18} />
           </button>
         </div>
@@ -99,9 +99,9 @@ export default function TransferDoctorModal({
                 </option>
               ))}
             </select>
-            {!loading && slots.length === 0 && <p className="mt-1 text-xs text-red-600">Không có lịch bác sĩ khác đã duyệt và còn chỗ.</p>}
+            {!loading && slots.length === 0 && <p className="mt-1 text-xs text-danger">Không có lịch bác sĩ khác đã duyệt và còn chỗ.</p>}
           </div>
-          <label className="flex items-start gap-2 text-sm text-neutral-700">
+          <label className="flex items-start gap-2 text-sm text-ink">
             <input type="checkbox" className="mt-0.5" checked={patientConsent} disabled={submitting} onChange={(event) => setPatientConsent(event.target.checked)} />
             Bệnh nhân đã đồng ý chuyển sang bác sĩ khác
           </label>

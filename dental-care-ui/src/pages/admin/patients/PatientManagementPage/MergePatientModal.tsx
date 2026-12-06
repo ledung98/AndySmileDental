@@ -46,8 +46,8 @@ export default function MergePatientModal({ onMerged, onClose }: MergePatientMod
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm p-4">
       <DialogA11y onClose={onClose} />
       <div className="card p-0 w-full max-w-md">
-        <div className="flex items-center justify-between p-5 border-b border-neutral-200">
-          <h2 className="text-base font-medium text-neutral-800">Merge hồ sơ bệnh nhân</h2>
+        <div className="flex items-center justify-between p-5 border-b border-line">
+          <h2 className="text-base font-medium text-ink">Merge hồ sơ bệnh nhân</h2>
           <button
             onClick={onClose}
             disabled={submitting}
@@ -58,7 +58,7 @@ export default function MergePatientModal({ onMerged, onClose }: MergePatientMod
         </div>
 
         <div className="p-5 space-y-4">
-          <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-sm text-red-800">
+          <div className="bg-danger-soft border border-danger/25 rounded-xl p-3 text-sm text-danger">
             Toàn bộ booking và medical record của hồ sơ phụ sẽ chuyển sang hồ sơ chính.
             Hồ sơ phụ sẽ bị xoá vĩnh viễn và thao tác không thể hoàn tác.
           </div>
@@ -87,7 +87,7 @@ export default function MergePatientModal({ onMerged, onClose }: MergePatientMod
           </div>
         </div>
 
-        <div className="flex justify-end gap-2 p-5 border-t border-neutral-200">
+        <div className="flex justify-end gap-2 p-5 border-t border-line">
           <button
             className="btn btn-secondary btn-sm"
             onClick={onClose}

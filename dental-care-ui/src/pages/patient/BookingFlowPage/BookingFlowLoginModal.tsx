@@ -47,12 +47,12 @@ export default function BookingFlowLoginModal({ onSuccess, onClose }: BookingFlo
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
       <DialogA11y onClose={onClose} />
-      <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
+      <div className="bg-surface-raised rounded-2xl shadow-xl w-full max-w-sm p-6 space-y-4">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-medium text-neutral-800">Đăng nhập để tiếp tục</h2>
+          <h2 className="text-base font-medium text-ink">Đăng nhập để tiếp tục</h2>
           <button
-            className="text-neutral-400 hover:text-neutral-600 bg-transparent border-0 cursor-pointer"
+            className="text-muted hover:text-muted bg-transparent border-0 cursor-pointer"
             onClick={onClose}
             disabled={submitting}
             aria-label="Đóng"
@@ -61,7 +61,7 @@ export default function BookingFlowLoginModal({ onSuccess, onClose }: BookingFlo
           </button>
         </div>
 
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted">
           Bạn cần đăng nhập bằng tài khoản bệnh nhân để hoàn tất đặt lịch.
           Dịch vụ bạn đã chọn sẽ được giữ nguyên.
         </p>

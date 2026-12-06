@@ -97,10 +97,10 @@ export function EditSlotModal({
       <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-lg mx-4 p-6 flex flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-medium text-neutral-800">Sửa khung giờ làm việc</h2>
+          <h2 className="text-base font-medium text-ink">Sửa khung giờ làm việc</h2>
           <button
             onClick={onClose}
-            className="text-neutral-400 hover:text-neutral-600 text-xl leading-none"
+            className="text-muted hover:text-muted text-xl leading-none"
           >
             ×
           </button>
@@ -108,7 +108,7 @@ export function EditSlotModal({
 
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-neutral-600">Dịch vụ *</label>
+            <label className="text-sm text-muted">Dịch vụ *</label>
             <select
               className="form-input"
               value={serviceId}
@@ -125,7 +125,7 @@ export function EditSlotModal({
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-sm text-neutral-600">Giờ bắt đầu</label>
+              <label className="text-sm text-muted">Giờ bắt đầu</label>
               <input
                 type="time"
                 className="form-input"
@@ -134,7 +134,7 @@ export function EditSlotModal({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-sm text-neutral-600">Giờ kết thúc</label>
+              <label className="text-sm text-muted">Giờ kết thúc</label>
               <input
                 type="time"
                 className="form-input"
@@ -145,10 +145,10 @@ export function EditSlotModal({
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-neutral-600">Số bệnh nhân tối đa *</label>
+            <label className="text-sm text-muted">Số bệnh nhân tối đa *</label>
             <input
               type="number"
-              className={`form-input ${maxSlotsError ? "border-red-400 focus:ring-red-300" : ""}`}
+              className={`form-input ${maxSlotsError ? "border-danger focus:ring-danger/40" : ""}`}
               min={1}
               value={maxSlots}
               onChange={(e) => {
@@ -157,16 +157,16 @@ export function EditSlotModal({
               }}
             />
             {maxSlotsError ? (
-              <p className="text-xs text-red-500">{maxSlotsError}</p>
+              <p className="text-xs text-danger">{maxSlotsError}</p>
             ) : (
-              <p className="text-xs text-neutral-400">
+              <p className="text-xs text-muted">
                 Đang có {target.currentSlots} BN — không được đặt thấp hơn
               </p>
             )}
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className="text-sm text-neutral-600">Phòng khám *</label>
+            <label className="text-sm text-muted">Phòng khám *</label>
             <select
               className="form-input"
               value={roomId}

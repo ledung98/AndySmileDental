@@ -1,35 +1,42 @@
-/* Badge system — .badge và các variant màu trạng thái */
+/* Badge system: .badge và các variant màu trạng thái, bảng gán ở extended-rules 7.6 */
+/* Badge luôn có chữ, không chỉ dựa vào màu. Màu lấy từ token vai trò nên chế độ tối tự đổi */
 
 .badge {
-  @apply inline-flex items-center px-2.5 py-1 text-[12px] font-semibold rounded-full border;
+  @apply inline-flex items-center px-2 py-0.5 text-[12px] font-medium rounded-md border whitespace-nowrap;
 }
 
 .badge-success {
-  @apply bg-green-50 text-green-700 border-green-200/60
-    dark:bg-green-500/10 dark:text-green-400 dark:border-green-800/50;
+  @apply bg-success-soft text-success border-success/20;
 }
 
 .badge-warning {
-  @apply bg-yellow-50 text-yellow-700 border-yellow-200/60
-    dark:bg-yellow-500/10 dark:text-yellow-400 dark:border-yellow-800/50;
+  @apply bg-warning-soft text-warning border-warning/20;
 }
 
 .badge-danger {
-  @apply bg-red-50 text-red-700 border-red-200/60
-    dark:bg-red-500/10 dark:text-red-400 dark:border-red-800/50;
+  @apply bg-danger-soft text-danger border-danger/20;
 }
 
-/* Thang neutral đã tự đảo trong .dark (base.css), không thêm dark: để tránh đảo màu hai lần */
+/* Trạng thái trung tính như "Đã đặt" */
 .badge-neutral {
-  @apply bg-neutral-100 text-neutral-600 border-neutral-200/60;
+  @apply bg-surface-subtle text-ink border-line;
 }
 
 .badge-info {
-  @apply bg-dental-50 text-dental-700 border-dental-200/60
-    dark:bg-dental-500/10 dark:text-dental-400 dark:border-dental-800/50;
+  @apply bg-info-soft text-info border-info/20;
 }
 
+/* "Đang khám": brand đặc để nổi nhất trong danh sách */
+.badge-brand {
+  @apply bg-brand text-on-brand border-transparent;
+}
+
+/* "Đã hủy": chữ phụ, gạch ngang */
+.badge-muted {
+  @apply bg-surface-subtle text-muted border-line line-through;
+}
+
+/* San hô: chỉ dùng ở trang công khai và bài viết */
 .badge-accent {
-  @apply bg-accent-50 text-accent-700 border-accent-200/60
-    dark:bg-accent-500/10 dark:text-accent-400 dark:border-accent-700/40;
+  @apply bg-accent-soft text-accent border-accent/20;
 }

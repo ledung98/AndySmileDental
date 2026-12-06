@@ -1,57 +1,54 @@
-/* Form system — .form-input và .form-label dùng trong toàn bộ app */
+/* Form system: .form-input và .form-label dùng trong toàn bộ app */
+/* Màu lấy từ token vai trò nên chế độ tối tự đổi, không cần :is(.dark *) riêng */
 
 .form-input {
-  @apply w-full px-3.5 py-2.5 text-[14px] rounded-xl text-neutral-800 outline-hidden
-    dark:bg-neutral-50 dark:text-neutral-700;
+  @apply w-full min-h-11 px-3.5 py-2.5 text-[14px] rounded-xl outline-hidden;
 
+  color: var(--color-ink);
   background: var(--color-surface-raised);
-  border: 1px solid var(--color-neutral-200);
+  border: 1px solid var(--color-line);
 
   transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    background-color 0.2s ease;
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out,
+    background-color 150ms ease-out;
 }
 
+.form-input:is(.dark *) {
+  color-scheme: dark;
+}
+
+/* Viền ô nhập khi rê chuột: đậm hơn line để thấy rõ vùng nhập */
 .form-input:hover {
-  border-color: var(--color-neutral-300);
+  border-color: var(--color-placeholder);
 }
 
 .form-input:focus {
-  border-color: var(--color-dental-500);
-  box-shadow: 0 0 0 3px rgba(91, 155, 248, 0.16);
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 18%, transparent);
   outline: none;
 }
 
 .form-input::placeholder {
-  color: var(--color-neutral-400);
+  color: var(--color-placeholder);
 }
 
-.form-input:is(.dark *) {
-  border-color: var(--color-neutral-100);
-  color-scheme: dark;
+/* Trạng thái lỗi: thêm aria-invalid="true" sau khi kiểm hợp lệ lúc rời ô (extended-rules 7.1 điểm 8) */
+.form-input[aria-invalid="true"] {
+  border-color: var(--color-danger);
 }
 
-.form-input:is(.dark *):hover {
-  border-color: var(--color-neutral-200);
+.form-input[aria-invalid="true"]:focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 18%, transparent);
 }
 
-.form-input:is(.dark *):focus {
-  border-color: var(--color-dental-400);
-  box-shadow: 0 0 0 3px rgba(126, 173, 248, 0.18);
-}
-
-/* Variant dùng khi có icon tìm kiếm bên trái — padding-left đủ rộng để icon không chèn lên text */
+/* Variant dùng khi có icon tìm kiếm bên trái, padding-left đủ rộng để icon không chèn lên text */
 .form-input-icon-left {
   padding-left: 2.25rem !important;
 }
 
 .form-label {
-  @apply block text-[13px] font-medium mb-1.5;
+  @apply block text-[14px] font-medium mb-1.5;
 
-  color: var(--color-neutral-600);
-}
-
-.form-label:is(.dark *) {
-  color: var(--color-neutral-600);
+  color: var(--color-ink);
 }

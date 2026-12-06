@@ -22,6 +22,12 @@ INSERT INTO public.system_config (updated_at, config_key, config_value, descript
 INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-06-02 09:36:04', 'otp_max_attempts', '3', 'Số lần nhập OTP sai tối đa') ON CONFLICT DO NOTHING;
 INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-06-02 09:36:04', 'otp_max_resend_per_hour', '3', 'Số lần gửi lại OTP tối đa trong 1 giờ') ON CONFLICT DO NOTHING;
 INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-06-17 01:43:13', 'slot_lock_minutes', '2', 'Số phút giữ slot khi bệnh nhân đang đặt lịch') ON CONFLICT DO NOTHING;
+INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-12-05 09:00:00', 'clinic_name', 'Nha khoa AndySmile', 'Tên phòng khám hiện ở trang Giới thiệu') ON CONFLICT DO NOTHING;
+INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-12-05 09:00:00', 'clinic_phone', '1900 1234', 'Hotline phòng khám, hiện ở trang Giới thiệu và đơn thuốc') ON CONFLICT DO NOTHING;
+INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-12-05 09:00:00', 'clinic_email', 'lienhe@andysmiledental.vn', 'Email liên hệ hiện ở trang Giới thiệu') ON CONFLICT DO NOTHING;
+INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-12-05 09:00:00', 'clinic_address', '123 Đường Nguyễn Văn Cừ, Quận 5, TP. Hồ Chí Minh', 'Địa chỉ phòng khám, hiện ở trang Giới thiệu và đơn thuốc') ON CONFLICT DO NOTHING;
+INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-12-05 09:00:00', 'clinic_hours', 'Thứ 2 – Thứ 7: 8:00 – 20:00; Chủ nhật: 8:00 – 17:00', 'Giờ làm việc, các mục cách nhau bằng dấu chấm phẩy') ON CONFLICT DO NOTHING;
+INSERT INTO public.system_config (updated_at, config_key, config_value, description) VALUES ('2026-12-05 09:00:00', 'clinic_map_url', 'https://www.google.com/maps/search/?api=1&query=123+Nguyen+Van+Cu+Quan+5+Ho+Chi+Minh', 'Link Google Maps (https) của phòng khám') ON CONFLICT DO NOTHING;
 
 -- Quốc tịch (1 dòng)
 INSERT INTO public.nation (nation_id, nation_name) VALUES (1, 'Việt Nam') ON CONFLICT DO NOTHING;
@@ -292,5 +298,45 @@ WHERE NOT EXISTS (
       AND ex.start_time < t.end_time
       AND ex.end_time > t.start_time
 );
+
+-- Bài viết: danh mục mẫu và trang Giới thiệu (giống migration_2026-12-05_article.sql)
+-- Dữ liệu mẫu: danh mục và trang Giới thiệu ở trạng thái Nháp.
+-- Người tạo là tài khoản Admin đầu tiên (role_id = 1), để chạy được cả trên local và Neon.
+-- service_id để trống, Admin tự gắn dịch vụ trong màn hình quản lý danh mục.
+INSERT INTO public.article_category
+    (category_id, parent_id, name, slug, description, show_in_menu, sort_order, created_by_account_id, created_at, updated_at)
+SELECT v.category_id, v.parent_id, v.name, v.slug, v.description, v.show_in_menu, v.sort_order,
+       admin.account_id, now(), now()
+FROM (VALUES
+    ('a1c00000-0000-4000-8000-000000000001', NULL::varchar, 'Kiến thức nha khoa', 'kien-thuc-nha-khoa',
+        'Kiến thức chăm sóc răng miệng và các phương pháp điều trị nha khoa.', true, 1),
+    ('a1c00000-0000-4000-8000-000000000002', NULL, 'Tin phòng khám', 'tin-phong-kham',
+        'Tin tức và hoạt động của phòng khám.', false, 2),
+    ('a1c00000-0000-4000-8000-000000000003', NULL, 'Khuyến mãi', 'khuyen-mai',
+        'Chương trình ưu đãi đang áp dụng.', false, 3),
+    ('a1c00000-0000-4000-8000-000000000011', 'a1c00000-0000-4000-8000-000000000001', 'Niềng răng', 'nieng-rang',
+        'Niềng răng mắc cài và niềng trong suốt.', false, 1),
+    ('a1c00000-0000-4000-8000-000000000012', 'a1c00000-0000-4000-8000-000000000001', 'Implant', 'implant',
+        'Trồng răng Implant và phục hình trên Implant.', false, 2),
+    ('a1c00000-0000-4000-8000-000000000013', 'a1c00000-0000-4000-8000-000000000001', 'Tẩy trắng răng', 'tay-trang-rang',
+        'Tẩy trắng và thẩm mỹ răng.', false, 3),
+    ('a1c00000-0000-4000-8000-000000000014', 'a1c00000-0000-4000-8000-000000000001', 'Nha khoa trẻ em', 'nha-khoa-tre-em',
+        'Chăm sóc răng sữa và răng cho trẻ.', false, 4)
+) AS v(category_id, parent_id, name, slug, description, show_in_menu, sort_order)
+CROSS JOIN (
+    SELECT ar.account_id FROM public.account_role ar WHERE ar.role_id = 1 ORDER BY ar.account_id LIMIT 1
+) AS admin
+ON CONFLICT DO NOTHING;
+
+INSERT INTO public.article
+    (article_id, article_type, title, slug, excerpt, content_json, status, created_by_account_id, created_at, updated_at)
+SELECT 'a1a00000-0000-4000-8000-000000000001', 1, 'Giới thiệu AndySmile Dental', 'gioi-thieu',
+       'Câu chuyện, đội ngũ và cơ sở vật chất của phòng khám.',
+       '{"type":"doc","content":[{"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Câu chuyện của chúng tôi"}]},{"type":"paragraph","content":[{"type":"text","text":"Nội dung đang được cập nhật."}]}]}'::jsonb,
+       0, admin.account_id, now(), now()
+FROM (
+    SELECT ar.account_id FROM public.account_role ar WHERE ar.role_id = 1 ORDER BY ar.account_id LIMIT 1
+) AS admin
+ON CONFLICT DO NOTHING;
 
 COMMIT;

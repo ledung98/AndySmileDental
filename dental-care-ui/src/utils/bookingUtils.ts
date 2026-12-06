@@ -22,19 +22,22 @@ export function isSlotStarted(workDate: string, startTime: string): boolean {
   return start.getTime() <= Date.now();
 }
 
-// Map bookingStatus → BadgeVariant để truyền vào StatusBadge shared — không dùng className thủ công
+// Map bookingStatus → BadgeVariant theo bảng 8 trạng thái ở extended-rules mục 7.6
 export function getBookingStatusVariant(status: number): BadgeVariant {
   switch (status) {
     case 0: // Chờ xác nhận
-    case 3: // Đang khám
-    case 7: // Chờ thu tiền
+    case 7: // Chờ thanh toán
       return "warning";
-    case 1: // Đã xác nhận
-    case 2: // Đã vào phòng chờ
+    case 1: // Đã xác nhận: trung tính, chưa cần ai xử lý
+      return "neutral";
+    case 2: // Đã check-in
       return "info";
+    case 3: // Đang khám: brand đặc để nổi nhất danh sách
+      return "brand";
     case 4: // Hoàn thành
       return "success";
-    case 5: // Đã huỷ
+    case 5: // Đã huỷ: chữ phụ, gạch ngang
+      return "muted";
     case 6: // Không đến
       return "danger";
     default:
@@ -47,12 +50,12 @@ export function getBookingStatusLabel(status: number): string {
   switch (status) {
     case 0: return "Chờ xác nhận";
     case 1: return "Đã xác nhận";
-    case 2: return "Đã vào phòng chờ";
+    case 2: return "Đã check-in";
     case 3: return "Đang khám";
     case 4: return "Hoàn thành";
     case 5: return "Đã huỷ";
     case 6: return "Không đến";
-    case 7: return "Chờ thu tiền";
+    case 7: return "Chờ thanh toán";
     default: return "Không rõ";
   }
 }
@@ -60,11 +63,11 @@ export function getBookingStatusLabel(status: number): string {
 // Map bookingStatus → class badge CSS — dùng khi cần gán className trực tiếp thay vì dùng StatusBadge component
 export const BOOKING_STATUS_BADGE: Record<number, string> = {
   0: "badge badge-warning",  // Chờ xác nhận
-  1: "badge badge-info",     // Đã xác nhận
-  2: "badge badge-info",     // Đã vào phòng chờ
-  3: "badge badge-warning",  // Đang khám
+  1: "badge badge-neutral",  // Đã xác nhận
+  2: "badge badge-info",     // Đã check-in
+  3: "badge badge-brand",    // Đang khám
   4: "badge badge-success",  // Hoàn thành
-  5: "badge badge-danger",   // Đã huỷ
+  5: "badge badge-muted",    // Đã huỷ
   6: "badge badge-danger",   // Không đến
-  7: "badge badge-warning",  // Chờ thu tiền
+  7: "badge badge-warning",  // Chờ thanh toán
 };

@@ -6,6 +6,7 @@ import com.andysmiledental.api.entity.Account;
 import com.andysmiledental.api.entity.DoctorCertificateImage;
 import com.andysmiledental.api.entity.Staff;
 import com.andysmiledental.api.exception.NotFoundException;
+import com.andysmiledental.api.util.SlugUtil;
 import com.andysmiledental.api.repository.AccountRepository;
 import com.andysmiledental.api.repository.DoctorCertificateImageRepository;
 import com.andysmiledental.api.repository.StaffRepository;
@@ -16,10 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.text.Normalizer;
 import java.util.List;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -83,7 +82,7 @@ public class DoctorProfileServiceImpl implements IDoctorProfileService {
         }
         // Tự sinh slug từ fullName nếu chưa có (chỉ sinh 1 lần, không ghi đè sau)
         if (staff.getProfileSlug() == null || staff.getProfileSlug().isBlank()) {
-            staff.setProfileSlug(generateSlug(staff.getFullName()));
+            staff.setProfileSlug(SlugUtil.uniqueSlug(staff.getFullName(), "bac-si", staffRepository::existsByProfileSlug));
         }
 
         Staff saved = staffRepository.save(staff);
@@ -92,13 +91,6 @@ public class DoctorProfileServiceImpl implements IDoctorProfileService {
         return response;
     }
 
-    // Sinh slug từ tiếng Việt: bỏ dấu, chường hoá, thay khoảng trắng bằng gạch nối
-    private String generateSlug(String fullName) {
-        String normalized = Normalizer.normalize(fullName, Normalizer.Form.NFD);
-        String slug = Pattern.compile("\\p{InCombiningDiacriticalMarks}+").matcher(normalized).replaceAll("");
-        slug = slug.toLowerCase().replaceAll("đ", "d").replaceAll("[^a-z0-9\\s-]", "").trim().replaceAll("\\s+", "-");
-        return slug;
-    }
 
     // Upload avatar từ file thật: upload lên Cloudinary, xóa avatar cũ, cập nhật avatarUrl mới vào DB
     @Override

@@ -81,8 +81,6 @@ export default function BookingFlowPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [showLoginModal, setShowLoginModal] = useState(false);
-  // Dịch vụ khách bấm khi chưa đăng nhập: giữ lại để chọn tiếp ngay sau khi đăng nhập
-  const [pendingService, setPendingService] = useState<DentalServiceItem | null>(null);
 
   const [bookingResult, setBookingResult] = useState<BookingResult | null>(null);
 
@@ -129,7 +127,7 @@ export default function BookingFlowPage() {
       setLoadingSlots(true);
       getPublicSlots(serviceId, workDate, selectedDoctorId ?? undefined)
         .then((res) => { if (!cancelled) setSlots(res.data.data); })
-        .catch((err) => toast.error(getErrorMessage(err, "Không thể tải danh sách khung giờ")))
+        .catch((err) => toast.error(getErrorMessage(err, "Không thể tải danh sách giờ khám")))
         .finally(() => { if (!cancelled) setLoadingSlots(false); });
     });
     return () => { cancelled = true; stop(); };
@@ -171,7 +169,7 @@ export default function BookingFlowPage() {
 
   // Khôi phục bản nháp (tải lại trang, hoặc quay về từ trang tạo hồ sơ); khung đã hết chỗ thì cho chọn lại
   useEffect(() => runAfterEffect(() => {
-    if (!isPatient || restoredRef.current) return;
+    if (restoredRef.current) return;
     restoredRef.current = true;
     const draft = loadBookingDraft();
     if (!draft) return;
@@ -188,21 +186,21 @@ export default function BookingFlowPage() {
           if (fresh && isBookable(fresh)) {
             setSelectedSlot(fresh);
             setStep(3);
-            toast.success("Đã khôi phục lựa chọn đặt lịch trước đó");
+            toast.success("Đã giữ lại lựa chọn đặt lịch của bạn");
           } else {
             setStep(2);
-            toast.warning("Khung giờ đã chọn trước đó không còn trống, vui lòng chọn lại");
+            toast.warning("Giờ khám đã chọn trước đó không còn trống, vui lòng chọn lại");
           }
         })
         .catch(() => setStep(2));
     } else {
       setStep(Math.min(draft.step, 2));
     }
-  }), [isPatient]);
+  }), []);
 
-  // Tự lưu bản nháp ở mọi bước (không kèm ghi chú)
+  // Tự lưu bản nháp ở mọi bước (không kèm ghi chú), kể cả khách chưa đăng nhập (owner null)
   useEffect(() => {
-    if (!isPatient || !selectedService || step < 1 || bookingResult) return;
+    if (!selectedService || step < 1 || bookingResult) return;
     saveBookingDraft({
       step,
       selectedService,
@@ -211,7 +209,7 @@ export default function BookingFlowPage() {
       workDate,
       selectedSlot,
     });
-  }, [isPatient, step, selectedService, selectedDoctorId, selectedDoctorName, workDate, selectedSlot, bookingResult]);
+  }, [step, selectedService, selectedDoctorId, selectedDoctorName, workDate, selectedSlot, bookingResult]);
 
   // Đổi bước: nếu đầu card đã trôi khỏi màn hình thì cuộn lên, rồi đưa focus vào nội dung bước mới
   useEffect(() => {
@@ -228,11 +226,6 @@ export default function BookingFlowPage() {
   }, [step]);
 
   const handleSelectService = (svc: DentalServiceItem) => {
-    if (!isPatient) {
-      setPendingService(svc);
-      setShowLoginModal(true);
-      return;
-    }
     if (selectedService?.serviceId !== svc.serviceId) {
       setSelectedDoctorId(null);
       setSelectedDoctorName(null);
@@ -244,12 +237,6 @@ export default function BookingFlowPage() {
     setConflict(null);
     setStep(1);
   };
-
-  // Đăng nhập xong từ modal: tiếp tục với dịch vụ khách đã bấm; chỉ đổi state nên xử lý ngay lúc render
-  if (isPatient && pendingService) {
-    setPendingService(null);
-    handleSelectService(pendingService);
-  }
 
   const handleDateChange = (date: string) => {
     if (date === workDate) return;
@@ -275,6 +262,16 @@ export default function BookingFlowPage() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [doctors, step]);
+
+  // Chọn một giờ trong gợi ý "Đặt giờ sớm nhất": điền sẵn bác sĩ, ngày, giờ rồi nhảy tới bước xác nhận
+  const handlePickEarliest = (slot: AvailableSlotItem) => {
+    setSelectedDoctorId(slot.doctorStaffId);
+    setSelectedDoctorName(slot.doctorName);
+    setWorkDate(slot.workDate);
+    setSelectedSlot(slot);
+    setConflict(null);
+    setStep(3);
+  };
 
   const handleSelectSlot = (slot: AvailableSlotItem) => {
     setSelectedSlot(slot);
@@ -343,7 +340,12 @@ export default function BookingFlowPage() {
   };
 
   const handleSubmit = async () => {
-    if (!selectedService || !selectedSlot || !isPatient) return;
+    if (!selectedService || !selectedSlot) return;
+    // Khách chưa đăng nhập: chỉ đòi đăng nhập ở bước xác nhận, lựa chọn cũ được giữ nguyên
+    if (!isPatient) {
+      setShowLoginModal(true);
+      return;
+    }
     if (!selectedProfileId) {
       toast.error("Vui lòng chọn hồ sơ bệnh nhân");
       return;
@@ -430,7 +432,6 @@ export default function BookingFlowPage() {
       onSuccess={() => setShowLoginModal(false)}
       onClose={() => {
         setShowLoginModal(false);
-        setPendingService(null);
       }}
     />
   ) : null;
@@ -438,7 +439,7 @@ export default function BookingFlowPage() {
   const showSummary = step >= 1 && !!selectedService;
 
   return (
-    <div className="min-h-screen bg-neutral-50">
+    <div className="min-h-screen bg-surface-subtle">
       {loginModal}
 
       <div className="bg-gradient-to-b from-dental-900 to-dental-950 pt-4 pb-16">
@@ -457,7 +458,7 @@ export default function BookingFlowPage() {
             Đặt lịch trực tuyến
           </span>
           <h1 className="text-2xl md:text-3xl font-medium text-white tracking-tight">Đặt lịch khám nha khoa</h1>
-          <p className="mt-2 text-sm text-dental-200/70">Chọn dịch vụ, bác sĩ và khung giờ phù hợp với bạn</p>
+          <p className="mt-2 text-sm text-dental-200/70">Chọn dịch vụ, bác sĩ và giờ khám phù hợp với bạn</p>
         </div>
       </div>
 
@@ -468,15 +469,15 @@ export default function BookingFlowPage() {
           showSummary ? "max-w-6xl grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] items-start" : "max-w-4xl",
         ].join(" ")}
       >
-        <div className="bg-white rounded-2xl shadow-sm border border-neutral-100 min-w-0">
-          <div className="px-6 pt-6 pb-4 border-b border-neutral-100">
+        <div className="bg-surface-raised rounded-2xl shadow-sm border border-line min-w-0">
+          <div className="px-6 pt-6 pb-4 border-b border-line">
             <BookingFlowStepBar current={step} onStepClick={goToStep} />
           </div>
 
           {/* Điện thoại: dải tóm tắt ngắn ở bước 1 và 2 (bước xác nhận đã có tóm tắt riêng) */}
           {showSummary && step < 3 && (
-            <div className="lg:hidden px-6 py-2.5 bg-dental-50/60 border-b border-dental-100 dark:bg-dental-500/10 dark:border-dental-500/20 text-xs text-neutral-600 flex flex-wrap gap-x-3 gap-y-1">
-              <span className="font-medium text-dental-700 dark:text-dental-200">{selectedService?.serviceName}</span>
+            <div className="lg:hidden px-6 py-2.5 bg-brand-soft/60 border-b border-brand/15 text-xs text-muted flex flex-wrap gap-x-3 gap-y-1">
+              <span className="font-medium text-brand">{selectedService?.serviceName}</span>
               {selectedDoctorName && step >= 2 && <span>{selectedDoctorName}</span>}
               {workDate && step >= 1 && <span>{fmtLongDate(workDate)}</span>}
               {selectedSlot && (
@@ -512,6 +513,7 @@ export default function BookingFlowPage() {
                 setDoctorSearch={setDoctorSearch}
                 onDateChange={handleDateChange}
                 onSelectDoctor={handleSelectDoctor}
+                onPickEarliest={handlePickEarliest}
                 onBack={() => setStep(0)}
               />
             )}

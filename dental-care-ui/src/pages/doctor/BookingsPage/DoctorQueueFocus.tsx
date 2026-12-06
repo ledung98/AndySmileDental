@@ -64,38 +64,38 @@ export default function DoctorQueueFocus({
     <div className="grid gap-4 lg:grid-cols-5">
       <section className="card lg:col-span-3 p-5" aria-labelledby="open-cases-title">
         <div className="flex items-baseline justify-between gap-3 flex-wrap">
-          <h2 id="open-cases-title" className="text-base font-medium text-neutral-900">
-            Đang khám {!currentLoading && !currentError && <span className="text-neutral-500">({openCases.length})</span>}
+          <h2 id="open-cases-title" className="text-base font-medium text-ink">
+            Đang khám {!currentLoading && !currentError && <span className="text-muted">({openCases.length})</span>}
           </h2>
-          <p className="text-xs text-neutral-500">Bấm Tiếp nhận khi bắt đầu làm với từng người.</p>
+          <p className="text-xs text-muted">Bấm Tiếp nhận khi bắt đầu làm với từng người.</p>
         </div>
         {currentLoading ? (
-          <div className="mt-4 h-24 animate-pulse rounded-2xl bg-neutral-100" aria-label="Đang tải ca khám" />
+          <div className="mt-4 h-24 animate-pulse rounded-2xl bg-surface-subtle" aria-label="Đang tải ca khám" />
         ) : currentError ? (
           <div className="mt-4"><SectionLoadError message={currentError} onRetry={onCurrentRetry} /></div>
         ) : openCases.length === 0 ? (
-          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-neutral-200 bg-surface-subtle p-4">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-dental-100 text-dental-700"><CheckCircle2 size={19} /></span>
+          <div className="mt-4 flex items-center gap-3 rounded-2xl border border-line bg-surface-subtle p-4">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-soft text-brand"><CheckCircle2 size={19} /></span>
             <div>
-              <p className="font-medium text-neutral-700">Chưa có ca nào đang khám</p>
-              <p className="mt-1 text-sm text-neutral-500">Bệnh nhân đã vào phòng chờ có nút Tiếp nhận trong danh sách bên dưới.</p>
+              <p className="font-medium text-ink">Chưa có ca nào đang khám</p>
+              <p className="mt-1 text-sm text-muted">Bệnh nhân đã vào phòng chờ có nút Tiếp nhận trong danh sách bên dưới.</p>
             </div>
           </div>
         ) : (
-          <ul className="mt-3 divide-y divide-neutral-100">
+          <ul className="mt-3 divide-y divide-line">
             {openCases.map((task) => {
               const state = caseState(task);
               return (
                 <li key={task.bookingId} className="flex items-center gap-3 py-3">
-                  <span className="flex h-10 min-w-10 items-center justify-center rounded-xl bg-dental-100 px-2 text-sm font-medium text-dental-700">
+                  <span className="flex h-10 min-w-10 items-center justify-center rounded-xl bg-brand-soft px-2 text-sm font-medium text-brand">
                     {task.queueNumber != null ? `Số ${task.queueNumber}` : "·"}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-neutral-900">
+                    <p className="truncate font-medium text-ink">
                       {task.patientName}
                       {task.allergyNote && <span className="badge badge-danger ml-2 align-middle">Dị ứng</span>}
                     </p>
-                    <p className="truncate text-sm text-neutral-500">{task.serviceName}</p>
+                    <p className="truncate text-sm text-muted">{task.serviceName}</p>
                   </div>
                   <span className={`badge ${state.className} shrink-0`}>{state.label}</span>
                   <button type="button" className="btn btn-secondary shrink-0" onClick={() => onOpen(task.bookingId)}>
@@ -111,34 +111,34 @@ export default function DoctorQueueFocus({
       <section className="card lg:col-span-2 p-5" aria-labelledby="signal-title">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="signal-title" className="text-base font-medium text-neutral-900">Báo lễ tân còn giường</h2>
-            <p className="mt-1 text-xs text-neutral-500">Dùng khi còn giường trống trước giờ khung sau, để lễ tân dắt người đã check-in sớm vào.</p>
+            <h2 id="signal-title" className="text-base font-medium text-ink">Báo lễ tân còn giường</h2>
+            <p className="mt-1 text-xs text-muted">Dùng khi còn giường trống trước giờ khung sau, để lễ tân dắt người đã check-in sớm vào.</p>
           </div>
-          <Radio size={19} className={availabilitySignal ? "text-dental-600" : "text-neutral-400"} aria-hidden="true" />
+          <Radio size={19} className={availabilitySignal ? "text-brand" : "text-muted"} aria-hidden="true" />
         </div>
 
         <div className="mt-4 space-y-4">
-          {queueLoading && <div className="h-6 animate-pulse rounded-xl bg-neutral-100" aria-label="Đang tải hàng chờ" />}
+          {queueLoading && <div className="h-6 animate-pulse rounded-xl bg-surface-subtle" aria-label="Đang tải hàng chờ" />}
           {queueError && !queueLoading && <SectionLoadError message={queueError} onRetry={onQueueRetry} />}
           {!queueLoading && !queueError && (
-            <p className="text-sm text-neutral-600">{waitingCount} bệnh nhân đã check-in đang chờ</p>
+            <p className="text-sm text-muted">{waitingCount} bệnh nhân đã check-in đang chờ</p>
           )}
 
-          {signalLoading && <div className="h-36 animate-pulse rounded-2xl bg-neutral-100" aria-label="Đang tải tín hiệu" />}
+          {signalLoading && <div className="h-36 animate-pulse rounded-2xl bg-surface-subtle" aria-label="Đang tải tín hiệu" />}
           {signalError && !signalLoading && <SectionLoadError message={signalError} onRetry={onSignalRetry} />}
           {!signalLoading && !signalError && <>
             <div
               aria-live="polite"
-              className={`rounded-2xl border p-4 ${acknowledged ? "border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-800/30"
-                : pending ? "border-dental-200 bg-dental-50 dark:border-dental-800 dark:bg-dental-900/40"
-                  : "border-neutral-200 bg-surface-subtle"}`}
+              className={`rounded-2xl border p-4 ${acknowledged ? "border-success/25 bg-success-soft"
+                : pending ? "border-brand/25 bg-brand-soft"
+                  : "border-line bg-surface-subtle"}`}
             >
-              <p className="text-sm font-medium text-neutral-800">
+              <p className="text-sm font-medium text-ink">
                 {acknowledged ? "Lễ tân đã xác nhận, đang dắt bệnh nhân vào"
                   : pending ? `Đã báo còn ${availabilitySignal?.availableSlots} giường, chờ lễ tân`
                     : "Chưa báo lễ tân"}
               </p>
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs text-muted">
                 {acknowledged
                   ? `${availabilitySignal?.acknowledgedByName ?? "Lễ tân"} xác nhận lúc ${fmtClock(availabilitySignal?.acknowledgedAt)}. Khi lại có giường trống, báo lại.`
                   : pending ? `Báo lúc ${fmtClock(availabilitySignal?.updatedAt)}.`
@@ -147,21 +147,21 @@ export default function DoctorQueueFocus({
             </div>
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-neutral-700" id="free-beds-label">Số giường trống</span>
+              <span className="text-sm font-medium text-ink" id="free-beds-label">Số giường trống</span>
               <div className="flex items-center gap-3" role="group" aria-labelledby="free-beds-label">
                 <button
                   type="button"
-                  className="btn flex h-11 w-11 items-center justify-center border-dental-300 bg-dental-50 p-0 text-dental-700 hover:bg-dental-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn flex h-11 w-11 items-center justify-center border-brand/40 bg-brand-soft p-0 text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={signalSubmitting || availableSlots <= 1}
                   onClick={() => onAvailableSlotsChange(Math.max(1, availableSlots - 1))}
                   aria-label="Giảm một giường"
                 >
                   <Minus size={20} strokeWidth={2.5} />
                 </button>
-                <span className="min-w-8 text-center text-2xl font-medium text-dental-700">{availableSlots}</span>
+                <span className="min-w-8 text-center text-2xl font-medium text-brand">{availableSlots}</span>
                 <button
                   type="button"
-                  className="btn flex h-11 w-11 items-center justify-center border-dental-300 bg-dental-50 p-0 text-dental-700 hover:bg-dental-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn flex h-11 w-11 items-center justify-center border-brand/40 bg-brand-soft p-0 text-brand hover:bg-brand-soft disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={signalSubmitting || availableSlots >= 10}
                   onClick={() => onAvailableSlotsChange(Math.min(10, availableSlots + 1))}
                   aria-label="Tăng một giường"

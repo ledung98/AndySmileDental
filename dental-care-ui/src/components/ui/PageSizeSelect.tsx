@@ -8,7 +8,7 @@ interface PageSizeSelectProps {
 
 export default function PageSizeSelect({ value, onChange }: PageSizeSelectProps) {
   return (
-    <div className="flex justify-end items-center gap-2 text-sm text-neutral-500 w-fit ml-auto">
+    <div className="flex justify-end items-center gap-2 text-sm text-muted w-fit ml-auto">
       <span className="whitespace-nowrap">Hiển thị</span>
       <select
         value={value}

@@ -29,7 +29,7 @@ function formatDate(val: string | null | undefined): string {
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3 items-center">
-      <dt className="w-32 text-neutral-400 shrink-0 text-sm">{label}</dt>
+      <dt className="w-32 text-muted shrink-0 text-sm">{label}</dt>
       <dd>{children}</dd>
     </div>
   );
@@ -123,7 +123,7 @@ export default function DoctorProfileTab({
       {/* Thông tin cá nhân và tài khoản */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="card p-5 space-y-3">
-          <h2 className="text-xs font-medium text-neutral-400 uppercase tracking-widest pb-1 border-b border-neutral-100">
+          <h2 className="text-xs font-medium text-muted uppercase tracking-widest pb-1 border-b border-line">
             Thông tin cá nhân
           </h2>
           <dl className="space-y-2.5 text-sm">
@@ -137,20 +137,20 @@ export default function DoctorProfileTab({
               ["Ngày tạo hồ sơ", formatDate(doctor.createdAt)],
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="flex gap-3">
-                <dt className="w-32 text-neutral-400 shrink-0">{label}</dt>
-                <dd className="text-neutral-800 font-medium break-all">{value}</dd>
+                <dt className="w-32 text-muted shrink-0">{label}</dt>
+                <dd className="text-ink font-medium break-all">{value}</dd>
               </div>
             ))}
           </dl>
         </div>
 
         <div className="card p-5 space-y-3">
-          <h2 className="text-xs font-medium text-neutral-400 uppercase tracking-widest pb-1 border-b border-neutral-100">
+          <h2 className="text-xs font-medium text-muted uppercase tracking-widest pb-1 border-b border-line">
             Thông tin tài khoản
           </h2>
           <dl className="space-y-2.5 text-sm">
             <InfoRow label="Trạng thái nhân viên">
-              <span className={`badge ${doctor.active ? "badge-success" : "bg-neutral-100 text-neutral-500"}`}>
+              <span className={`badge ${doctor.active ? "badge-success" : "bg-surface-subtle text-muted"}`}>
                 {doctor.active ? "Đang hoạt động" : "Vô hiệu hoá"}
               </span>
             </InfoRow>
@@ -165,7 +165,7 @@ export default function DoctorProfileTab({
               </InfoRow>
             )}
             <InfoRow label="Mã nhân viên">
-              <span className="font-mono text-xs text-neutral-500">{doctor.staffId}</span>
+              <span className="font-mono text-xs text-muted">{doctor.staffId}</span>
             </InfoRow>
           </dl>
         </div>
@@ -173,7 +173,7 @@ export default function DoctorProfileTab({
 
       {/* Thông tin chuyên môn */}
       <div className="card p-5 space-y-4">
-        <h2 className="text-xs font-medium text-neutral-400 uppercase tracking-widest pb-1 border-b border-neutral-100">
+        <h2 className="text-xs font-medium text-muted uppercase tracking-widest pb-1 border-b border-line">
           Thông tin chuyên môn
         </h2>
         <div className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm">
@@ -184,15 +184,15 @@ export default function DoctorProfileTab({
             ["Kinh nghiệm", doctor.experienceYears != null ? `${doctor.experienceYears} năm` : "—"],
           ] as [string, string][]).map(([label, value]) => (
             <div key={label} className="space-y-0.5">
-              <p className="text-neutral-400 text-xs">{label}</p>
-              <p className="text-neutral-800 font-medium">{value}</p>
+              <p className="text-muted text-xs">{label}</p>
+              <p className="text-ink font-medium">{value}</p>
             </div>
           ))}
         </div>
         {doctor.bio && (
-          <div className="pt-3 border-t border-neutral-100 space-y-1.5">
-            <p className="text-xs font-medium text-neutral-400 uppercase tracking-widest">Giới thiệu</p>
-            <p className="text-sm text-neutral-700 leading-relaxed">{doctor.bio}</p>
+          <div className="pt-3 border-t border-line space-y-1.5">
+            <p className="text-xs font-medium text-muted uppercase tracking-widest">Giới thiệu</p>
+            <p className="text-sm text-ink leading-relaxed">{doctor.bio}</p>
           </div>
         )}
       </div>
@@ -202,8 +202,8 @@ export default function DoctorProfileTab({
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4 backdrop-blur-xs">
           <DialogA11y onClose={() => setShowEdit(false)} disableEscape={submittingEdit} />
           <div className="card w-full max-w-4xl shadow-xl flex flex-col max-h-[85vh] p-0 overflow-hidden">
-            <div className="p-4 border-b border-neutral-100">
-              <h2 className="text-base font-semibold text-neutral-800">
+            <div className="p-4 border-b border-line">
+              <h2 className="text-base font-semibold text-ink">
                 Chỉnh sửa thông tin — {doctor.fullName}
               </h2>
             </div>
@@ -217,7 +217,7 @@ export default function DoctorProfileTab({
                 onAvatarChange={handleAvatarUpload}
               />
             </div>
-            <div className="p-4 border-t border-neutral-100 flex justify-end gap-2 bg-neutral-50 rounded-b-xl">
+            <div className="p-4 border-t border-line flex justify-end gap-2 bg-surface-subtle rounded-b-xl">
               <button onClick={() => setShowEdit(false)} className="btn btn-secondary" disabled={submittingEdit}>
                 Huỷ
               </button>

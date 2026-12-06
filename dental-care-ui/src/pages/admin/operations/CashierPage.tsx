@@ -32,14 +32,14 @@ export default function CashierPage({ embedded = false }: { embedded?: boolean }
       />}
 
       {/* Thanh tab */}
-      <div className="flex p-1 bg-neutral-100 rounded-xl w-fit">
+      <div className="flex p-1 bg-surface-subtle rounded-xl w-fit">
         {(Object.keys(TAB_LABELS) as TabKey[]).map((key) => (
           <button
             key={key}
             className={`text-xs px-3 py-1.5 rounded-lg font-medium transition-all ${
               tab === key
-                ? "bg-surface-raised text-dental-700 shadow-sm"
-                : "text-neutral-500 hover:text-neutral-700"
+                ? "bg-surface-raised text-brand shadow-sm"
+                : "text-muted hover:text-ink"
             }`}
             onClick={() => setTab(key)}
           >

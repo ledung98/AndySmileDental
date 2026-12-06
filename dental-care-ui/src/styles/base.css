@@ -14,7 +14,8 @@ body {
   /* Override surface tokens sang nền tối khi bật dark mode */
   --color-surface: #0f172a;
   --color-surface-raised: #1e293b;
-  --color-surface-subtle: #1e293b;
+  /* Khác surface-raised để ô con nằm trong thẻ vẫn tách được khỏi nền thẻ */
+  --color-surface-subtle: #172234;
 
   /* Override neutral scale — bg-neutral-50/100/200/300 và text-neutral-* tự đổi toàn app */
   --color-neutral-50:  #1e293b;
@@ -27,6 +28,26 @@ body {
   --color-neutral-700: #e2e8f0;
   --color-neutral-800: #f1f5f9;
   --color-neutral-900: #f8fafc;
+
+  /* Token vai trò phương án A ở chế độ tối, đổi giá trị chứ không đảo thang */
+  --color-brand: #5BB0E3;
+  --color-brand-hover: #8CC9EF;
+  --color-brand-soft: #132D40;
+  --color-on-brand: #0E1A23;
+  --color-ink: #E6EDF2;
+  --color-muted: #9AAAB7;
+  --color-placeholder: #8596A4;
+  --color-line: #24384A;
+  --color-success: #5FCF9A;
+  --color-success-soft: #12291F;
+  --color-warning: #F0B45A;
+  --color-warning-soft: #2E2412;
+  --color-danger: #F2877F;
+  --color-danger-soft: #33191A;
+  --color-info: #5BB0E3;
+  --color-info-soft: #132D40;
+  --color-accent: #F08A6E;
+  --color-accent-soft: #3A2019;
 }
 
 /* Màu text mặc định toàn app theo dark mode — tránh chữ tối mất vào nền */

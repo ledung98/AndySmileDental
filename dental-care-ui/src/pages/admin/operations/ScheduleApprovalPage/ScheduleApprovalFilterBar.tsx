@@ -63,7 +63,7 @@ export default function ScheduleApprovalFilterBar({
         className={`btn text-xs py-1.5 px-3 shrink-0 whitespace-nowrap transition-colors ${
           expiredOnly
             ? "btn-primary"
-            : "btn-secondary hover:!bg-red-50 hover:!text-red-600 hover:!border-red-200"
+            : "btn-secondary hover:!bg-danger-soft hover:!text-danger hover:!border-danger/25"
         }`}
       >
         {expiredOnly ? "← Xem lịch chờ duyệt" : "Xem lịch quá hạn"}

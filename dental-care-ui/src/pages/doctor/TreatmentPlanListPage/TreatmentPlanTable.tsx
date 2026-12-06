@@ -16,7 +16,7 @@ function PlanRowSkeleton() {
     <tr className="animate-pulse">
       {Array.from({ length: 7 }).map((_, i) => (
         <td key={i} className="px-4 py-3">
-          <div className="h-4 bg-neutral-100 rounded w-full" />
+          <div className="h-4 bg-surface-subtle rounded w-full" />
         </td>
       ))}
     </tr>
@@ -52,29 +52,29 @@ export default function TreatmentPlanTable({ plans, loading, isInitialLoad }: Tr
           {!showSkeleton && plans.length === 0 && (
             <tr>
               <td colSpan={7} className="py-16 text-center">
-                <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                  <ClipboardList size={18} className="text-neutral-400" />
+                <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                  <ClipboardList size={18} className="text-muted" />
                 </div>
-                <p className="text-sm font-medium text-neutral-600">Chưa có kế hoạch điều trị nào</p>
-                <p className="text-xs text-neutral-400 mt-1">Bắt đầu tạo kế hoạch mới từ lịch khám bệnh nhân.</p>
+                <p className="text-sm font-medium text-muted">Chưa có kế hoạch điều trị nào</p>
+                <p className="text-xs text-muted mt-1">Bắt đầu tạo kế hoạch mới từ lịch khám bệnh nhân.</p>
               </td>
             </tr>
           )}
           {plans.map((plan) => (
             <tr key={plan.treatmentPlanId}>
-              <td className="px-4 py-3 text-sm font-medium text-neutral-800">
+              <td className="px-4 py-3 text-sm font-medium text-ink">
                 {plan.patientName}
               </td>
-              <td className="px-4 py-3 text-sm text-neutral-600">
+              <td className="px-4 py-3 text-sm text-muted">
                 {PLAN_TYPE_LABEL[plan.planType] ?? "—"}
               </td>
-              <td className="px-4 py-3 text-sm text-neutral-600">
+              <td className="px-4 py-3 text-sm text-muted">
                 {plan.planTitle}
               </td>
-              <td className="px-4 py-3 text-sm text-neutral-500 whitespace-nowrap">
+              <td className="px-4 py-3 text-sm text-muted whitespace-nowrap">
                 {formatDate(plan.startDate)}
               </td>
-              <td className="px-4 py-3 text-sm text-neutral-700 whitespace-nowrap">
+              <td className="px-4 py-3 text-sm text-ink whitespace-nowrap">
                 {formatCurrency(plan.totalAmount)}
               </td>
               <td className="px-4 py-3">

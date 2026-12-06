@@ -61,19 +61,19 @@ export default function AdminReceptionistDetailPage() {
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-8 bg-neutral-100 rounded-xl w-52" />
+        <div className="h-8 bg-surface-subtle rounded-xl w-52" />
         <div className="card p-6 space-y-4">
           <div className="flex gap-4 items-center">
-            <div className="w-20 h-20 rounded-full bg-neutral-100 shrink-0" />
+            <div className="w-20 h-20 rounded-full bg-surface-subtle shrink-0" />
             <div className="flex-1 space-y-2">
-              <div className="h-6 bg-neutral-100 rounded w-48" />
-              <div className="h-4 bg-neutral-100 rounded w-32" />
+              <div className="h-6 bg-surface-subtle rounded w-48" />
+              <div className="h-4 bg-surface-subtle rounded w-32" />
             </div>
           </div>
         </div>
         <div className="card p-5 space-y-3">
           {Array.from({ length: 5 }).map((_, j) => (
-            <div key={j} className="h-4 bg-neutral-100 rounded w-full" />
+            <div key={j} className="h-4 bg-surface-subtle rounded w-full" />
           ))}
         </div>
       </div>
@@ -82,7 +82,7 @@ export default function AdminReceptionistDetailPage() {
 
   if (!staff) {
     return (
-      <div className="text-center py-20 text-neutral-400 text-sm">
+      <div className="text-center py-20 text-muted text-sm">
         Không tìm thấy thông tin nhân viên
       </div>
     );
@@ -126,20 +126,20 @@ export default function AdminReceptionistDetailPage() {
             <img
               src={staff.avatarUrl}
               alt="avatar"
-              className="w-20 h-20 rounded-full object-cover shrink-0 border-2 border-neutral-100"
+              className="w-20 h-20 rounded-full object-cover shrink-0 border-2 border-line"
             />
           ) : (
-            <div className="w-20 h-20 rounded-full bg-teal-50 border-2 border-teal-100 flex items-center justify-center text-teal-600 text-2xl font-semibold shrink-0">
+            <div className="w-20 h-20 rounded-full bg-brand-soft border-2 border-brand/15 flex items-center justify-center text-brand text-2xl font-semibold shrink-0">
               {staff.fullName.charAt(0)}
             </div>
           )}
           <div className="flex-1 min-w-0 pt-1">
-            <h1 className="text-xl font-medium text-neutral-800 leading-tight">
+            <h1 className="text-xl font-medium text-ink leading-tight">
               {staff.fullName}
             </h1>
-            <p className="text-sm text-neutral-400 mt-0.5">Lễ tân / Thu ngân</p>
+            <p className="text-sm text-muted mt-0.5">Lễ tân / Thu ngân</p>
             <div className="flex flex-wrap items-center gap-2 mt-3">
-              <span className={`badge ${staff.active ? "badge-success" : "bg-neutral-100 text-neutral-500"}`}>
+              <span className={`badge ${staff.active ? "badge-success" : "bg-surface-subtle text-muted"}`}>
                 {staff.active ? "Đang hoạt động" : "Vô hiệu hoá"}
               </span>
               <span className={`badge ${staff.accountLocked ? "badge-danger" : "badge-success"}`}>
@@ -153,7 +153,7 @@ export default function AdminReceptionistDetailPage() {
       {/* 2 card: thông tin cá nhân + thông tin tài khoản */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="card p-5 space-y-3">
-          <h2 className="text-xs font-medium text-neutral-400 uppercase tracking-widest pb-1 border-b border-neutral-100">
+          <h2 className="text-xs font-medium text-muted uppercase tracking-widest pb-1 border-b border-line">
             Thông tin cá nhân
           </h2>
           <dl className="space-y-2.5 text-sm">
@@ -167,20 +167,20 @@ export default function AdminReceptionistDetailPage() {
               ["Ngày tạo hồ sơ", formatDate(staff.createdAt)],
             ] as [string, string][]).map(([label, value]) => (
               <div key={label} className="flex gap-3">
-                <dt className="w-32 text-neutral-400 shrink-0">{label}</dt>
-                <dd className="text-neutral-800 font-medium break-all">{value}</dd>
+                <dt className="w-32 text-muted shrink-0">{label}</dt>
+                <dd className="text-ink font-medium break-all">{value}</dd>
               </div>
             ))}
           </dl>
         </div>
 
         <div className="card p-5 space-y-3">
-          <h2 className="text-xs font-medium text-neutral-400 uppercase tracking-widest pb-1 border-b border-neutral-100">
+          <h2 className="text-xs font-medium text-muted uppercase tracking-widest pb-1 border-b border-line">
             Thông tin tài khoản
           </h2>
           <dl className="space-y-2.5 text-sm">
             <InfoRow label="Trạng thái nhân viên">
-              <span className={`badge ${staff.active ? "badge-success" : "bg-neutral-100 text-neutral-500"}`}>
+              <span className={`badge ${staff.active ? "badge-success" : "bg-surface-subtle text-muted"}`}>
                 {staff.active ? "Đang hoạt động" : "Vô hiệu hoá"}
               </span>
             </InfoRow>
@@ -190,7 +190,7 @@ export default function AdminReceptionistDetailPage() {
               </span>
             </InfoRow>
             <InfoRow label="Mã nhân viên">
-              <span className="font-mono text-xs text-neutral-500">{staff.staffId}</span>
+              <span className="font-mono text-xs text-muted">{staff.staffId}</span>
             </InfoRow>
           </dl>
         </div>
@@ -256,7 +256,7 @@ export default function AdminReceptionistDetailPage() {
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex gap-3 items-center">
-      <dt className="w-32 text-neutral-400 shrink-0 text-sm">{label}</dt>
+      <dt className="w-32 text-muted shrink-0 text-sm">{label}</dt>
       <dd>{children}</dd>
     </div>
   );

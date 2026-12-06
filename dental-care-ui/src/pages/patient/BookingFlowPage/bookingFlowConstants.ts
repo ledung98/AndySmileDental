@@ -27,8 +27,8 @@ export const SERVICE_TYPE_ICON: Record<number, string> = {
 };
 
 // Màu avatar bác sĩ luân phiên — đồng bộ với LandingPage.tsx
-export const DOCTOR_AVATAR_BG = ["bg-dental-100", "bg-teal-100", "bg-amber-100"];
-export const DOCTOR_AVATAR_TEXT = ["text-dental-700", "text-teal-700", "text-amber-700"];
+export const DOCTOR_AVATAR_BG = ["bg-brand-soft", "bg-brand-soft", "bg-warning-soft"];
+export const DOCTOR_AVATAR_TEXT = ["text-brand", "text-brand", "text-warning"];
 
 // Nhãn học hàm học vị bác sĩ theo enum Degree (0=BS, 1=CKI, ...)
 export const DEGREE_LABELS: Record<number, string> = {

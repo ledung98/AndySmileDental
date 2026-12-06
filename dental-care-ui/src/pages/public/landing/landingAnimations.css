@@ -300,3 +300,39 @@
 .animate-shine {
   animation: shine 0.6s ease forwards;
 }
+
+/* ── Giảm chuyển động: chỉ áp dụng khi người dùng bật prefers-reduced-motion ── */
+/* Tắt các hiệu ứng trang trí lặp vô hạn trong phạm vi trang chủ (.landing-root) */
+@media (prefers-reduced-motion: reduce) {
+  .landing-root .hero-scroll-arrow,
+  .landing-root .animate-shine,
+  .landing-root .animate-ping,
+  .landing-root .animate-pulse,
+  .landing-root .why-us-bg-hue,
+  .landing-root [style*="blobFloat"],
+  .landing-root [style*="badgeFloat"],
+  .landing-root [style*="btnPulseIdle"] {
+    animation: none !important;
+  }
+  .landing-root .hero-scroll-arrow {
+    opacity: 1;
+  }
+}
+
+/* Trang chủ dùng chung Be Vietnam Pro với toàn site (font-sans ở thẻ gốc), không ép font hệ thống nữa.
+   Section có id được cuộn tới từ menu thì chừa chỗ cho header dính phía trên. */
+.landing-root section[id] {
+  scroll-margin-top: 80px;
+}
+
+/* Icon hero là nút: viền focus rõ khi dùng bàn phím, không hiện khi bấm chuột */
+.hero-bubble:focus-visible {
+  outline: 2px solid var(--color-dental-500);
+  outline-offset: 4px;
+}
+
+/* Section khuất màn hình (useOffscreenPause gắn class) thì tạm dừng animation CSS bên trong */
+.landing-root section.is-offscreen,
+.landing-root section.is-offscreen * {
+  animation-play-state: paused !important;
+}

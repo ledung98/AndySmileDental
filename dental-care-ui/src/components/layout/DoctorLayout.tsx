@@ -96,7 +96,7 @@ export default function DoctorLayout() {
   }, []);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--color-surface)] text-neutral-800 dark:text-neutral-800 transition-colors duration-300">
+    <div className="flex h-screen overflow-hidden bg-[var(--color-surface)] text-ink transition-colors duration-300">
       {/* SIDEBAR */}
       <AppSidebar
         navGroups={navGroups}
@@ -110,7 +110,7 @@ export default function DoctorLayout() {
 
       <div
         className={`flex-1 flex flex-col min-w-0 overflow-y-auto transition-all duration-300 ${
-          collapsed ? "md:pl-16" : "md:pl-64"
+          collapsed ? "md:pl-16" : "md:pl-[17rem]"
         }`}
       >
         <AppHeader

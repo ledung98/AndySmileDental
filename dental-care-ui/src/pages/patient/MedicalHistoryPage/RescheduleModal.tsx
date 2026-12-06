@@ -74,7 +74,7 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
       toast.success("Dời lịch thành công");
       onSuccess();
     } catch {
-      toast.error("Không thể dời lịch, slot có thể đã hết chỗ");
+      toast.error("Không thể dời lịch, giờ này có thể đã kín lịch");
     } finally {
       setSubmitting(false);
     }
@@ -85,33 +85,33 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
       <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 text-dental-700">
+          <div className="flex items-center gap-2 text-brand">
             <CalendarRange size={18} />
             <h2 className="text-base font-medium">Dời lịch khám</h2>
           </div>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600">
+          <button onClick={onClose} className="text-muted hover:text-muted">
             <X size={18} />
           </button>
         </div>
 
         {/* Thông tin lịch hẹn hiện tại */}
-        <div className="bg-neutral-50 rounded-xl border border-neutral-200 px-4 py-3 space-y-1">
-          <p className="text-sm font-medium text-neutral-700">{booking.bookingCode}</p>
-          <p className="text-xs text-neutral-500">
+        <div className="bg-surface-subtle rounded-xl border border-line px-4 py-3 space-y-1">
+          <p className="text-sm font-medium text-ink">{booking.bookingCode}</p>
+          <p className="text-xs text-muted">
             Hiện tại: {fmtDate(booking.workDate)} &middot; {fmtTime(booking.startTime)}
           </p>
           {booking.suggestedDate && (
-            <p className="text-xs text-dental-700">
+            <p className="text-xs text-brand">
               Ngày tái khám đề xuất: {fmtDate(booking.suggestedDate)} (có thể dời trong +/- 7 ngày)
             </p>
           )}
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-neutral-700">Chọn ngày mới</label>
+          <label className="text-sm font-medium text-ink">Chọn ngày mới</label>
           <input
             type="date"
-            className="w-full border border-neutral-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-dental-400"
+            className="w-full border border-line rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-brand"
             min={minDate}
             max={maxDate || undefined}
             value={selectedDate}
@@ -121,16 +121,16 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
 
         {selectedDate && (
           <div className="space-y-2">
-            <p className="text-sm font-medium text-neutral-700">Chọn khung giờ khám</p>
+            <p className="text-sm font-medium text-ink">Chọn giờ khám</p>
             {loadingSlots && (
               <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (
-                  <div key={i} className="h-10 bg-neutral-100 rounded-xl animate-pulse" />
+                  <div key={i} className="h-10 bg-surface-subtle rounded-xl animate-pulse" />
                 ))}
               </div>
             )}
             {!loadingSlots && slots.length === 0 && (
-              <p className="text-sm text-neutral-400 text-center py-4">
+              <p className="text-sm text-muted text-center py-4">
                 Không có slot khả dụng vào ngày này
               </p>
             )}
@@ -146,16 +146,16 @@ export default function RescheduleModal({ booking, onClose, onSuccess }: Resched
                 className={[
                   "w-full flex items-center justify-between px-4 py-2.5 rounded-xl border text-sm transition-colors",
                   isPast
-                    ? "border-neutral-200 bg-neutral-50 text-neutral-400 opacity-50 cursor-not-allowed"
+                    ? "border-line bg-surface-subtle text-muted opacity-50 cursor-not-allowed"
                     : selectedSlotId === slot.doctorScheduleId
-                      ? "border-dental-500 bg-dental-50 text-dental-700"
-                      : "border-neutral-200 hover:border-dental-300 text-neutral-700",
+                      ? "border-brand bg-brand-soft text-brand"
+                      : "border-line hover:border-brand/40 text-ink",
                 ].join(" ")}
               >
                 <span className="font-medium">
                   {fmtTime(slot.startTime)}
                 </span>
-                <span className="text-xs text-neutral-500">
+                <span className="text-xs text-muted">
                   {isPast ? "Đã qua giờ" : <>{slot.doctorName} &middot; Còn {slot.remainingSlots} chỗ</>}
                 </span>
               </button>

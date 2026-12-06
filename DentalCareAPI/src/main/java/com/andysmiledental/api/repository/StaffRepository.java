@@ -65,6 +65,12 @@ public interface StaffRepository extends JpaRepository<Staff, String> {
     // Tìm bác sĩ theo slug công khai (B58/B59 trang tiểu sử bác sĩ) — chỉ lấy bác sĩ đang active, chưa xoá
     Optional<Staff> findByProfileSlugAndActiveTrueAndDeletedFalse(String profileSlug);
 
+    // Kiểm tra slug hồ sơ đã có ai dùng chưa, tính cả nhân viên đã xoá vì cột profile_slug là UNIQUE toàn bảng
+    boolean existsByProfileSlug(String profileSlug);
+
+    // Danh sách nhân viên đang làm việc để chọn tác giả và bác sĩ thẩm định bài viết
+    List<Staff> findByActiveTrueAndDeletedFalseOrderByFullNameAsc();
+
     // Lấy danh sách staff có filter: tên, staffType, departmentId, isActive — phân trang
     @Query(value = """
         SELECT s.* FROM staff s

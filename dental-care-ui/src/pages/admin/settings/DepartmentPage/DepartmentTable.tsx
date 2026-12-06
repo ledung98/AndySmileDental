@@ -55,11 +55,11 @@ export default function DepartmentTable({
             ) : departments.length === 0 ? (
             <tr>
             <td colSpan={5} className="py-4">
-            <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4">
-              <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-              <Building2 size={18} className="text-neutral-400" />
+            <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4">
+              <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+              <Building2 size={18} className="text-muted" />
             </div>
-            <p className="text-sm font-medium text-neutral-600">
+            <p className="text-sm font-medium text-muted">
                 {keyword
                   ? `Không tìm thấy khoa nào khớp với "“${keyword}”"`
                 : "Chưa có khoa nào trong hệ thống"}
@@ -75,13 +75,13 @@ export default function DepartmentTable({
             ) : (
               departments.map((dept, i) => (
                 <tr key={dept.departmentId}>
-                  <td className="text-center text-neutral-400">{from + i}</td>
+                  <td className="text-center text-muted">{from + i}</td>
                   <td>
-                    <div className="font-medium text-neutral-800">
+                    <div className="font-medium text-ink">
                       {dept.departmentName}
                     </div>
                   </td>
-                  <td className="text-neutral-500 max-w-xs truncate">
+                  <td className="text-muted max-w-xs truncate">
                     {dept.description ?? "—"}
                   </td>
                   <td className="text-center">

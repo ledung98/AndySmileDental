@@ -96,11 +96,11 @@ export default function AppointmentsTab({ patientId, navigate, basePath }: Props
       {loading ? (
         <div className="space-y-2 animate-pulse">
           {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="h-10 bg-neutral-100 rounded" />
+            <div key={i} className="h-10 bg-surface-subtle rounded" />
           ))}
         </div>
       ) : bookings.length === 0 ? (
-        <div className="card py-12 text-center text-neutral-400 text-sm">Không có lịch hẹn nào</div>
+        <div className="card py-12 text-center text-muted text-sm">Không có lịch hẹn nào</div>
       ) : (
         <div className="card overflow-hidden">
           <table className="data-table">
@@ -118,10 +118,10 @@ export default function AppointmentsTab({ patientId, navigate, basePath }: Props
               {bookings.map((b) => (
                 <tr
                   key={b.bookingId}
-                  className="cursor-pointer hover:bg-neutral-50"
+                  className="cursor-pointer hover:bg-surface-subtle"
                   onClick={() => navigate(`${basePath}/patients/${patientId}/bookings/${b.bookingId}`)}
                 >
-                  <td className="font-mono text-xs text-neutral-500">{b.bookingCode}</td>
+                  <td className="font-mono text-xs text-muted">{b.bookingCode}</td>
                   <td>{formatDate(b.workDate)}</td>
                   <td>
                     {b.startTime ? `${formatTime(b.startTime)} - ${formatTime(b.endTime)}` : "—"}
@@ -150,7 +150,7 @@ export default function AppointmentsTab({ patientId, navigate, basePath }: Props
           >
             Trước
           </button>
-          <span className="text-sm text-neutral-500 self-center">
+          <span className="text-sm text-muted self-center">
             Trang {page + 1} / {totalPages}
           </span>
           <button

@@ -90,7 +90,7 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
                 .fullName(request.getFullName())
                 .phoneNumber(resolvedPhone)
                 .email(resolvedEmail)
-                .identityNumber(request.getIdentityNumber())
+                .identityNumber(normalizeIdentityNumber(request.getIdentityNumber()))
                 .gender(request.getGender())
                 .dateOfBirth(LocalDate.parse(request.getDateOfBirth()))
                 .bloodType(request.getBloodType())
@@ -160,7 +160,7 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
         patient.setGender(request.getGender());
         patient.setPhoneNumber(request.getPhoneNumber());
         patient.setEmail(request.getEmail());
-        patient.setIdentityNumber(request.getIdentityNumber());
+        patient.setIdentityNumber(normalizeIdentityNumber(request.getIdentityNumber()));
         patient.setBloodType(request.getBloodType());
         patient.setAllergyNote(request.getAllergyNote());
         patient.setMedicalHistory(request.getMedicalHistory());
@@ -245,6 +245,16 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
         String datePart = LocalDate.now().toString().replace("-", "");
         long count = patientRepository.countByPatientCodeStartingWith("BN-" + datePart);
         return String.format("BN-%s-%04d", datePart, count + 1);
+    }
+
+    // Chuẩn hóa CCCD trước khi lưu: null, rỗng hoặc chỉ khoảng trắng thì trả về null
+    // để cột UNIQUE identity_number không bị trùng giá trị "" giữa nhiều hồ sơ
+    private String normalizeIdentityNumber(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     // Tìm account theo id, throw NotFoundException nếu không có

@@ -44,11 +44,11 @@ export default function CancelModal({ bookingCode, followUp = false, submitting,
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 px-4">
       <DialogA11y onClose={onClose} />
-      <div className="bg-surface-raised rounded-2xl border border-neutral-200 w-full max-w-md p-6 space-y-4">
-        <h2 className="text-base font-medium text-neutral-800">{followUp ? "Bỏ buổi tái khám" : "Xác nhận hủy lịch"}</h2>
-        <p className="text-sm text-neutral-500">
+      <div className="bg-surface-raised rounded-2xl border border-line w-full max-w-md p-6 space-y-4">
+        <h2 className="text-base font-medium text-ink">{followUp ? "Bỏ buổi tái khám" : "Xác nhận hủy lịch"}</h2>
+        <p className="text-sm text-muted">
           {followUp ? "Bạn sắp bỏ buổi tái khám" : "Bạn sắp hủy lịch hẹn"}{" "}
-          <span className="font-medium text-neutral-700">{bookingCode}</span>.
+          <span className="font-medium text-ink">{bookingCode}</span>.
           Hành động này không thể hoàn tác.
           {followUp && " Kế hoạch điều trị vẫn giữ nguyên; liên hệ phòng khám nếu muốn hẹn lại buổi này."}
         </p>
@@ -68,8 +68,8 @@ export default function CancelModal({ bookingCode, followUp = false, submitting,
                   className={[
                     "px-3 py-1 min-h-9 rounded-full text-[13px] border transition-colors",
                     selectedChip === chip
-                      ? "bg-dental-50 border-dental-500 text-dental-700"
-                      : "bg-surface-raised border-neutral-200 text-neutral-600",
+                      ? "bg-brand-soft border-brand text-brand"
+                      : "bg-surface-raised border-line text-muted",
                     submitting ? "cursor-not-allowed" : "cursor-pointer",
                   ].join(" ")}
                 >
@@ -103,7 +103,7 @@ export default function CancelModal({ bookingCode, followUp = false, submitting,
           />
           {/* Báo lỗi inline khi chọn "Khác" nhưng chưa nhập */}
           {isCustom && reason.trim().length === 0 && (
-            <p className="text-[12px] text-red-500">
+            <p className="text-[12px] text-danger">
               Vui lòng nhập lý do cụ thể.
             </p>
           )}

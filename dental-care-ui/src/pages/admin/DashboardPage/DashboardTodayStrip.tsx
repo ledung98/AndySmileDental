@@ -18,15 +18,15 @@ export default function DashboardTodayStrip({ operations, pending }: Props) {
   return (
     <section aria-labelledby="ops-today-title" className="card p-5">
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="ops-today-title" className="text-base font-medium text-neutral-900">Vận hành hôm nay</h2>
+        <h2 id="ops-today-title" className="text-base font-medium text-ink">Vận hành hôm nay</h2>
         <Link to="/admin/queue" className="text-sm font-medium text-[var(--ad-accent)] hover:underline">Mở hàng đợi tiếp nhận</Link>
       </div>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(160px,1fr))]">
         {tiles.map(tile => (
-          <div key={tile.label} className="flex flex-col gap-1.5 rounded-xl bg-neutral-50 px-4 py-3.5">
-            <span className="text-[13px] font-medium text-neutral-500">{tile.label}</span>
-            <span className="adm-num text-2xl font-medium leading-tight text-neutral-900">{tile.value}</span>
-            <span className="truncate text-[13px] text-neutral-600" title={tile.sub}>{tile.sub}</span>
+          <div key={tile.label} className="flex flex-col gap-1.5 rounded-xl bg-surface-subtle px-4 py-3.5">
+            <span className="text-[13px] font-medium text-muted">{tile.label}</span>
+            <span className="adm-num text-2xl font-medium leading-tight text-ink">{tile.value}</span>
+            <span className="truncate text-[13px] text-muted" title={tile.sub}>{tile.sub}</span>
           </div>
         ))}
       </div>

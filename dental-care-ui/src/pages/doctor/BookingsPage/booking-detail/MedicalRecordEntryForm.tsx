@@ -17,7 +17,7 @@ export function EntryDetailFields({
   serviceType: number;
 }) {
   return (
-    <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-neutral-700">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-ink">
       {entry.chiefComplaint && (
         <div className="col-span-2">
           <span className="form-label inline">Lý do khám: </span>{entry.chiefComplaint}
@@ -313,15 +313,15 @@ export function EntryRow({
   const [editing, setEditing] = useState(false);
 
   return (
-    <div className="border border-neutral-200 rounded-xl overflow-hidden">
+    <div className="border border-line rounded-xl overflow-hidden">
       <button
-        className="w-full flex items-center justify-between px-4 py-2.5 text-left text-xs bg-neutral-50 hover:bg-neutral-100 transition-colors"
+        className="w-full flex items-center justify-between px-4 py-2.5 text-left text-xs bg-surface-subtle hover:bg-surface-subtle transition-colors"
         onClick={onToggle}
       >
-        <span className="text-neutral-700 font-medium">
+        <span className="text-ink font-medium">
           Lần khám #{entry.entryOrder} &nbsp;·&nbsp; {entry.visitDate}
         </span>
-        <span className="text-neutral-400 text-base">{expanded ? "−" : "+"}</span>
+        <span className="text-muted text-base">{expanded ? "−" : "+"}</span>
       </button>
       {expanded && (
         <div className="px-4 py-3 text-xs space-y-2 bg-surface-raised">

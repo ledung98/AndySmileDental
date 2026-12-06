@@ -12,30 +12,30 @@ const fmtTime = (t: string) => t.slice(0, 5);
 const RowSkeleton = () => (
   <tr className="animate-pulse">
     <td>
-      <div className="h-4 w-4 rounded bg-neutral-100" />
+      <div className="h-4 w-4 rounded bg-surface-subtle" />
     </td>
     <td>
-      <div className="h-3 w-28 rounded bg-neutral-100" />
+      <div className="h-3 w-28 rounded bg-surface-subtle" />
     </td>
     <td>
-      <div className="h-3 w-20 rounded bg-neutral-100" />
+      <div className="h-3 w-20 rounded bg-surface-subtle" />
     </td>
     <td>
-      <div className="h-3 w-24 rounded bg-neutral-100" />
+      <div className="h-3 w-24 rounded bg-surface-subtle" />
     </td>
     <td>
-      <div className="h-3 w-16 rounded bg-neutral-100" />
+      <div className="h-3 w-16 rounded bg-surface-subtle" />
     </td>
     <td>
-      <div className="h-3 w-16 rounded bg-neutral-100" />
+      <div className="h-3 w-16 rounded bg-surface-subtle" />
     </td>
     <td>
-      <div className="h-3 w-20 rounded bg-neutral-100" />
+      <div className="h-3 w-20 rounded bg-surface-subtle" />
     </td>
     <td>
       <div className="flex gap-2">
-        <div className="h-7 w-16 rounded-xl bg-neutral-100" />
-        <div className="h-7 w-16 rounded-xl bg-neutral-100" />
+        <div className="h-7 w-16 rounded-xl bg-surface-subtle" />
+        <div className="h-7 w-16 rounded-xl bg-surface-subtle" />
       </div>
     </td>
   </tr>
@@ -107,7 +107,7 @@ export default function ScheduleApprovalTable({
               <th>Hành động</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-50">
+          <tbody className="divide-y divide-line">
             {/* Lần đầu load: hiện skeleton */}
             {isInitialLoad && loading &&
               [...Array(5)].map((_, i) => <RowSkeleton key={i} />)}
@@ -119,7 +119,7 @@ export default function ScheduleApprovalTable({
               return (
                 <tr
                   key={s.doctorScheduleId}
-                  className={`transition-colors duration-150 hover:bg-surface-subtle ${isChecked ? "bg-dental-50/30" : ""}`}
+                  className={`transition-colors duration-150 hover:bg-surface-subtle ${isChecked ? "bg-brand-soft/30" : ""}`}
                 >
                   <td>
                     <input
@@ -130,22 +130,22 @@ export default function ScheduleApprovalTable({
                       disabled={loading}
                     />
                   </td>
-                  <td className="font-medium text-neutral-800">
+                  <td className="font-medium text-ink">
                     {s.doctorFullName}
                   </td>
-                  <td className="text-neutral-600 hidden md:table-cell">
+                  <td className="text-muted hidden md:table-cell">
                     {s.departmentName ?? (
-                      <span className="text-neutral-300">—</span>
+                      <span className="text-placeholder">—</span>
                     )}
                   </td>
-                  <td className="text-neutral-600">{fmtDate(s.workDate)}</td>
-                  <td className="text-neutral-600">
+                  <td className="text-muted">{fmtDate(s.workDate)}</td>
+                  <td className="text-muted">
                     {fmtTime(s.startTime)}–{fmtTime(s.endTime)}
                   </td>
-                  <td className="text-neutral-600 hidden sm:table-cell">
+                  <td className="text-muted hidden sm:table-cell">
                     {s.serviceName}
                   </td>
-                  <td className="text-center text-neutral-600">
+                  <td className="text-center text-muted">
                     {s.maxSlots}
                   </td>
                   <td>
@@ -175,8 +175,8 @@ export default function ScheduleApprovalTable({
             {!isInitialLoad && !loading && schedules.length === 0 && (
               <tr>
                 <td colSpan={8}>
-                  <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4 my-4">
-                    <p className="text-sm font-medium text-neutral-600">
+                  <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4 my-4">
+                    <p className="text-sm font-medium text-muted">
                       {expiredOnly
                         ? "Không có lịch quá hạn nào cần dọn dẹp"
                         : "Không có lịch nào đang chờ duyệt phù hợp điều kiện lọc"}

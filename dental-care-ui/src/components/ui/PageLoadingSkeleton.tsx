@@ -10,10 +10,10 @@ interface PageLoadingSkeletonProps {
 export default function PageLoadingSkeleton({ rows = 6 }: PageLoadingSkeletonProps) {
   return (
     <div className="space-y-4 animate-pulse">
-      <div className="h-6 bg-neutral-100 rounded w-48" />
+      <div className="h-6 bg-surface-subtle rounded w-48" />
       <div className="card p-6 space-y-3">
         {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="h-4 bg-neutral-100 rounded w-full" />
+          <div key={i} className="h-4 bg-surface-subtle rounded w-full" />
         ))}
       </div>
     </div>

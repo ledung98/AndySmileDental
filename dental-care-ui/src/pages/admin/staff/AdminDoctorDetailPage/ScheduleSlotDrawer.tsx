@@ -8,18 +8,18 @@ import DialogA11y from "../../../../components/shared/DialogA11y";
 // Badge màu theo trạng thái booking trong slot
 const BOOKING_STATUS_BADGE: Record<number, string> = {
   0: "badge-warning",
-  1: "badge-success",
-  2: "bg-teal-50 text-teal-700",
-  3: "bg-dental-primary/10 text-dental-primary",
+  1: "badge-neutral",
+  2: "badge-info",
+  3: "badge-brand",
   4: "badge-success",
-  5: "badge-danger",
-  6: "bg-neutral-100 text-neutral-500",
+  5: "badge-muted",
+  6: "badge-danger",
   7: "badge-warning",
 };
 
 // Badge màu theo trạng thái duyệt slot
 const CONFIRM_BADGE: Record<number, string> = {
-  0: "bg-neutral-100 text-neutral-500",
+  0: "bg-surface-subtle text-muted",
   1: "badge-warning",
   2: "badge-success",
   3: "badge-danger",
@@ -43,12 +43,12 @@ function calcDuration(start: string, end: string): string {
 // Hiển thị một dòng booking bên trong slot
 function BookingRow({ b }: { b: BookingInSlot }) {
   return (
-    <div className="flex items-center gap-3 p-3 bg-neutral-50 rounded-xl border border-neutral-100">
+    <div className="flex items-center gap-3 p-3 bg-surface-subtle rounded-xl border border-line">
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-neutral-800 truncate">{b.patientName}</p>
-        <p className="text-xs text-neutral-400">{b.patientPhone} · {b.bookingTypeLabel}</p>
+        <p className="text-sm font-medium text-ink truncate">{b.patientName}</p>
+        <p className="text-xs text-muted">{b.patientPhone} · {b.bookingTypeLabel}</p>
       </div>
-      <span className={`badge shrink-0 ${BOOKING_STATUS_BADGE[b.bookingStatus] ?? "bg-neutral-100"}`}>
+      <span className={`badge shrink-0 ${BOOKING_STATUS_BADGE[b.bookingStatus] ?? "bg-surface-subtle"}`}>
         {b.bookingStatusLabel}
       </span>
     </div>
@@ -97,11 +97,11 @@ export default function ScheduleSlotDrawer({ scheduleId, onClose }: Props) {
       />
 
       {/* Panel drawer bên phải */}
-      <div className="fixed top-0 right-0 h-full w-full max-w-md bg-white z-50 shadow-2xl flex flex-col">
+      <div className="fixed top-0 right-0 h-full w-full max-w-md bg-surface-raised z-50 shadow-2xl flex flex-col">
         <DialogA11y onClose={onClose} panelIsParent />
         {/* Header */}
-        <div className="p-5 border-b border-neutral-100 flex items-center justify-between shrink-0">
-          <h2 className="text-base font-medium text-neutral-800">Chi tiết ca làm việc</h2>
+        <div className="p-5 border-b border-line flex items-center justify-between shrink-0">
+          <h2 className="text-base font-medium text-ink">Chi tiết ca làm việc</h2>
           <button className="btn btn-secondary p-1.5" onClick={onClose}>
             <X size={16} />
           </button>
@@ -111,49 +111,49 @@ export default function ScheduleSlotDrawer({ scheduleId, onClose }: Props) {
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
           {loading && (
             <div className="space-y-3 animate-pulse">
-              <div className="h-24 bg-neutral-100 rounded-xl" />
-              <div className="h-16 bg-neutral-100 rounded-xl" />
-              <div className="h-16 bg-neutral-100 rounded-xl" />
+              <div className="h-24 bg-surface-subtle rounded-xl" />
+              <div className="h-16 bg-surface-subtle rounded-xl" />
+              <div className="h-16 bg-surface-subtle rounded-xl" />
             </div>
           )}
 
           {error && (
-            <p className="text-sm text-neutral-400 text-center py-10">{error}</p>
+            <p className="text-sm text-muted text-center py-10">{error}</p>
           )}
 
           {!loading && data && (
             <>
               {/* Thông tin slot */}
               <div className="card p-4 space-y-3">
-                <p className="text-xs text-neutral-400 font-medium uppercase tracking-wider">Thông tin ca</p>
+                <p className="text-xs text-muted font-medium uppercase tracking-wider">Thông tin ca</p>
 
                 <div className="flex items-center gap-3">
-                  <Clock size={15} className="text-teal-600 shrink-0" />
+                  <Clock size={15} className="text-brand shrink-0" />
                   <div>
-                    <p className="text-base font-medium text-neutral-800">
+                    <p className="text-base font-medium text-ink">
                       {formatTime(data.startTime)} – {formatTime(data.endTime)}
                     </p>
-                    <p className="text-xs text-neutral-400">
+                    <p className="text-xs text-muted">
                       {calcDuration(data.startTime, data.endTime)} · {data.workDate}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <MapPin size={15} className="text-teal-600 shrink-0" />
+                  <MapPin size={15} className="text-brand shrink-0" />
                   <div>
-                    <p className="text-sm text-neutral-800">{data.roomName ?? "Chưa có phòng"}</p>
+                    <p className="text-sm text-ink">{data.roomName ?? "Chưa có phòng"}</p>
                     {data.departmentName && (
-                      <p className="text-xs text-neutral-400">{data.departmentName}</p>
+                      <p className="text-xs text-muted">{data.departmentName}</p>
                     )}
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className={`badge ${CONFIRM_BADGE[data.confirmStatus] ?? "bg-neutral-100"}`}>
+                  <span className={`badge ${CONFIRM_BADGE[data.confirmStatus] ?? "bg-surface-subtle"}`}>
                     {data.confirmStatusLabel}
                   </span>
-                  <span className="text-xs text-neutral-400">
+                  <span className="text-xs text-muted">
                     {data.currentSlots} / {data.maxSlots} bệnh nhân
                   </span>
                 </div>
@@ -162,36 +162,36 @@ export default function ScheduleSlotDrawer({ scheduleId, onClose }: Props) {
               {/* Tóm tắt booking */}
               <div className="grid grid-cols-3 gap-2">
                 <div className="card p-3 text-center">
-                  <p className="text-lg font-medium text-neutral-800">{data.totalBookings}</p>
-                  <p className="text-xs text-neutral-400 mt-0.5">Tổng booking</p>
+                  <p className="text-lg font-medium text-ink">{data.totalBookings}</p>
+                  <p className="text-xs text-muted mt-0.5">Tổng booking</p>
                 </div>
                 <div className="card p-3 text-center">
                   <div className="flex items-center justify-center gap-1">
-                    <CheckCircle size={13} className="text-teal-600" />
-                    <p className="text-lg font-medium text-neutral-800">{data.confirmedCount}</p>
+                    <CheckCircle size={13} className="text-brand" />
+                    <p className="text-lg font-medium text-ink">{data.confirmedCount}</p>
                   </div>
-                  <p className="text-xs text-neutral-400 mt-0.5">Xác nhận</p>
+                  <p className="text-xs text-muted mt-0.5">Xác nhận</p>
                 </div>
                 <div className="card p-3 text-center">
                   <div className="flex items-center justify-center gap-1">
-                    <XCircle size={13} className="text-red-500" />
-                    <p className="text-lg font-medium text-neutral-800">{data.cancelledCount}</p>
+                    <XCircle size={13} className="text-danger" />
+                    <p className="text-lg font-medium text-ink">{data.cancelledCount}</p>
                   </div>
-                  <p className="text-xs text-neutral-400 mt-0.5">Đã huỷ</p>
+                  <p className="text-xs text-muted mt-0.5">Đã huỷ</p>
                 </div>
               </div>
 
               {/* Danh sách booking */}
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <Users size={14} className="text-teal-600" />
-                  <p className="text-xs font-medium text-neutral-500 uppercase tracking-wider">
+                  <Users size={14} className="text-brand" />
+                  <p className="text-xs font-medium text-muted uppercase tracking-wider">
                     Booking trong ca ({data.bookings.length})
                   </p>
                 </div>
 
                 {data.bookings.length === 0 ? (
-                  <p className="text-sm text-neutral-400 text-center py-6">Chưa có booking nào trong ca này</p>
+                  <p className="text-sm text-muted text-center py-6">Chưa có booking nào trong ca này</p>
                 ) : (
                   <div className="space-y-2">
                     {data.bookings.map((b) => (

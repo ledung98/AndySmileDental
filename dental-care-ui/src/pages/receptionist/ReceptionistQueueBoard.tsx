@@ -213,23 +213,23 @@ export default function ReceptionistQueueBoard({
   const renderLaneEntry = (entry: QueueEntrySummary) => {
     const waited = minutesWaiting(entry.enteredAt)
     return (
-      <li key={entry.queueEntryId} className="relative border-t border-neutral-100 px-3.5 py-2.5">
+      <li key={entry.queueEntryId} className="relative border-t border-line px-3.5 py-2.5">
         <div className="grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-2.5">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-dental-50 text-[13px] font-medium tabular-nums text-dental-700">{entry.queueNumber}</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-[13px] font-medium tabular-nums text-brand">{entry.queueNumber}</span>
           <span className="flex min-w-0 flex-col gap-0.5">
             <span className="flex flex-wrap items-center gap-1.5">
-              <span className="truncate text-sm font-medium text-neutral-900">{entry.patientName}</span>
+              <span className="truncate text-sm font-medium text-ink">{entry.patientName}</span>
               {entry.priority && <span className="badge badge-warning">Ưu tiên</span>}
               {entry.late && <span className="badge badge-danger">Đến muộn</span>}
               {entry.walkIn && <span className="badge badge-info">Vãng lai</span>}
             </span>
-            <span className={`text-xs tabular-nums ${waited >= 20 ? 'font-medium text-red-700' : 'text-neutral-500'}`}>
+            <span className={`text-xs tabular-nums ${waited >= 20 ? 'font-medium text-danger' : 'text-muted'}`}>
               Đã chờ {formatWaited(waited)} · hẹn {fmtTime(entry.appointmentTime)}
             </span>
           </span>
           <button
             type="button"
-            className="min-h-9 rounded-lg border border-neutral-200 bg-surface-raised px-2.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+            className="min-h-9 rounded-lg border border-line bg-surface-raised px-2.5 text-xs font-medium text-ink hover:bg-surface-subtle"
             aria-expanded={openActionEntryId === entry.queueEntryId}
             onClick={() => setOpenActionEntryId((current) => current === entry.queueEntryId ? null : entry.queueEntryId)}
           >
@@ -237,20 +237,20 @@ export default function ReceptionistQueueBoard({
           </button>
         </div>
         {openActionEntryId === entry.queueEntryId && (
-          <div className="absolute right-3 top-12 z-20 w-48 rounded-xl border border-neutral-200 bg-surface-raised p-1.5 shadow-lg">
-            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-700 hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openTransferModal(entry) }}>
+          <div className="absolute right-3 top-12 z-20 w-48 rounded-xl border border-line bg-surface-raised p-1.5 shadow-lg">
+            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openTransferModal(entry) }}>
               <ArrowRightLeft size={14} /> Chuyển bác sĩ
             </button>
-            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-700 hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openPriorityModal(entry) }}>
+            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openPriorityModal(entry) }}>
               <Star size={14} /> {entry.priority ? 'Gỡ ưu tiên' : 'Đặt ưu tiên'}
             </button>
-            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50" onClick={() => { setOpenActionEntryId(null); setLeavingEntryId(entry.queueEntryId); setLeaveReason(''); cancelRequest.current = null }}>
+            <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft" onClick={() => { setOpenActionEntryId(null); setLeavingEntryId(entry.queueEntryId); setLeaveReason(''); cancelRequest.current = null }}>
               <LogOut size={14} /> Bệnh nhân đã rời
             </button>
           </div>
         )}
         {leavingEntryId === entry.queueEntryId && (
-          <div className="mt-3 border-t border-neutral-200 pt-3">
+          <div className="mt-3 border-t border-line pt-3">
             <label className="form-label" htmlFor={`leave-${entry.queueEntryId}`}>Lý do rời hàng đợi</label>
             <textarea
               id={`leave-${entry.queueEntryId}`}
@@ -281,31 +281,31 @@ export default function ReceptionistQueueBoard({
     }
     if (laneDoctors.length === 0) {
       return (
-        <div className="rounded-xl border border-dashed border-neutral-200 bg-surface-raised px-4 py-8 text-center">
-          <UsersRound size={22} className="mx-auto text-neutral-400" />
-          <p className="mt-2 text-sm font-medium text-neutral-700">Chưa có bệnh nhân trong hàng chờ</p>
-          <p className="mt-1 text-xs text-neutral-500">Bệnh nhân vào đây sau khi được xác nhận đến khám.</p>
+        <div className="rounded-xl border border-dashed border-line bg-surface-raised px-4 py-8 text-center">
+          <UsersRound size={22} className="mx-auto text-muted" />
+          <p className="mt-2 text-sm font-medium text-ink">Chưa có bệnh nhân trong hàng chờ</p>
+          <p className="mt-1 text-xs text-muted">Bệnh nhân vào đây sau khi được xác nhận đến khám.</p>
         </div>
       )
     }
     return (
       <div className="flex flex-col gap-3">
         {laneDoctors.map((group) => (
-          <div key={group.doctorId} className="overflow-hidden rounded-xl border border-neutral-200 bg-surface-raised">
-            <div className="flex flex-col gap-1 border-b border-neutral-100 px-3.5 py-3">
+          <div key={group.doctorId} className="overflow-hidden rounded-xl border border-line bg-surface-raised">
+            <div className="flex flex-col gap-1 border-b border-line px-3.5 py-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-medium text-neutral-900">{group.doctorName}{group.rooms.length > 0 ? ` · ${group.rooms.join(', ')}` : ''}</span>
+                <span className="truncate text-sm font-medium text-ink">{group.doctorName}{group.rooms.length > 0 ? ` · ${group.rooms.join(', ')}` : ''}</span>
                 {group.signal
                   ? <span className="badge badge-success shrink-0">Nhận thêm được {group.signal.availableSlots}</span>
                   : group.current ? <span className="badge badge-info shrink-0">Đang bận</span> : null}
               </div>
-              <span className="text-xs text-neutral-500">
+              <span className="text-xs text-muted">
                 {group.current ? `Đang khám: ${group.current.patientName}${group.current.calledAt ? `, từ ${group.current.calledAt.slice(11, 16)}` : ''}` : 'Không có ca đang khám'}
               </span>
               {group.signal && onAcknowledgeSignal && (
                 <button
                   type="button"
-                  className="mt-1 self-start rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+                  className="mt-1 self-start rounded-lg border border-line px-2.5 py-1.5 text-xs font-medium text-ink hover:bg-surface-subtle"
                   disabled={acknowledgingSignalId === group.signal.signalId}
                   onClick={() => onAcknowledgeSignal(group.signal!.signalId)}
                 >
@@ -314,7 +314,7 @@ export default function ReceptionistQueueBoard({
               )}
             </div>
             {group.waiting.length === 0
-              ? <p className="px-3.5 py-3 text-[13px] text-neutral-500">Chưa có ai chờ bác sĩ này.</p>
+              ? <p className="px-3.5 py-3 text-[13px] text-muted">Chưa có ai chờ bác sĩ này.</p>
               : <ol className="m-0 list-none p-0">{group.waiting.map(renderLaneEntry)}</ol>}
           </div>
         ))}
@@ -328,11 +328,11 @@ export default function ReceptionistQueueBoard({
       <section className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-medium text-neutral-900">
-            <ListOrdered size={18} className="text-dental-600" />
+          <h2 className="flex items-center gap-2 text-base font-medium text-ink">
+            <ListOrdered size={18} className="text-brand" />
             Hàng chờ theo bác sĩ
           </h2>
-          <p className="mt-1 text-sm text-neutral-500">Vị trí được cập nhật từ hàng đợi hiện tại, không phải số đã lưu cố định.</p>
+          <p className="mt-1 text-sm text-muted">Vị trí được cập nhật từ hàng đợi hiện tại, không phải số đã lưu cố định.</p>
         </div>
         <span className="badge badge-info">{entries.length} bệnh nhân đang chờ</span>
       </div>
@@ -344,52 +344,52 @@ export default function ReceptionistQueueBoard({
           ))}
         </div>
       ) : entries.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-neutral-200 bg-surface-subtle px-4 py-8 text-center">
-          <UsersRound size={22} className="mx-auto text-neutral-400" />
-          <p className="mt-2 text-sm font-medium text-neutral-700">Chưa có bệnh nhân trong hàng chờ</p>
-          <p className="mt-1 text-xs text-neutral-500">Bệnh nhân sẽ xuất hiện tại đây sau khi được xác nhận đến khám.</p>
+        <div className="mt-4 rounded-2xl border border-dashed border-line bg-surface-subtle px-4 py-8 text-center">
+          <UsersRound size={22} className="mx-auto text-muted" />
+          <p className="mt-2 text-sm font-medium text-ink">Chưa có bệnh nhân trong hàng chờ</p>
+          <p className="mt-1 text-xs text-muted">Bệnh nhân sẽ xuất hiện tại đây sau khi được xác nhận đến khám.</p>
         </div>
       ) : (
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           {Object.values(groups).map((doctorEntries) => (
-            <div key={doctorEntries[0].doctorId} className="rounded-2xl border border-neutral-200 bg-surface-raised p-4">
-              <div className="flex items-center justify-between gap-3 border-b border-neutral-100 pb-3">
+            <div key={doctorEntries[0].doctorId} className="rounded-2xl border border-line bg-surface-raised p-4">
+              <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
                 <div>
-                  <p className="font-medium text-neutral-900">{doctorEntries[0].doctorName}</p>
-                  <p className="mt-1 flex items-center gap-1 text-xs font-medium text-dental-700">
+                  <p className="font-medium text-ink">{doctorEntries[0].doctorName}</p>
+                  <p className="mt-1 flex items-center gap-1 text-xs font-medium text-brand">
                     <MapPin size={13} className="shrink-0" />
                     {[...new Set(doctorEntries.map((entry) => entry.roomName?.trim()).filter(Boolean))].join(' · ') || 'Lịch bác sĩ chưa có phòng'}
                   </p>
-                  <p className="mt-0.5 text-xs text-neutral-500">{doctorEntries.length} bệnh nhân đang chờ</p>
+                  <p className="mt-0.5 text-xs text-muted">{doctorEntries.length} bệnh nhân đang chờ</p>
                 </div>
-                <Clock3 size={17} className="text-neutral-400" />
+                <Clock3 size={17} className="text-muted" />
               </div>
               <div className="mt-3 space-y-2">
                 {doctorEntries.map((entry) => (
                   <div key={entry.queueEntryId} className="relative rounded-xl bg-surface-subtle px-3 py-2.5">
                     <div className="flex items-center gap-3">
-                      <div className="flex min-w-12 flex-col items-center rounded-xl bg-dental-100 px-2 py-1 text-dental-700">
+                      <div className="flex min-w-12 flex-col items-center rounded-xl bg-brand-soft px-2 py-1 text-brand">
                       <span className="text-xs">Số</span>
                       <span className="font-medium">{entry.queueNumber}</span>
                       </div>
                       <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="truncate text-sm font-medium text-neutral-900">{entry.patientName}</p>
+                        <p className="truncate text-sm font-medium text-ink">{entry.patientName}</p>
                         {entry.priority && <span className="badge badge-warning">Ưu tiên</span>}
                         {entry.late && <span className="badge badge-danger">Đến muộn</span>}
                         {entry.walkIn && <span className="badge badge-info">Khách đến trực tiếp</span>}
                       </div>
-                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-dental-700">
+                      <p className="mt-1 flex items-center gap-1 text-xs font-medium text-brand">
                         <MapPin size={12} className="shrink-0" />
                         {entry.roomName?.trim() || 'Lịch khám chưa có phòng'}
                       </p>
-                      <p className="mt-1 truncate text-xs text-neutral-500" title={`Vị trí ${entry.queuePosition} · ${fmtTime(entry.appointmentTime)} · ${entry.bookingCode}`}>
+                      <p className="mt-1 truncate text-xs text-muted" title={`Vị trí ${entry.queuePosition} · ${fmtTime(entry.appointmentTime)} · ${entry.bookingCode}`}>
                         Vị trí {entry.queuePosition} · {fmtTime(entry.appointmentTime)} · {entry.bookingCode}
                       </p>
                       </div>
                       <button
                         type="button"
-                        className="shrink-0 rounded-xl border border-neutral-200 bg-surface-raised p-2 text-neutral-600 hover:bg-neutral-50"
+                        className="shrink-0 rounded-xl border border-line bg-surface-raised p-2 text-muted hover:bg-surface-subtle"
                         aria-label={`Mở thao tác cho ${entry.patientName}`}
                         aria-expanded={openActionEntryId === entry.queueEntryId}
                         onClick={() => setOpenActionEntryId((current) => current === entry.queueEntryId ? null : entry.queueEntryId)}
@@ -398,20 +398,20 @@ export default function ReceptionistQueueBoard({
                       </button>
                     </div>
                     {openActionEntryId === entry.queueEntryId && (
-                      <div className="absolute right-3 top-12 z-20 w-48 rounded-xl border border-neutral-200 bg-surface-raised p-1.5 shadow-lg">
-                        <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-700 hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openTransferModal(entry) }}>
+                      <div className="absolute right-3 top-12 z-20 w-48 rounded-xl border border-line bg-surface-raised p-1.5 shadow-lg">
+                        <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openTransferModal(entry) }}>
                           <ArrowRightLeft size={14} /> Chuyển bác sĩ
                         </button>
-                        <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-neutral-700 hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openPriorityModal(entry) }}>
+                        <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-subtle" onClick={() => { setOpenActionEntryId(null); openPriorityModal(entry) }}>
                           <Star size={14} /> {entry.priority ? 'Gỡ ưu tiên' : 'Đặt ưu tiên'}
                         </button>
-                        <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50" onClick={() => { setOpenActionEntryId(null); setLeavingEntryId(entry.queueEntryId); setLeaveReason(''); cancelRequest.current = null }}>
+                        <button type="button" className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger hover:bg-danger-soft" onClick={() => { setOpenActionEntryId(null); setLeavingEntryId(entry.queueEntryId); setLeaveReason(''); cancelRequest.current = null }}>
                           <LogOut size={14} /> Bệnh nhân đã rời
                         </button>
                       </div>
                     )}
                     {leavingEntryId === entry.queueEntryId && (
-                      <div className="mt-3 border-t border-neutral-200 pt-3">
+                      <div className="mt-3 border-t border-line pt-3">
                         <label className="form-label">Lý do rời hàng đợi</label>
                         <textarea
                           className="form-input"
@@ -443,17 +443,17 @@ export default function ReceptionistQueueBoard({
       {priorityEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4">
           <DialogA11y onClose={() => setPriorityEntry(null)} />
-          <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface-raised p-5">
+          <div className="w-full max-w-lg rounded-2xl border border-line bg-surface-raised p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-medium text-neutral-900">
+                <h3 className="text-base font-medium text-ink">
                   {priorityEntry.priority ? 'Gỡ ưu tiên' : 'Đặt ưu tiên'} cho bệnh nhân
                 </h3>
-                <p className="mt-1 text-sm text-neutral-500">
+                <p className="mt-1 text-sm text-muted">
                   Số {priorityEntry.queueNumber}, {priorityEntry.patientName}. Số tiếp nhận sẽ được giữ nguyên.
                 </p>
               </div>
-              <button type="button" className="rounded-xl p-2 text-neutral-500 hover:bg-surface-subtle" disabled={submittingPriority} onClick={closePriorityModal}>
+              <button type="button" className="rounded-xl p-2 text-muted hover:bg-surface-subtle" disabled={submittingPriority} onClick={closePriorityModal}>
                 <X size={18} />
               </button>
             </div>
@@ -471,7 +471,7 @@ export default function ReceptionistQueueBoard({
                   : 'Ví dụ: Người cao tuổi hoặc cần điều phối khám sớm'}
                 autoFocus
               />
-              <p className="mt-1 text-right text-xs text-neutral-400">{priorityReason.length}/500</p>
+              <p className="mt-1 text-right text-xs text-muted">{priorityReason.length}/500</p>
             </div>
 
             <div className="mt-4 flex justify-end gap-2">
@@ -489,13 +489,13 @@ export default function ReceptionistQueueBoard({
       {transferEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 p-4">
           <DialogA11y onClose={() => setTransferEntry(null)} />
-          <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-surface-raised p-5">
+          <div className="w-full max-w-lg rounded-2xl border border-line bg-surface-raised p-5">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-base font-medium text-neutral-900">Chuyển bác sĩ</h3>
-                <p className="mt-1 text-sm text-neutral-500">Số {transferEntry.queueNumber}, {transferEntry.patientName}</p>
+                <h3 className="text-base font-medium text-ink">Chuyển bác sĩ</h3>
+                <p className="mt-1 text-sm text-muted">Số {transferEntry.queueNumber}, {transferEntry.patientName}</p>
               </div>
-              <button type="button" className="rounded-xl p-2 text-neutral-500 hover:bg-surface-subtle" disabled={submittingTransfer} onClick={closeTransferModal}>
+              <button type="button" className="rounded-xl p-2 text-muted hover:bg-surface-subtle" disabled={submittingTransfer} onClick={closeTransferModal}>
                 <X size={18} />
               </button>
             </div>
@@ -511,10 +511,10 @@ export default function ReceptionistQueueBoard({
                   ))}
                 </select>
                 {!loadingTransferSlots && transferSlots.length === 0 && (
-                  <p className="mt-1 text-xs text-red-600">Không có lịch của bác sĩ khác còn chỗ trong ngày.</p>
+                  <p className="mt-1 text-xs text-danger">Không có lịch của bác sĩ khác còn chỗ trong ngày.</p>
                 )}
               </div>
-              <label className="flex items-start gap-2 text-sm text-neutral-700">
+              <label className="flex items-start gap-2 text-sm text-ink">
                 <input type="checkbox" className="mt-0.5" checked={patientConsent} disabled={submittingTransfer} onChange={(event) => setPatientConsent(event.target.checked)} />
                 Bệnh nhân đã đồng ý chuyển sang bác sĩ khác
               </label>

@@ -66,7 +66,7 @@ export function FilterDate({ label, value, onChange, min, max }: FilterDateProps
   return (
     <div className="flex items-center gap-2 shrink-0">
       {label && (
-        <span className="text-[13px] font-medium text-neutral-600 dark:text-neutral-600 whitespace-nowrap">
+        <span className="text-[13px] font-medium text-muted whitespace-nowrap">
           {label}
         </span>
       )}
@@ -97,7 +97,7 @@ export function FilterSelect({ value, onChange, options, label }: FilterSelectPr
   return (
     <div className="flex items-center gap-2 shrink-0">
       {label && (
-        <span className="text-[13px] font-medium text-neutral-600 dark:text-neutral-600 whitespace-nowrap">
+        <span className="text-[13px] font-medium text-muted whitespace-nowrap">
           {label}
         </span>
       )}

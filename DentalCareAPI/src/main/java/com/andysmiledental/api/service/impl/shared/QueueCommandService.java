@@ -34,7 +34,7 @@ public class QueueCommandService {
             List.of(QueueEntryStatus.WAITING, QueueEntryStatus.IN_PROGRESS);
 
     // BDL-07: ngưỡng phút trễ, vượt ngưỡng này mới gắn cờ LATE
-    static final int LATE_THRESHOLD_MINUTES = 10;
+    public static final int LATE_THRESHOLD_MINUTES = 10;
 
     private final QueueCounterRepository queueCounterRepository;
     private final QueueEntryRepository queueEntryRepository;

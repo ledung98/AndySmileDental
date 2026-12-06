@@ -6,7 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Reveal from "../components/Reveal";
 
-export default function CTASection() {
+// phone lấy từ cấu hình phòng khám (API công khai); chưa có thì ẩn nút gọi, không để số giả
+export default function CTASection({ phone }: { phone?: string }) {
   const navigate = useNavigate();
 
   return (
@@ -44,24 +45,6 @@ export default function CTASection() {
               aria-hidden="true"
             />
 
-            {/* Floating badge trái — trạng thái mở lịch hôm nay */}
-            <motion.div
-              animate={{ y: [0, -10, 0], rotate: [0, 5, 0] }}
-              transition={{ repeat: Infinity, duration: 4, ease: "easeInOut" }}
-              className="hidden lg:inline-flex absolute top-8 left-10 items-center gap-2.5 px-4 py-2 rounded-2xl text-white text-xs font-semibold shadow-lg pointer-events-none"
-              style={{
-                background: "rgba(255,255,255,0.1)",
-                backdropFilter: "blur(12px)",
-                border: "1px solid rgba(255,255,255,0.2)",
-              }}
-            >
-              <span
-                className="w-2 h-2 rounded-full animate-ping"
-                style={{ backgroundColor: "#34d399" }}
-              />
-              Đang mở nhận lịch hẹn hôm nay
-            </motion.div>
-
             {/* Floating badge phải — bảo mật */}
             <motion.div
               animate={{ y: [0, 10, 0], rotate: [0, -5, 0] }}
@@ -74,7 +57,7 @@ export default function CTASection() {
               }}
             >
               <i className="ph-fill ph-shield-check text-base" style={{ color: "#5eead4" }} />
-              Bảo mật 100% thông tin
+              Thông tin hồ sơ được bảo mật
             </motion.div>
 
             {/* Nội dung chính */}
@@ -98,18 +81,11 @@ export default function CTASection() {
               <h2
                 id="cta-heading"
                 className="tracking-tight text-white leading-tight"
-                style={{ fontSize: "clamp(1.8rem, 5vw, 3rem)", fontWeight: 800 }}
+                style={{ fontSize: "clamp(1.8rem, 5vw, 3rem)", fontWeight: 600 }}
               >
                 Sẵn sàng sở hữu{" "}
                 <br />
-                <span
-                  style={{
-                    background: "linear-gradient(90deg, #fde68a, #ffffff, #99f6e4)",
-                    WebkitBackgroundClip: "text",
-                    WebkitTextFillColor: "transparent",
-                    backgroundClip: "text",
-                  }}
-                >
+                <span style={{ color: "#fde68a" }}>
                   nụ cười tự tin nhất?
                 </span>
               </h2>
@@ -119,7 +95,7 @@ export default function CTASection() {
                 className="mt-4 text-base md:text-lg leading-relaxed"
                 style={{ color: "rgba(224,242,254,0.9)" }}
               >
-                Chỉ mất chưa đầy 1 phút để chọn bác sĩ và khung giờ phù hợp.
+                Chỉ mất chưa đầy 1 phút để chọn bác sĩ và giờ khám phù hợp.
                 <br className="hidden sm:block" />
                 Đội ngũ AndySmile luôn sẵn sàng đón tiếp bạn.
               </p>
@@ -151,9 +127,10 @@ export default function CTASection() {
                   />
                 </motion.button>
 
-                {/* Nút phụ — hotline glass */}
+                {/* Nút phụ: gọi hotline, chỉ hiện khi đã có số trong cấu hình */}
+                {phone && (
                 <a
-                  href="tel:0123456789"
+                  href={`tel:${phone.replace(/[^\d+]/g, "")}`}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-14 px-6 text-sm font-semibold rounded-2xl text-white transition-all duration-200"
                   style={{
                     background: "rgba(255,255,255,0.1)",
@@ -168,8 +145,9 @@ export default function CTASection() {
                   }}
                 >
                   <i className="ph-bold ph-phone-call text-base" style={{ color: "#5eead4" }} />
-                  Tư vấn qua Hotline
+                  Gọi {phone}
                 </a>
+                )}
               </div>
 
               {/* Micro-trust footer */}
@@ -181,8 +159,9 @@ export default function CTASection() {
                 }}
               >
                 {[
-                  "Xác nhận lịch trong 5 phút",
-                  "Miễn phí đổi/hủy lịch hẹn",
+                  // Chỉ ghi điều hệ thống làm thật (đổi lịch chỉ áp dụng cho lịch tái khám do bác sĩ hẹn)
+                  "Chọn bác sĩ và giờ còn trống",
+                  "Nhận mã lịch hẹn ngay sau khi đặt",
                   "Không cần trả tiền trước",
                 ].map((item) => (
                   <span key={item} className="flex items-center gap-1.5">

@@ -35,7 +35,8 @@ public class PaymentApplicationServiceImpl implements PaymentApplicationService 
     private final PaymentGatewayClient gatewayClient;
     private final QrCodeGenerator qrCodeGenerator;
 
-    @Value("${vnpay.expiry-minutes:15}")
+    // Thời hạn chung cho mã VNPay tại quầy và trang bệnh nhân (mặc định 2 phút), hết hạn thì giao diện tự tạo mã mới.
+    @Value("${vnpay.expiry-minutes:2}")
     private int expiryMinutes;
 
     // Khóa hóa đơn để hai lượt bấm đồng thời chỉ tạo một URL đang hiệu lực.

@@ -20,7 +20,7 @@ import useAutoLoad from "../../../hooks/useAutoLoad";
 
 // Skeleton đơn giản dùng khi đang tải lần đầu
 function Skeleton({ className }: { className?: string }) {
-  return <div className={`animate-pulse rounded-xl bg-neutral-100 ${className ?? ""}`} />;
+  return <div className={`animate-pulse rounded-xl bg-surface-subtle ${className ?? ""}`} />;
 }
 
 export default function ProfilePage() {
@@ -183,12 +183,12 @@ export default function ProfilePage() {
   if (notFound || !profile) {
     return (
       <div className="max-w-5xl mx-auto p-4">
-        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-16 text-center">
-          <div className="w-12 h-12 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-4">
-            <UserX size={22} className="text-neutral-400" />
+        <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-16 text-center">
+          <div className="w-12 h-12 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-4">
+            <UserX size={22} className="text-muted" />
           </div>
-          <p className="text-sm font-medium text-neutral-600">Không tìm thấy hồ sơ cá nhân</p>
-          <p className="text-xs text-neutral-400 mt-1">Hồ sơ chưa được tạo hoặc đã xảy ra lỗi khi tải.</p>
+          <p className="text-sm font-medium text-muted">Không tìm thấy hồ sơ cá nhân</p>
+          <p className="text-xs text-muted mt-1">Hồ sơ chưa được tạo hoặc đã xảy ra lỗi khi tải.</p>
           <div className="flex justify-center gap-2 mt-4">
             <button className="btn btn-secondary text-xs" onClick={loadAll}>Thử lại</button>
             <button className="btn btn-primary text-xs" onClick={() => navigate("/doctor/dashboard")}>

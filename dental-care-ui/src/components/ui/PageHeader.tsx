@@ -27,19 +27,19 @@ export default function PageHeader({
     <div className="flex items-start justify-between gap-4">
       <div>
         {breadcrumb && breadcrumb.length > 0 && (
-          <nav className="text-xs text-neutral-400 mb-1 flex items-center gap-1">
+          <nav className="text-xs text-muted mb-1 flex items-center gap-1">
             {breadcrumb.map((item, index) => (
               <span key={index} className="flex items-center gap-1">
                 {index > 0 && <span>›</span>}
                 {item.href ? (
                   <a
                     href={item.href}
-                    className="hover:text-neutral-600 transition-colors"
+                    className="hover:text-muted transition-colors"
                   >
                     {item.label}
                   </a>
                 ) : (
-                  <span className={index === breadcrumb.length - 1 ? "text-neutral-600" : ""}>
+                  <span className={index === breadcrumb.length - 1 ? "text-muted" : ""}>
                     {item.label}
                   </span>
                 )}
@@ -47,9 +47,9 @@ export default function PageHeader({
             ))}
           </nav>
         )}
-        <h1 className="text-xl font-medium text-neutral-800">{title}</h1>
+        <h1 className="text-xl font-medium text-ink">{title}</h1>
         {subtitle && (
-          <p className="text-sm text-neutral-400 mt-0.5">{subtitle}</p>
+          <p className="text-sm text-muted mt-0.5">{subtitle}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

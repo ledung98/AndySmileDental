@@ -59,16 +59,17 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
     year: "numeric",
   });
 
-  // Link thêm vào Google Calendar: giờ kết thúc lấy từ khung giờ; thiếu thì cộng thời lượng dịch vụ (mặc định 30 phút)
-  const calendarMinutes = durationMinutes && durationMinutes > 0 ? durationMinutes : 30;
+  // Link thêm vào Google Calendar: giờ kết thúc khớp với giờ hiển thị (fmtTimeRange),
+  // tức giờ bắt đầu cộng thời lượng dịch vụ; thiếu thời lượng thì lấy giờ kết thúc của khung, cuối cùng mặc định 30 phút
+  const hasDuration = !!durationMinutes && durationMinutes > 0;
   const startDt = bookingResult.workDate.replace(/-/g, "") + "T" +
     bookingResult.startTime.replace(/:/g, "").slice(0, 6);
   const endDt = (() => {
-    if (bookingResult.endTime) {
+    if (!hasDuration && bookingResult.endTime) {
       return bookingResult.workDate.replace(/-/g, "") + "T" + bookingResult.endTime.replace(/:/g, "").slice(0, 4) + "00";
     }
     const [h, m] = bookingResult.startTime.split(":").map(Number);
-    const totalMin = Math.min(h * 60 + m + calendarMinutes, 23 * 60 + 59);
+    const totalMin = Math.min(h * 60 + m + (hasDuration ? durationMinutes : 30), 23 * 60 + 59);
     const eh = Math.floor(totalMin / 60).toString().padStart(2, "0");
     const em = (totalMin % 60).toString().padStart(2, "0");
     return bookingResult.workDate.replace(/-/g, "") + "T" + eh + em + "00";
@@ -81,17 +82,17 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
     `&ctz=Asia/Ho_Chi_Minh`;
 
   return (
-    <div className="min-h-screen bg-neutral-50">
+    <div className="min-h-screen bg-surface-subtle">
       <div className="max-w-lg mx-auto py-12 px-4 space-y-5">
 
         {/* Icon thành công + tiêu đề */}
         <BookingFlowReveal>
           <div className="text-center space-y-3">
-            <div className="w-20 h-20 rounded-full bg-dental-100 border-4 border-dental-200 flex items-center justify-center mx-auto shadow-sm motion-safe:animate-bounce">
-              <Check size={36} className="text-dental-600" strokeWidth={2.5} />
+            <div className="w-20 h-20 rounded-full bg-brand-soft border-4 border-brand/25 flex items-center justify-center mx-auto shadow-sm motion-safe:animate-bounce">
+              <Check size={36} className="text-brand" strokeWidth={2.5} />
             </div>
-            <h2 className="text-2xl font-medium text-neutral-900">Đặt lịch thành công!</h2>
-            <p className="text-sm text-neutral-500 max-w-xs mx-auto">
+            <h2 className="text-2xl font-medium text-ink">Đặt lịch thành công!</h2>
+            <p className="text-sm text-muted max-w-xs mx-auto">
               Phòng khám đã ghi nhận lịch hẹn. Thông báo xác nhận đã gửi vào mục Thông báo của bạn.
             </p>
           </div>
@@ -101,10 +102,10 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
         <BookingFlowReveal delay={100}>
           <div className="card rounded-2xl text-left space-y-3 text-sm">
             {/* Mã lịch hẹn lớn, có nút sao chép: đưa mã này cho lễ tân khi đến */}
-            <div className="pb-3 border-b border-neutral-100">
-              <p className="text-xs text-neutral-500">Mã lịch hẹn</p>
+            <div className="pb-3 border-b border-line">
+              <p className="text-xs text-muted">Mã lịch hẹn</p>
               <div className="flex items-center justify-between gap-3 mt-1">
-                <span className="text-xl font-semibold tracking-wide text-neutral-900 tabular-nums">
+                <span className="text-xl font-semibold tracking-wide text-ink tabular-nums">
                   {bookingResult.bookingCode}
                 </span>
                 <button type="button" className="btn btn-secondary text-xs min-h-9" onClick={copyCode}>
@@ -112,32 +113,32 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
                   {copied ? "Đã sao chép" : "Sao chép"}
                 </button>
               </div>
-              <p className="text-xs text-neutral-500 mt-1.5">Đưa mã này cho lễ tân khi đến khám.</p>
+              <p className="text-xs text-muted mt-1.5">Đưa mã này cho lễ tân khi đến khám.</p>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-400">Bệnh nhân</span>
-              <span className="font-medium text-neutral-800">{bookingResult.patientName}</span>
+              <span className="text-muted">Bệnh nhân</span>
+              <span className="font-medium text-ink">{bookingResult.patientName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-400">Dịch vụ</span>
-              <span className="text-neutral-700">{bookingResult.serviceName}</span>
+              <span className="text-muted">Dịch vụ</span>
+              <span className="text-ink">{bookingResult.serviceName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-400">Bác sĩ</span>
-              <span className="text-neutral-700">{bookingResult.doctorName}</span>
+              <span className="text-muted">Bác sĩ</span>
+              <span className="text-ink">{bookingResult.doctorName}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-400">Ngày khám</span>
-              <span className="font-medium text-neutral-800">{dateStr}</span>
+              <span className="text-muted">Ngày khám</span>
+              <span className="font-medium text-ink">{dateStr}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-400">Giờ</span>
-              <span className="font-medium text-dental-700 dark:text-dental-200 tabular-nums">{timeRange}</span>
+              <span className="text-muted">Giờ</span>
+              <span className="font-medium text-brand tabular-nums">{timeRange}</span>
             </div>
             {bookingResult.roomName && (
               <div className="flex justify-between">
-                <span className="text-neutral-400">Phòng</span>
-                <span className="text-neutral-700">{bookingResult.roomName}</span>
+                <span className="text-muted">Phòng</span>
+                <span className="text-ink">{bookingResult.roomName}</span>
               </div>
             )}
           </div>
@@ -149,31 +150,31 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
             href={calendarUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-center gap-2 w-full rounded-xl border border-neutral-200 bg-white hover:border-dental-200 hover:bg-dental-50/30 py-2.5 text-sm font-medium text-neutral-700 transition-colors"
+            className="flex items-center justify-center gap-2 w-full rounded-xl border border-line bg-surface-raised hover:border-brand/25 hover:bg-brand-soft/30 py-2.5 text-sm font-medium text-ink transition-colors"
           >
-            <CalendarDays size={15} className="text-dental-500" />
+            <CalendarDays size={15} className="text-brand" />
             Thêm vào Google Calendar
           </a>
         </BookingFlowReveal>
 
         {/* Checklist chuẩn bị trước khi đến */}
         <BookingFlowReveal delay={200}>
-          <div className="rounded-2xl border border-dashed border-dental-200 bg-dental-50/40 px-5 py-4">
+          <div className="rounded-2xl border border-dashed border-brand/25 bg-brand-soft/40 px-5 py-4">
             <div className="flex items-center gap-2 mb-3">
-              <Clipboard size={15} className="text-dental-500 shrink-0" />
-              <p className="text-sm font-medium text-dental-800">Chuẩn bị trước khi đến khám</p>
+              <Clipboard size={15} className="text-brand shrink-0" />
+              <p className="text-sm font-medium text-brand">Chuẩn bị trước khi đến khám</p>
             </div>
-            <ul className="space-y-1.5 text-xs text-neutral-600">
+            <ul className="space-y-1.5 text-xs text-muted">
               <li className="flex items-start gap-2">
-                <Check size={12} className="text-dental-500 mt-0.5 shrink-0" />
+                <Check size={12} className="text-brand mt-0.5 shrink-0" />
                 <span>Mang theo CMND / CCCD hoặc thẻ bảo hiểm y tế (nếu có)</span>
               </li>
               <li className="flex items-start gap-2">
-                <Check size={12} className="text-dental-500 mt-0.5 shrink-0" />
+                <Check size={12} className="text-brand mt-0.5 shrink-0" />
                 <span>Đến trước giờ hẹn 10 phút để hoàn tất thủ tục đăng ký</span>
               </li>
               <li className="flex items-start gap-2">
-                <Check size={12} className="text-dental-500 mt-0.5 shrink-0" />
+                <Check size={12} className="text-brand mt-0.5 shrink-0" />
                 <span>Nếu không đến được, hãy huỷ lịch trong mục Lịch hẹn của tôi để nhường chỗ cho người khác</span>
               </li>
             </ul>

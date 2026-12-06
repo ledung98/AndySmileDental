@@ -46,35 +46,35 @@ export default function CancelModal({ booking, onClose, onSuccess }: CancelModal
       <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-md p-6 space-y-4">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2 text-red-600">
+          <div className="flex items-center gap-2 text-danger">
             <AlertTriangle size={18} />
             <h2 className="text-base font-medium">Hủy lịch hẹn</h2>
           </div>
-          <button onClick={onClose} className="text-neutral-400 hover:text-neutral-600">
+          <button onClick={onClose} className="text-muted hover:text-muted">
             <X size={18} />
           </button>
         </div>
 
         {/* Thông tin lịch hẹn đang bị hủy */}
-        <div className="bg-neutral-50 rounded-xl border border-neutral-200 px-4 py-3 space-y-1">
-          <p className="text-sm font-medium text-neutral-700">{booking.bookingCode}</p>
-          <p className="text-xs text-neutral-500">
+        <div className="bg-surface-subtle rounded-xl border border-line px-4 py-3 space-y-1">
+          <p className="text-sm font-medium text-ink">{booking.bookingCode}</p>
+          <p className="text-xs text-muted">
             {fmtDate(booking.workDate)} &middot; {fmtTime(booking.startTime)}
           </p>
-          <p className="text-xs text-neutral-500">{booking.serviceName}</p>
+          <p className="text-xs text-muted">{booking.serviceName}</p>
         </div>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-neutral-700">Lý do hủy *</label>
+          <label className="text-sm font-medium text-ink">Lý do hủy *</label>
           <textarea
-            className="w-full border border-neutral-200 rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-dental-400"
+            className="w-full border border-line rounded-xl px-3 py-2 text-sm resize-none focus:outline-none focus:border-brand"
             rows={3}
             placeholder="Nhập lý do bạn hủy lịch..."
             value={reason}
             onChange={e => setReason(e.target.value)}
             maxLength={300}
           />
-          <p className="text-xs text-neutral-400 text-right">{reason.length}/300</p>
+          <p className="text-xs text-muted text-right">{reason.length}/300</p>
         </div>
 
         <div className="flex gap-2 pt-1">
@@ -82,7 +82,7 @@ export default function CancelModal({ booking, onClose, onSuccess }: CancelModal
             Giữ nguyên
           </button>
           <button
-            className="btn flex-1 bg-red-500 hover:bg-red-600 text-white rounded-xl"
+            className="btn flex-1 bg-danger hover:bg-danger text-on-brand rounded-xl"
             onClick={handleCancel}
             disabled={submitting}
           >

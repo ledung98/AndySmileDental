@@ -14,18 +14,18 @@ export const BOOKING_STATUS_LABEL: Record<number, string> = {
   2: "Đã check-in",
   3: "Đang khám",
   4: "Hoàn thành",
-  5: "Đã hủy",
+  5: "Đã huỷ",
   6: "Không đến",
   7: "Chờ thanh toán",
 };
 
 export const BOOKING_STATUS_BADGE: Record<number, string> = {
   0: "badge-warning",
-  1: "badge-warning",
-  2: "badge-warning",
-  3: "badge-warning",
+  1: "badge-neutral",
+  2: "badge-info",
+  3: "badge-brand",
   4: "badge-success",
-  5: "badge-danger",
+  5: "badge-muted",
   6: "badge-danger",
   7: "badge-warning",
 };

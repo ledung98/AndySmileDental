@@ -37,15 +37,15 @@ export default function InvoiceDetailModal({
   const vnpayActive = twoColumns && isVnPaySelected(paymentMethod, invoice.invoiceId);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
-      <div className={`card flex w-full max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-neutral-200 p-0 ${
+      <div className={`card flex w-full max-h-[90vh] flex-col overflow-hidden rounded-2xl border border-line p-0 ${
         twoColumns ? "max-w-5xl" : "max-w-lg"
       }`}>
-        <div className="flex shrink-0 items-center justify-between px-6 py-4 border-b border-neutral-200">
+        <div className="flex shrink-0 items-center justify-between px-6 py-4 border-b border-line">
           <div>
-            <h2 className="text-lg font-medium text-neutral-800">
+            <h2 className="text-lg font-medium text-ink">
               {tab === "pending" ? "Xác nhận thu tiền" : "Chi tiết hóa đơn đã thu"}
             </h2>
-            <p className="text-sm text-neutral-500 mt-0.5">
+            <p className="text-sm text-muted mt-0.5">
               {invoice.bookingCode} · {invoiceKindLabel(invoice)}
             </p>
           </div>
@@ -66,20 +66,20 @@ export default function InvoiceDetailModal({
             <h3 className="form-label mb-2">Bệnh nhân</h3>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>
-                <span className="text-neutral-500">Họ tên</span>
-                <p className="font-medium text-neutral-800 mt-0.5">
+                <span className="text-muted">Họ tên</span>
+                <p className="font-medium text-ink mt-0.5">
                   {invoice.patientName}
                 </p>
               </div>
               <div>
-                <span className="text-neutral-500">Mã bệnh nhân</span>
-                <p className="font-medium text-neutral-800 mt-0.5">
+                <span className="text-muted">Mã bệnh nhân</span>
+                <p className="font-medium text-ink mt-0.5">
                   {invoice.patientCode}
                 </p>
               </div>
               <div className="col-span-2">
-                <span className="text-neutral-500">Số điện thoại</span>
-                <p className="font-medium text-neutral-800 mt-0.5">
+                <span className="text-muted">Số điện thoại</span>
+                <p className="font-medium text-ink mt-0.5">
                   {invoice.patientPhone || "—"}
                 </p>
               </div>
@@ -108,11 +108,11 @@ export default function InvoiceDetailModal({
                 ))}
               </tbody>
             </table>
-            <div className="flex items-center justify-between mt-3 rounded-xl bg-neutral-50 px-4 py-3">
-              <span className="text-sm text-neutral-600">
+            <div className="flex items-center justify-between mt-3 rounded-xl bg-surface-subtle px-4 py-3">
+              <span className="text-sm text-muted">
                 {tab === "pending" ? "Tổng tiền cần thu" : "Tổng tiền đã thu"}
               </span>
-              <span className="text-lg font-semibold text-dental-700">{formatCurrency(invoice.finalAmount)}</span>
+              <span className="text-lg font-semibold text-brand">{formatCurrency(invoice.finalAmount)}</span>
             </div>
           </section>
           </div>
@@ -122,8 +122,8 @@ export default function InvoiceDetailModal({
               <h3 className="form-label mb-2">Thông tin thu tiền</h3>
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div>
-                  <span className="text-neutral-500">Phương thức</span>
-                  <p className="font-medium text-neutral-800 mt-0.5">
+                  <span className="text-muted">Phương thức</span>
+                  <p className="font-medium text-ink mt-0.5">
                     {invoice.paymentMethod === 0
                       ? "Thu tại quầy"
                       : invoice.paymentMethod === 1
@@ -132,17 +132,17 @@ export default function InvoiceDetailModal({
                   </p>
                 </div>
                 <div>
-                  <span className="text-neutral-500">Thời gian thu</span>
-                  <p className="font-medium text-neutral-800 mt-0.5">
+                  <span className="text-muted">Thời gian thu</span>
+                  <p className="font-medium text-ink mt-0.5">
                     {invoice.paidAt ? formatDateTime(invoice.paidAt) : "—"}
                   </p>
                 </div>
               </div>
             </section>
           ) : (
-            <section className={twoColumns ? "md:border-l md:border-neutral-200 md:pl-6" : undefined}>
+            <section className={twoColumns ? "md:border-l md:border-line md:pl-6" : undefined}>
               <h3 className="form-label mb-2">Phương thức thanh toán</h3>
-              {!collectible && <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+              {!collectible && <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
                 {invoice.collectionFlow === "POST_EXAM"
                   ? "Chờ bác sĩ bấm Hoàn thành ca khám trước khi thu tiền."
                   : "Chờ bác sĩ xác nhận luồng khoản thu cũ trước khi thu tiền."}
@@ -160,7 +160,7 @@ export default function InvoiceDetailModal({
           )}
         </div>
 
-        <div className="flex shrink-0 items-center justify-between gap-2 px-6 py-4 border-t border-neutral-200">
+        <div className="flex shrink-0 items-center justify-between gap-2 px-6 py-4 border-t border-line">
           {/* Hủy hóa đơn tách sang trái để không bấm nhầm với Đóng */}
           <div>
             {tab === "pending" && (

@@ -41,11 +41,11 @@ function getPlanTypeName(type: number): string {
 }
 
 // Ánh xạ trạng thái plan sang props của StatusBadge
-function getPlanStatusProps(status: number): { label: string; variant: "success" | "neutral" | "danger" | "warning" } {
+function getPlanStatusProps(status: number): { label: string; variant: "success" | "neutral" | "danger" | "warning" | "muted" } {
   switch (status) {
     case 0: return { label: "Đang điều trị", variant: "success" };
     case 1: return { label: "Hoàn thành", variant: "neutral" };
-    case 2: return { label: "Đã hủy", variant: "danger" };
+    case 2: return { label: "Đã huỷ", variant: "muted" };
     case 3: return { label: "Tạm dừng", variant: "warning" };
     default: return { label: "Không rõ", variant: "neutral" };
   }
@@ -69,7 +69,7 @@ function RowSkeleton() {
     <tr className="animate-pulse">
       {Array.from({ length: 7 }).map((_, i) => (
         <td key={i} className="px-4 py-3">
-          <div className="h-4 bg-neutral-100 rounded w-full" />
+          <div className="h-4 bg-surface-subtle rounded w-full" />
         </td>
       ))}
     </tr>
@@ -171,12 +171,12 @@ export default function ReceptionistLongTermPatientsPage() {
             {!loading && plans.length === 0 && (
               <tr>
                 <td colSpan={7} className="py-6">
-                  <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4">
-                    <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                      <ClipboardList size={18} className="text-neutral-400" />
+                  <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4">
+                    <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                      <ClipboardList size={18} className="text-muted" />
                     </div>
-                    <p className="text-sm font-medium text-neutral-600">Không có kế hoạch nào</p>
-                    <p className="text-xs text-neutral-400 mt-1">Không có kế hoạch điều trị nào có hoạt động trong tháng này.</p>
+                    <p className="text-sm font-medium text-muted">Không có kế hoạch nào</p>
+                    <p className="text-xs text-muted mt-1">Không có kế hoạch điều trị nào có hoạt động trong tháng này.</p>
                   </div>
                 </td>
               </tr>
@@ -192,21 +192,21 @@ export default function ReceptionistLongTermPatientsPage() {
                 <tr key={plan.treatmentPlanId}>
                   {/* Tên bệnh nhân */}
                   <td className="px-4 py-3">
-                    <p className="text-sm font-medium text-neutral-800">{plan.patientName}</p>
+                    <p className="text-sm font-medium text-ink">{plan.patientName}</p>
                   </td>
 
                   {/* Tên kế hoạch + tiến độ buổi khám */}
                   <td className="px-4 py-3">
-                    <p className="text-sm text-neutral-700">{plan.planTitle}</p>
+                    <p className="text-sm text-ink">{plan.planTitle}</p>
                     {total > 0 && (
                       <div className="mt-1.5 flex items-center gap-2">
-                        <div className="flex-1 h-1.5 bg-neutral-100 rounded-full overflow-hidden w-20">
+                        <div className="flex-1 h-1.5 bg-surface-subtle rounded-full overflow-hidden w-20">
                           <div
-                            className="h-full bg-dental-500 rounded-full"
+                            className="h-full bg-brand rounded-full"
                             style={{ width: `${Math.round((done / total) * 100)}%` }}
                           />
                         </div>
-                        <span className="text-xs text-neutral-400 whitespace-nowrap">{done}/{total} buổi</span>
+                        <span className="text-xs text-muted whitespace-nowrap">{done}/{total} buổi</span>
                       </div>
                     )}
                   </td>
@@ -217,7 +217,7 @@ export default function ReceptionistLongTermPatientsPage() {
                   </td>
 
                   {/* Bác sĩ phụ trách */}
-                  <td className="px-4 py-3 text-sm text-neutral-600">{plan.doctorName}</td>
+                  <td className="px-4 py-3 text-sm text-muted">{plan.doctorName}</td>
 
                   {/* Trạng thái — dùng StatusBadge thay hardcode */}
                   <td className="px-4 py-3">
@@ -230,20 +230,20 @@ export default function ReceptionistLongTermPatientsPage() {
                       <div className="flex items-start gap-1.5">
                         <CreditCard
                           size={13}
-                          className={nextPayment.isOverdue ? "text-red-500 shrink-0 mt-0.5" : "text-dental-500 shrink-0 mt-0.5"}
+                          className={nextPayment.isOverdue ? "text-danger shrink-0 mt-0.5" : "text-brand shrink-0 mt-0.5"}
                         />
                         <div>
-                          <p className={["text-xs font-medium", nextPayment.isOverdue ? "text-red-500" : "text-neutral-700"].join(" ")}>
+                          <p className={["text-xs font-medium", nextPayment.isOverdue ? "text-danger" : "text-ink"].join(" ")}>
                             {fmtMoney(nextPayment.amount)}
                           </p>
-                          <p className={["text-xs", nextPayment.isOverdue ? "text-red-500" : "text-neutral-400"].join(" ")}>
+                          <p className={["text-xs", nextPayment.isOverdue ? "text-danger" : "text-muted"].join(" ")}>
                             {nextPayment.isOverdue ? "Quá hạn: " : "Đến hạn: "}
                             {fmtDate(nextPayment.dueDate)}
                           </p>
                         </div>
                       </div>
                     ) : (
-                      <span className="text-xs text-neutral-400">Đã thanh toán hết</span>
+                      <span className="text-xs text-muted">Đã thanh toán hết</span>
                     )}
                   </td>
 
@@ -251,11 +251,11 @@ export default function ReceptionistLongTermPatientsPage() {
                   <td className="px-4 py-3">
                     {plan.nextBookingDate ? (
                       <div className="flex items-center gap-1.5">
-                        <CalendarDays size={13} className="text-dental-500 shrink-0" />
-                        <span className="text-xs text-dental-700">{fmtDate(plan.nextBookingDate)}</span>
+                        <CalendarDays size={13} className="text-brand shrink-0" />
+                        <span className="text-xs text-brand">{fmtDate(plan.nextBookingDate)}</span>
                       </div>
                     ) : (
-                      <span className="text-xs text-neutral-400">—</span>
+                      <span className="text-xs text-muted">—</span>
                     )}
                   </td>
                 </tr>

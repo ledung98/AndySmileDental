@@ -40,14 +40,14 @@ export default function CreateInvoiceModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm p-4">
       <DialogA11y onClose={onClose} />
-      <div className="card w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-neutral-200">
-        <div className="flex items-center justify-between p-5 border-b border-neutral-200">
+      <div className="card w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-2xl border border-line">
+        <div className="flex items-center justify-between p-5 border-b border-line">
           <div>
-            <h2 className="text-lg font-medium text-neutral-800">Tạo hóa đơn chờ thu</h2>
-            <p className="text-sm text-neutral-500 mt-0.5">
+            <h2 className="text-lg font-medium text-ink">Tạo hóa đơn chờ thu</h2>
+            <p className="text-sm text-muted mt-0.5">
               {order.bookingCode} · {order.patientName ?? ""} · Bác sĩ {order.doctorName}
             </p>
-            <p className="mt-1 text-sm font-medium text-dental-700">
+            <p className="mt-1 text-sm font-medium text-brand">
               {order.collectionFlow === "POST_EXAM" ? "Thu sau khám"
                 : order.collectionFlow === "PRE_PROCEDURE" ? "Thu trước thủ thuật"
                   : "Chờ bác sĩ chọn luồng thu"}
@@ -78,7 +78,7 @@ export default function CreateInvoiceModal({
               <tbody>
                 {draftItems.map((item, index) => (
                   <tr key={index}>
-                    <td className="px-3 py-2 text-sm text-neutral-700">{item.description}</td>
+                    <td className="px-3 py-2 text-sm text-ink">{item.description}</td>
                     <td className="px-3 py-2">
                       <input
                         type="number"
@@ -88,10 +88,10 @@ export default function CreateInvoiceModal({
                         onChange={(e) => onUpdateItem(index, "unitPrice", Number(e.target.value))}
                       />
                     </td>
-                    <td className="px-3 py-2 text-sm text-center text-neutral-600">
+                    <td className="px-3 py-2 text-sm text-center text-muted">
                       {item.quantity}
                     </td>
-                    <td className="px-3 py-2 text-sm font-medium text-neutral-800">
+                    <td className="px-3 py-2 text-sm font-medium text-ink">
                       {formatCurrency(item.unitPrice * item.quantity)}
                     </td>
                   </tr>
@@ -102,7 +102,7 @@ export default function CreateInvoiceModal({
             {/* Chiết khấu và tổng cuối */}
             <div className="mt-3 flex flex-col items-end gap-2 text-sm">
               <div className="flex items-center gap-3">
-                <span className="text-neutral-500">Chiết khấu (VND)</span>
+                <span className="text-muted">Chiết khấu (VND)</span>
                 <input
                   type="number"
                   min={0}
@@ -111,19 +111,19 @@ export default function CreateInvoiceModal({
                   onChange={(e) => onDiscountChange(Number(e.target.value))}
                 />
               </div>
-              <div className="flex items-center gap-3 font-medium text-neutral-800">
+              <div className="flex items-center gap-3 font-medium text-ink">
                 <span>Tổng tiền cần thu</span>
-                <span className="text-dental-700 text-base">{formatCurrency(finalAmount)}</span>
+                <span className="text-brand text-base">{formatCurrency(finalAmount)}</span>
               </div>
             </div>
           </section>
 
-          <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+          <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
             Hóa đơn sẽ ở trạng thái chờ thu. Chỉ xác nhận đã thu tại quầy sau khi nhân viên nhận tiền.
           </p>
         </div>
 
-        <div className="flex justify-end gap-2 p-5 border-t border-neutral-200">
+        <div className="flex justify-end gap-2 p-5 border-t border-line">
           <button
             onClick={onClose}
             disabled={confirming}

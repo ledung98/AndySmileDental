@@ -2,7 +2,9 @@
 // Toàn bộ logic/state nằm trong useWhyUsStory, data tĩnh nằm trong constants.
 // File này chỉ chứa JSX render.
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
+// Phần kể chuyện giữ chữ mảnh (font-light) nên nạp thêm độ đậm 300 của Be Vietnam Pro, chỉ cho trang chủ
+import "@fontsource/be-vietnam-pro/300.css";
 import { useNavigate } from "react-router-dom";
 import { STORY_CHAPTERS } from "../constants";
 import { useWhyUsStory } from "./useWhyUsStory";
@@ -31,6 +33,26 @@ export default function WhyUsSection() {
 
   const currentChapter = STORY_CHAPTERS[chapterIdx];
 
+  // Cuộn khỏi phần kể chuyện khi đang phát thì tạm dừng cả lời kể lẫn nhạc,
+  // người xem quay lại bấm "Tiếp tục" là chạy tiếp đúng chương đang dở
+  const pauseRef = useRef(handlePause);
+  useEffect(() => {
+    pauseRef.current = handlePause;
+  });
+  useEffect(() => {
+    if (!isPlaying) return;
+    const el = sectionRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) pauseRef.current();
+      },
+      { threshold: 0.25 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [isPlaying]);
+
   return (
     <section
       ref={sectionRef}
@@ -40,9 +62,9 @@ export default function WhyUsSection() {
     >
       {/* Import Font Cormorant Garamond phục vụ Heading Cinematic */}
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap');
         .font-serif-cinematic { font-family: 'Cormorant Garamond', Georgia, serif; }
-        .font-sans-clean { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-sans-clean { font-family: var(--font-sans); }
       `}</style>
 
       {/* Film Grain siêu mịn — nhẹ hơn nhiều so với bản nền tối vì nền ở đây sáng */}
@@ -272,7 +294,7 @@ export default function WhyUsSection() {
         <div className="absolute bottom-8 right-8 md:right-12 z-30 flex items-center gap-3">
           <button
             onClick={isPlaying ? handlePause : handleResumeOrReplay}
-            className="w-10 h-10 rounded-full flex items-center justify-center bg-white/90 hover:bg-white text-slate-800 shadow-md backdrop-blur-md border border-slate-200 transition-transform hover:scale-105"
+            className="w-11 h-11 rounded-full flex items-center justify-center bg-white/90 hover:bg-white text-slate-800 shadow-md backdrop-blur-md border border-slate-200 transition-transform hover:scale-105"
             aria-label={isPlaying ? "Tạm dừng" : "Tiếp tục"}
           >
             <i
@@ -284,8 +306,10 @@ export default function WhyUsSection() {
             <button
               onClick={toggleMute}
               onMouseEnter={() => setShowVol(true)}
-              className="w-10 h-10 rounded-full flex items-center justify-center bg-white/90 hover:bg-white text-slate-800 shadow-md backdrop-blur-md border border-slate-200 transition-transform hover:scale-105"
-              aria-label="Âm lượng"
+              onFocus={() => setShowVol(true)}
+              className="w-11 h-11 rounded-full flex items-center justify-center bg-white/90 hover:bg-white text-slate-800 shadow-md backdrop-blur-md border border-slate-200 transition-transform hover:scale-105"
+              aria-label={muted ? "Bật tiếng" : "Tắt tiếng"}
+              aria-pressed={muted}
             >
               <i
                 className={`ph-bold text-base ${

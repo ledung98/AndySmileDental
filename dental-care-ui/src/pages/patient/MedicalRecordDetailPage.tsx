@@ -70,14 +70,14 @@ export default function MedicalRecordDetailPage() {
 
       {loading && (
         <div className="card animate-pulse space-y-3">
-          <div className="h-5 bg-neutral-100 rounded w-1/3" />
-          <div className="h-4 bg-neutral-100 rounded w-full" />
-          <div className="h-4 bg-neutral-100 rounded w-2/3" />
+          <div className="h-5 bg-surface-subtle rounded w-1/3" />
+          <div className="h-4 bg-surface-subtle rounded w-full" />
+          <div className="h-4 bg-surface-subtle rounded w-2/3" />
         </div>
       )}
 
       {!loading && errorMsg && (
-        <div className="card text-center py-12 text-sm text-neutral-400">
+        <div className="card text-center py-12 text-sm text-muted">
           <FileText size={32} className="mx-auto mb-2 opacity-30" />
           {errorMsg}
         </div>
@@ -102,19 +102,19 @@ export default function MedicalRecordDetailPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm pt-2">
               <p>
-                <span className="text-neutral-400">Chẩn đoán ban đầu: </span>
+                <span className="text-muted">Chẩn đoán ban đầu: </span>
                 {record.initialDiagnosis ?? "—"}
               </p>
               <p>
-                <span className="text-neutral-400">Vị trí răng (FDI): </span>
+                <span className="text-muted">Vị trí răng (FDI): </span>
                 {record.toothPosition ?? "—"}
               </p>
               <p>
-                <span className="text-neutral-400">Ngày hẹn tái khám: </span>
+                <span className="text-muted">Ngày hẹn tái khám: </span>
                 {fmtDate(record.reExaminationDate)}
               </p>
               <p>
-                <span className="text-neutral-400">Ngày tạo phiếu: </span>
+                <span className="text-muted">Ngày tạo phiếu: </span>
                 {fmtDateTime(record.createdAt)}
               </p>
             </div>
@@ -125,7 +125,7 @@ export default function MedicalRecordDetailPage() {
 
           {/* Hình ảnh X-quang (readonly) */}
           <div className="card space-y-3">
-            <h2 className="text-sm font-medium text-neutral-700">Phim X-quang</h2>
+            <h2 className="text-sm font-medium text-ink">Phim X-quang</h2>
             <XRayGallery
               medicalRecordId={record.medicalRecordId}
               readonly
@@ -135,53 +135,53 @@ export default function MedicalRecordDetailPage() {
 
           {/* Sơ đồ răng (readonly) */}
           <div className="card space-y-3">
-            <h2 className="text-sm font-medium text-neutral-700">Sơ đồ răng</h2>
+            <h2 className="text-sm font-medium text-ink">Sơ đồ răng</h2>
             <DentalChartViewer medicalRecordId={record.medicalRecordId} />
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-sm font-medium text-neutral-700">
+            <h2 className="text-sm font-medium text-ink">
               Chi tiết các buổi khám ({record.entries.length})
             </h2>
 
             {record.entries.length === 0 && (
-              <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-8 text-center space-y-2">
-                <div className="w-10 h-10 rounded-full bg-neutral-100 mx-auto flex items-center justify-center">
-                  <FileText size={20} className="text-neutral-400" />
+              <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-8 text-center space-y-2">
+                <div className="w-10 h-10 rounded-full bg-surface-subtle mx-auto flex items-center justify-center">
+                  <FileText size={20} className="text-muted" />
                 </div>
-                <p className="text-sm text-neutral-400">Chưa có chi tiết khám nào được ghi nhận</p>
+                <p className="text-sm text-muted">Chưa có chi tiết khám nào được ghi nhận</p>
               </div>
             )}
 
             {record.entries.map((entry) => (
               <div key={entry.recordEntryId} className="card space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-medium text-neutral-700">
+                  <span className="text-sm font-medium text-ink">
                     Buổi {entry.entryOrder} — {fmtDate(entry.visitDate)}
                   </span>
                 </div>
-                <div className="text-sm space-y-1 text-neutral-600">
+                <div className="text-sm space-y-1 text-muted">
                   {entry.chiefComplaint && (
                     <p>
-                      <span className="text-neutral-400">Lý do khám: </span>
+                      <span className="text-muted">Lý do khám: </span>
                       {entry.chiefComplaint}
                     </p>
                   )}
                   {entry.examinationNote && (
                     <p>
-                      <span className="text-neutral-400">Ghi chú khám: </span>
+                      <span className="text-muted">Ghi chú khám: </span>
                       {entry.examinationNote}
                     </p>
                   )}
                   {entry.treatmentNote && (
                     <p>
-                      <span className="text-neutral-400">Điều trị: </span>
+                      <span className="text-muted">Điều trị: </span>
                       {entry.treatmentNote}
                     </p>
                   )}
                   {entry.usedMaterials && (
                     <p>
-                      <span className="text-neutral-400">Vật liệu sử dụng: </span>
+                      <span className="text-muted">Vật liệu sử dụng: </span>
                       {entry.usedMaterials}
                     </p>
                   )}

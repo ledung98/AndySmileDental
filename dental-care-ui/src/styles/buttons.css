@@ -1,16 +1,16 @@
-/* Button system — .btn và tất cả các variant: primary, secondary, danger, accent, icon, ghost */
+/* Button system: .btn và các variant primary, secondary, danger, accent, icon, ghost */
+/* Màu lấy từ token vai trò (tokens.css, base.css lớp .dark) nên không cần dark: riêng */
 
 .btn {
-  @apply inline-flex items-center justify-center gap-1.5 px-4 py-2 text-[14px] font-medium rounded-xl cursor-pointer border border-transparent whitespace-nowrap active:scale-[0.98];
+  @apply inline-flex items-center justify-center gap-1.5 min-h-11 px-4 py-2 text-[14px] font-medium rounded-xl cursor-pointer border border-transparent whitespace-nowrap active:scale-[0.98];
 
   letter-spacing: -0.01em;
 
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    border-color 150ms ease-out,
+    transform 150ms ease-out;
 }
 
 /* Nút bị vô hiệu phải trông khác nút bấm được */
@@ -19,107 +19,75 @@
 }
 
 .btn-primary {
-  @apply bg-dental-600 text-white hover:bg-dental-700;
-}
-
-.btn-primary:hover {
-  box-shadow: var(--shadow-dental);
+  @apply bg-brand text-on-brand hover:bg-brand-hover;
 }
 
 .btn-secondary {
-  @apply text-neutral-700 border border-neutral-200
-    dark:bg-neutral-50 dark:text-neutral-700 dark:border-neutral-100 dark:hover:bg-neutral-100
-    dark:hover:border-neutral-200 dark:hover:text-neutral-800;
-
-  background: var(--color-surface-raised);
-}
-
-.btn-secondary:hover {
-  background: var(--color-dental-50);
-  border-color: var(--color-dental-200);
-  color: var(--color-dental-700);
-}
-
-/* Dark hover override dưới dạng rule riêng để thắng CSS property hover trên */
-.dark .btn-secondary:hover {
-  background: var(--color-neutral-100);
-  border-color: var(--color-neutral-200);
-  color: var(--color-neutral-800);
+  @apply bg-surface-raised text-ink border-line
+    hover:bg-brand-soft hover:border-brand/30 hover:text-brand;
 }
 
 .btn-danger {
-  @apply text-red-600 border border-red-200 hover:bg-red-50
-    dark:bg-neutral-50 dark:text-red-400 dark:border-red-900 dark:hover:bg-red-950/40;
-
-  background: var(--color-surface-raised);
+  @apply bg-surface-raised text-danger border-danger/35 hover:bg-danger-soft;
 }
 
-/* Nút xóa, bỏ dòng: nền đỏ nhạt, hover đỏ đậm hơn */
+/* Nút xóa, bỏ dòng: nền đỏ nhạt, hover viền đậm hơn */
 .btn-danger-soft {
-  @apply bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 hover:border-red-300 hover:text-red-800
-    dark:bg-red-950/30 dark:text-red-400 dark:border-red-900 dark:hover:bg-red-950/60;
+  @apply bg-danger-soft text-danger border-danger/20 hover:border-danger/50;
 }
 
-/* Nút thêm dòng: nền xanh lá nhạt, hover xanh đậm hơn */
+/* Nút thêm dòng: nền xanh lá nhạt, hover viền đậm hơn */
 .btn-success-soft {
-  @apply bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 hover:border-green-300 hover:text-green-800
-    dark:bg-green-950/30 dark:text-green-400 dark:border-green-900 dark:hover:bg-green-950/60;
+  @apply bg-success-soft text-success border-success/20 hover:border-success/50;
 }
 
+/* Nút san hô: chỉ dùng ở trang công khai và bài viết (extended-rules 7.1) */
 .btn-accent {
-  @apply bg-accent-600 text-white border-transparent hover:bg-accent-700;
+  @apply bg-accent text-on-brand hover:brightness-95;
 }
 
-.btn-accent:hover {
-  box-shadow: var(--shadow-accent);
-}
-
-/* Kích thước nhỏ — dùng trong bảng danh sách, không ghi đè variant màu */
+/* Kích thước nhỏ: chỉ dùng trong bảng trên màn hình máy tính, không ghi đè variant màu */
 .btn-sm {
-  @apply px-2.5 py-1 text-[12px] rounded-lg gap-1;
+  @apply min-h-9 px-3 py-1 text-[14px] rounded-lg gap-1;
 }
 
-.btn:focus-visible {
-  outline: 3px solid var(--color-dental-400);
+.btn:focus-visible,
+.btn-icon:focus-visible,
+.btn-ghost:focus-visible {
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
 
-/* Nút hình vuông dùng cho icon — chuông, hamburger, collapse sidebar */
+/* Nút hình vuông dùng cho icon: chuông, hamburger, collapse sidebar. Vùng chạm 44px */
 
 .btn-icon {
-  @apply flex items-center justify-center h-9 w-9 rounded-xl border border-transparent
-    bg-neutral-50 text-neutral-500
-    hover:-translate-y-0.5 hover:border-dental-400 hover:bg-dental-50 hover:text-dental-600
-    active:scale-95 cursor-pointer
-    dark:bg-neutral-50 dark:text-neutral-400
-    dark:hover:border-dental-500/30 dark:hover:bg-dental-500/10 dark:hover:text-dental-400;
+  @apply flex items-center justify-center h-11 w-11 rounded-xl border border-transparent
+    bg-surface-subtle text-muted
+    hover:border-brand/30 hover:bg-brand-soft hover:text-brand
+    active:scale-95 cursor-pointer;
 
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    transform 0.2s ease;
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    border-color 150ms ease-out,
+    transform 150ms ease-out;
 }
 
 .btn-icon.active {
-  @apply border-dental-200 bg-dental-50 text-dental-600
-    dark:border-dental-500/30 dark:bg-dental-500/10 dark:text-dental-400;
+  @apply border-brand/30 bg-brand-soft text-brand;
 }
 
-/* Nút ghost — nền subtle, hover sang dental-blue, dùng cho Trang chủ và action phụ trong sidebar */
+/* Nút ghost: nền nhạt, hover sang màu brand, dùng cho Trang chủ và action phụ trong sidebar */
 
 .btn-ghost {
   @apply flex items-center rounded-xl text-sm font-medium border
-    bg-neutral-50 text-neutral-500 border-neutral-100
-    hover:bg-dental-50 hover:text-dental-600 hover:border-dental-200
-    active:scale-[0.98] cursor-pointer
-    dark:bg-neutral-50 dark:text-neutral-400 dark:border-neutral-100
-    dark:hover:bg-dental-500/10 dark:hover:text-dental-400 dark:hover:border-dental-500/30;
+    bg-surface-subtle text-muted border-line
+    hover:bg-brand-soft hover:text-brand hover:border-brand/30
+    active:scale-[0.98] cursor-pointer;
 
   transition:
-    background-color 0.2s ease,
-    color 0.2s ease,
-    border-color 0.2s ease,
-    box-shadow 0.2s ease,
-    transform 0.2s ease;
+    background-color 150ms ease-out,
+    color 150ms ease-out,
+    border-color 150ms ease-out,
+    transform 150ms ease-out;
 }

@@ -26,7 +26,7 @@ export default function MedicalHistoryPage() {
       </div>
 
       {/* Tab switcher */}
-      <div className="flex gap-1 border-b border-neutral-200 overflow-x-auto">
+      <div className="flex gap-1 border-b border-line overflow-x-auto">
         {TABS.map(tab => (
           <button
             key={tab.key}
@@ -34,8 +34,8 @@ export default function MedicalHistoryPage() {
             className={[
               "flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 transition-colors whitespace-nowrap",
               activeTab === tab.key
-                ? "border-dental-500 text-dental-600"
-                : "border-transparent text-neutral-500 hover:text-neutral-700",
+                ? "border-brand text-brand"
+                : "border-transparent text-muted hover:text-ink",
             ].join(" ")}
           >
             {tab.icon}

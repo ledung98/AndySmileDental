@@ -67,12 +67,12 @@ export default function BookingsTable({ tasks, loading, isToday, acceptingId, on
           {!loading && tasks.length === 0 && (
             <tr>
               <td colSpan={6}>
-                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4 my-3">
-                  <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                    <Clock size={18} className="text-neutral-400" aria-hidden="true" />
+                <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4 my-3">
+                  <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                    <Clock size={18} className="text-muted" aria-hidden="true" />
                   </div>
-                  <p className="text-sm font-medium text-neutral-600">{emptyTitle ?? "Không có bệnh nhân nào trong ngày này"}</p>
-                  <p className="mt-1 text-xs text-neutral-400">{emptyHint ?? "Thử chọn ngày khác hoặc thay đổi bộ lọc"}</p>
+                  <p className="text-sm font-medium text-muted">{emptyTitle ?? "Không có bệnh nhân nào trong ngày này"}</p>
+                  <p className="mt-1 text-xs text-muted">{emptyHint ?? "Thử chọn ngày khác hoặc thay đổi bộ lọc"}</p>
                 </div>
               </td>
             </tr>
@@ -83,20 +83,20 @@ export default function BookingsTable({ tasks, loading, isToday, acceptingId, on
             return (
               <tr key={task.bookingId}>
                 <td className="whitespace-nowrap">
-                  <p className="text-sm font-medium text-neutral-800">{fmtTime(task.startTime)} đến {fmtTime(task.endTime)}</p>
-                  <p className="mt-1 text-xs text-neutral-400">{task.roomName ?? "Chưa xếp phòng"}</p>
+                  <p className="text-sm font-medium text-ink">{fmtTime(task.startTime)} đến {fmtTime(task.endTime)}</p>
+                  <p className="mt-1 text-xs text-muted">{task.roomName ?? "Chưa xếp phòng"}</p>
                 </td>
                 <td className="text-center">
                   {task.queueNumber != null ? (
                     <span className="badge badge-info">Số {task.queueNumber}</span>
                   ) : (
-                    <span className="text-neutral-300" aria-label="Chưa có số">·</span>
+                    <span className="text-placeholder" aria-label="Chưa có số">·</span>
                   )}
                 </td>
                 <td>
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-sm font-medium text-neutral-800">{task.patientName}</span>
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-sm font-medium text-ink">{task.patientName}</span>
+                    <span className="text-xs text-muted">
                       {task.patientCode}
                       {task.patientPhone ? ` · ${task.patientPhone}` : ""}
                     </span>
@@ -104,8 +104,8 @@ export default function BookingsTable({ tasks, loading, isToday, acceptingId, on
                   </div>
                 </td>
                 <td>
-                  <p className="text-sm text-neutral-700">{task.serviceName}</p>
-                  <p className="mt-1 text-xs text-neutral-400">{TYPE_MAP[task.bookingType] ?? "Lịch khám"} · {task.bookingCode}</p>
+                  <p className="text-sm text-ink">{task.serviceName}</p>
+                  <p className="mt-1 text-xs text-muted">{TYPE_MAP[task.bookingType] ?? "Lịch khám"} · {task.bookingCode}</p>
                 </td>
                 <td>
                   <StatusBadge label={progress.label} variant={progress.variant} />

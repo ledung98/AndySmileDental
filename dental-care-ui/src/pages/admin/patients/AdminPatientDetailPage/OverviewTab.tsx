@@ -22,28 +22,28 @@ export default function OverviewTab({ patient, patientId, navigate, basePath }: 
     <div className="space-y-5">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {[
-          { label: "Tổng lịch hẹn (gần nhất)", value: recent.length, color: "text-dental-700" },
-          { label: "Đã hoàn thành", value: totalDone, color: "text-teal-600" },
-          { label: "Đã huỷ", value: totalCancelled, color: "text-red-500" },
+          { label: "Tổng lịch hẹn (gần nhất)", value: recent.length, color: "text-brand" },
+          { label: "Đã hoàn thành", value: totalDone, color: "text-brand" },
+          { label: "Đã huỷ", value: totalCancelled, color: "text-danger" },
           { label: "Không đến", value: totalNoshow, color: "text-amber-500" },
         ].map((stat) => (
           <div key={stat.label} className="card p-4 text-center space-y-1">
             <p className={`text-2xl font-medium ${stat.color}`}>{stat.value}</p>
-            <p className="text-xs text-neutral-500">{stat.label}</p>
+            <p className="text-xs text-muted">{stat.label}</p>
           </div>
         ))}
       </div>
 
       <div className="card p-5 space-y-3">
-        <h3 className="font-medium text-neutral-700 text-sm">Lịch hẹn sắp tới</h3>
+        <h3 className="font-medium text-ink text-sm">Lịch hẹn sắp tới</h3>
         {upcomingBooking ? (
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-neutral-500">Ngày khám</span>
+              <span className="text-muted">Ngày khám</span>
               <span className="font-medium">{formatDate(upcomingBooking.workDate)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-500">Giờ</span>
+              <span className="text-muted">Giờ</span>
               <span className="font-medium">
                 {upcomingBooking.startTime
                   ? `${formatTime(upcomingBooking.startTime)} - ${formatTime(upcomingBooking.endTime)}`
@@ -51,15 +51,15 @@ export default function OverviewTab({ patient, patientId, navigate, basePath }: 
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-500">Bác sĩ</span>
+              <span className="text-muted">Bác sĩ</span>
               <span className="font-medium">{upcomingBooking.doctorName ?? "—"}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-500">Dịch vụ</span>
+              <span className="text-muted">Dịch vụ</span>
               <span className="font-medium">{upcomingBooking.serviceName ?? "—"}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-neutral-500">Trạng thái</span>
+              <span className="text-muted">Trạng thái</span>
               <span className={BOOKING_STATUS_BADGE[upcomingBooking.bookingStatus] ?? "badge"}>
                 {upcomingBooking.bookingStatusName}
               </span>
@@ -72,24 +72,24 @@ export default function OverviewTab({ patient, patientId, navigate, basePath }: 
             </button>
           </div>
         ) : (
-          <p className="text-sm text-neutral-400">Không có lịch hẹn sắp tới</p>
+          <p className="text-sm text-muted">Không có lịch hẹn sắp tới</p>
         )}
       </div>
 
       <div className="card p-5 space-y-3">
-        <h3 className="font-medium text-neutral-700 text-sm">Lần khám gần nhất</h3>
+        <h3 className="font-medium text-ink text-sm">Lần khám gần nhất</h3>
         {lastDone ? (
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
-              <span className="text-neutral-500">Ngày khám</span>
+              <span className="text-muted">Ngày khám</span>
               <span className="font-medium">{formatDate(lastDone.workDate)}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-500">Bác sĩ</span>
+              <span className="text-muted">Bác sĩ</span>
               <span className="font-medium">{lastDone.doctorName ?? "—"}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-500">Dịch vụ</span>
+              <span className="text-muted">Dịch vụ</span>
               <span className="font-medium">{lastDone.serviceName ?? "—"}</span>
             </div>
             <button
@@ -100,23 +100,23 @@ export default function OverviewTab({ patient, patientId, navigate, basePath }: 
             </button>
           </div>
         ) : (
-          <p className="text-sm text-neutral-400">Chưa có lần khám nào</p>
+          <p className="text-sm text-muted">Chưa có lần khám nào</p>
         )}
       </div>
 
       <div className="card p-5 space-y-3">
-        <h3 className="font-medium text-neutral-700 text-sm">Thông tin y tế</h3>
+        <h3 className="font-medium text-ink text-sm">Thông tin y tế</h3>
         <div className="space-y-2 text-sm">
           <div>
-            <p className="text-neutral-400 mb-1">Dị ứng</p>
-            <p className="text-neutral-800">
-              {patient.allergyNote || <span className="text-neutral-300">Không có ghi chú</span>}
+            <p className="text-muted mb-1">Dị ứng</p>
+            <p className="text-ink">
+              {patient.allergyNote || <span className="text-placeholder">Không có ghi chú</span>}
             </p>
           </div>
           <div>
-            <p className="text-neutral-400 mb-1">Tiền sử bệnh</p>
-            <p className="text-neutral-800">
-              {patient.medicalHistory || <span className="text-neutral-300">Không có ghi chú</span>}
+            <p className="text-muted mb-1">Tiền sử bệnh</p>
+            <p className="text-ink">
+              {patient.medicalHistory || <span className="text-placeholder">Không có ghi chú</span>}
             </p>
           </div>
         </div>

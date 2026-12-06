@@ -50,7 +50,7 @@ export default function ReportPage() {
           <select
             value={month}
             onChange={(e) => setMonth(Number(e.target.value))}
-            className="rounded-xl border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-dental-400"
+            className="rounded-xl border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
           >
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>Tháng {m}</option>
@@ -59,7 +59,7 @@ export default function ReportPage() {
           <select
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
-            className="rounded-xl border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-dental-400"
+            className="rounded-xl border border-line px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand"
           >
             {years.map((y) => (
               <option key={y} value={y}>{y}</option>
@@ -91,7 +91,7 @@ export default function ReportPage() {
 
       {/* Nhóm 2: Theo khoa */}
       <section>
-        <h2 className="text-base font-medium text-neutral-700 mb-3">Theo khoa</h2>
+        <h2 className="text-base font-medium text-ink mb-3">Theo khoa</h2>
         {loading || !data ? (
           <ReportDepartmentTableSkeleton />
         ) : (
@@ -101,7 +101,7 @@ export default function ReportPage() {
 
       {/* Nhóm 3: Theo bác sĩ */}
       <section>
-        <h2 className="text-base font-medium text-neutral-700 mb-3">Theo bác sĩ</h2>
+        <h2 className="text-base font-medium text-ink mb-3">Theo bác sĩ</h2>
         {loading || !data ? (
           <ReportDoctorTableSkeleton />
         ) : (

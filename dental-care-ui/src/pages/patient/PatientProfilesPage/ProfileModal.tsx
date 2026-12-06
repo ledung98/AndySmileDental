@@ -1,6 +1,7 @@
 // Modal tạo/sửa hồ sơ bệnh nhân — tách từ PatientProfilesPage để giảm kích thước orchestrator
 // Nhận toàn bộ state và handler từ usePatientProfiles qua props
 
+import { useState } from "react";
 import { X } from "lucide-react";
 import type { PatientProfileResponse } from "../../../api/bookingPublicApi";
 import {
@@ -10,6 +11,7 @@ import {
   type ProfileForm,
 } from "./patientProfilesConstants";
 import DialogA11y from "../../../components/shared/DialogA11y";
+import ConfirmModal from "../../../components/shared/ConfirmModal";
 
 interface ProfileModalProps {
   show: boolean;
@@ -34,6 +36,9 @@ export default function ProfileModal({
   onSubmit,
   onDelete,
 }: ProfileModalProps) {
+  // Hỏi lại trước khi xoá hồ sơ liên kết, nêu rõ tên hồ sơ
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
   if (!show) return null;
 
   const activeProfiles = profiles.filter((p) => !p.deleted);
@@ -58,33 +63,33 @@ export default function ProfileModal({
 
     if (isSelfProfile) {
       return (
-        <div className="rounded-xl p-4 space-y-3 bg-neutral-50 border border-neutral-200">
+        <div className="rounded-xl p-4 space-y-3 bg-surface-subtle border border-line">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="form-label mb-1">Số điện thoại</div>
-              <div className="text-sm font-medium text-neutral-800">
+              <div className="text-sm font-medium text-ink">
                 {editingProfile?.phoneNumber || (
-                  <span className="text-neutral-400">Chưa có</span>
+                  <span className="text-muted">Chưa có</span>
                 )}
               </div>
             </div>
             <div>
               <div className="form-label mb-1">Email</div>
-              <div className="text-sm font-medium text-neutral-800">
+              <div className="text-sm font-medium text-ink">
                 {editingProfile?.email || (
-                  <span className="text-neutral-400">Chưa có</span>
+                  <span className="text-muted">Chưa có</span>
                 )}
               </div>
             </div>
           </div>
-          <div className="flex items-start gap-2 text-xs text-dental-700">
+          <div className="flex items-start gap-2 text-xs text-brand">
             <span className="shrink-0 mt-0.5">ℹ️</span>
             <span>
               Số điện thoại và email là thông tin tài khoản, không thể tự thay
               đổi. Để cập nhật, vui lòng liên hệ lễ tân tại quầy hoặc gọi{" "}
               <a
                 href={`tel:${CLINIC_PHONE.replace(/\s/g, "")}`}
-                className="font-medium underline text-dental-700"
+                className="font-medium underline text-brand"
               >
                 {CLINIC_PHONE}
               </a>
@@ -180,7 +185,7 @@ export default function ProfileModal({
         <div className="p-6 space-y-4">
           {/* Header modal */}
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-medium text-neutral-800">
+            <h2 className="text-base font-medium text-ink">
               {editingId
                 ? "Chỉnh sửa hồ sơ"
                 : isNewSelf
@@ -188,7 +193,7 @@ export default function ProfileModal({
                   : "Thêm hồ sơ liên kết"}
             </h2>
             <button
-              className="p-1 rounded-xl text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 bg-transparent border-0 cursor-pointer transition-colors"
+              className="p-1 rounded-xl text-muted hover:text-muted hover:bg-surface-subtle bg-transparent border-0 cursor-pointer transition-colors"
               onClick={onClose}
             >
               <X size={18} />
@@ -295,15 +300,26 @@ export default function ProfileModal({
               <button
                 className="btn btn-danger w-full"
                 disabled={submitting}
-                onClick={() => {
-                  onClose();
-                  onDelete(editingId, false);
-                }}
+                onClick={() => setConfirmingDelete(true)}
               >
                 Xoá hồ sơ này
               </button>
             </div>
           )}
+
+          <ConfirmModal
+            open={confirmingDelete && !!editingId}
+            title="Xoá hồ sơ liên kết?"
+            message={`Hồ sơ "${editingProfile?.fullName ?? ""}" sẽ bị xoá khỏi danh sách và không dùng để đặt lịch được nữa.`}
+            confirmLabel="Xoá hồ sơ"
+            confirmVariant="danger"
+            onCancel={() => setConfirmingDelete(false)}
+            onConfirm={() => {
+              setConfirmingDelete(false);
+              onClose();
+              if (editingId) onDelete(editingId, false);
+            }}
+          />
 
           {/* Footer: Huỷ + Lưu */}
           <div className="flex gap-3 pt-1">

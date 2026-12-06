@@ -14,10 +14,10 @@ const formatWait = (minutes: number) => minutes >= 1440 ? `${Math.floor(minutes 
 // Khung chung của một cột: tiêu đề, số đếm, nội dung cuộn theo trang
 export function Lane({ id, title, meta, children }: { id: string; title: string; meta: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-[1_1_340px] flex-col gap-2.5 rounded-2xl border border-neutral-200 bg-neutral-50 p-3.5">
+    <section aria-labelledby={id} className="flex min-w-0 flex-[1_1_340px] flex-col gap-2.5 rounded-2xl border border-line bg-surface-subtle p-3.5">
       <div className="flex items-baseline justify-between gap-2 px-1 pb-1">
-        <h2 id={id} className="text-[15px] font-medium text-neutral-900">{title}</h2>
-        <span className="text-[13px] tabular-nums text-neutral-500">{meta}</span>
+        <h2 id={id} className="text-[15px] font-medium text-ink">{title}</h2>
+        <span className="text-[13px] tabular-nums text-muted">{meta}</span>
       </div>
       {children}
     </section>
@@ -25,9 +25,9 @@ export function Lane({ id, title, meta, children }: { id: string; title: string;
 }
 const LaneSkeleton = () => <div className="space-y-2.5">{[0, 1, 2].map(item => <div key={item} className="h-28 animate-pulse rounded-xl bg-surface-raised" />)}</div>;
 const LaneEmpty = ({ title, hint }: { title: string; hint: string }) => (
-  <div className="rounded-xl border border-dashed border-neutral-200 bg-surface-raised px-4 py-7 text-center">
-    <p className="text-sm font-medium text-neutral-700">{title}</p>
-    <p className="mt-1 text-xs text-neutral-500">{hint}</p>
+  <div className="rounded-xl border border-dashed border-line bg-surface-raised px-4 py-7 text-center">
+    <p className="text-sm font-medium text-ink">{title}</p>
+    <p className="mt-1 text-xs text-muted">{hint}</p>
   </div>
 );
 
@@ -37,12 +37,12 @@ interface ArrivalsLaneProps {
   isToday: boolean;
   submittingBookingId: string | null;
   onCheckIn: (bookingId: string) => void;
-  onReschedule: (booking: BookingTaskResponse) => void;
+  onLateReschedule: (booking: BookingTaskResponse) => void;
   onTransfer: (booking: BookingTaskResponse) => void;
 }
 
 // Cột 1: lịch chưa xác nhận đến, lịch trễ lên đầu và có viền đỏ, xác nhận đến bằng một lần bấm
-export function ArrivalsLane({ bookings, loading, isToday, submittingBookingId, onCheckIn, onReschedule, onTransfer }: ArrivalsLaneProps) {
+export function ArrivalsLane({ bookings, loading, isToday, submittingBookingId, onCheckIn, onLateReschedule, onTransfer }: ArrivalsLaneProps) {
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const sorted = [...bookings].sort((a, b) => {
     const lateA = minutesLateToday(a.startTime, isToday);
@@ -60,17 +60,17 @@ export function ArrivalsLane({ bookings, loading, isToday, submittingBookingId, 
         const late = minutesLateToday(booking.startTime, isToday);
         const submitting = submittingBookingId === booking.bookingId;
         return (
-          <article key={booking.bookingId} className={`relative flex flex-col gap-2 rounded-xl border bg-surface-raised p-3.5 ${late > 15 ? "border-red-300" : "border-neutral-200"}`}>
+          <article key={booking.bookingId} className={`relative flex flex-col gap-2 rounded-xl border bg-surface-raised p-3.5 ${late > 15 ? "border-danger/40" : "border-line"}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-[15px] font-medium text-neutral-900">{booking.patientName}</span>
-                <span className="text-xs tabular-nums text-neutral-500">{booking.bookingCode} · {booking.patientCode}{booking.patientPhone ? ` · ${booking.patientPhone}` : ""}</span>
+                <span className="truncate text-[15px] font-medium text-ink">{booking.patientName}</span>
+                <span className="text-xs tabular-nums text-muted">{booking.bookingCode} · {booking.patientCode}{booking.patientPhone ? ` · ${booking.patientPhone}` : ""}</span>
               </div>
               {late > 0
                 ? <span className={late > 15 ? "badge badge-danger shrink-0" : "badge badge-warning shrink-0"}>Trễ {formatWait(late)}</span>
-                : <span className="shrink-0 text-[15px] font-medium tabular-nums text-neutral-900">{booking.startTime.slice(0, 5)}</span>}
+                : <span className="shrink-0 text-[15px] font-medium tabular-nums text-ink">{booking.startTime.slice(0, 5)}</span>}
             </div>
-            <span className="text-[13px] text-neutral-600">
+            <span className="text-[13px] text-muted">
               {late > 0 && `${booking.startTime.slice(0, 5)} · `}{booking.serviceName}{booking.doctorName ? ` · ${formatDoctorName(booking.doctorName)}` : ""}{booking.roomName ? ` · ${booking.roomName}` : ""}
             </span>
             {booking.allergyNote && <span className="badge badge-danger self-start">Dị ứng: {booking.allergyNote}</span>}
@@ -78,14 +78,18 @@ export function ArrivalsLane({ bookings, loading, isToday, submittingBookingId, 
               <button type="button" className="btn btn-primary min-h-10 flex-1" disabled={submitting} onClick={() => onCheckIn(booking.bookingId)}>
                 {submitting ? "Đang xác nhận..." : "Xác nhận đến"}
               </button>
+              {late > 10 && (
+                <button type="button" className="btn btn-success-soft min-h-10" disabled={submitting} onClick={() => onLateReschedule(booking)}>
+                  Dời lịch
+                </button>
+              )}
               <button type="button" className="btn btn-secondary min-h-10" aria-expanded={menuFor === booking.bookingId} onClick={() => setMenuFor(current => current === booking.bookingId ? null : booking.bookingId)}>
                 Dời, chuyển…
               </button>
             </div>
             {menuFor === booking.bookingId && (
-              <div className="absolute bottom-14 right-3 z-20 w-52 rounded-xl border border-neutral-200 bg-surface-raised p-1.5 shadow-lg">
-                <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-sm text-neutral-700 hover:bg-surface-subtle" onClick={() => { setMenuFor(null); onReschedule(booking); }}>Dời lịch khẩn</button>
-                <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-sm text-neutral-700 hover:bg-surface-subtle" onClick={() => { setMenuFor(null); onTransfer(booking); }}>Chuyển bác sĩ</button>
+              <div className="absolute bottom-14 right-3 z-20 w-52 rounded-xl border border-line bg-surface-raised p-1.5 shadow-lg">
+                <button type="button" className="w-full rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-surface-subtle" onClick={() => { setMenuFor(null); onTransfer(booking); }}>Chuyển bác sĩ</button>
               </div>
             )}
           </article>
@@ -107,18 +111,18 @@ export function PaymentsLane({ invoices, loading, inProgressCount, onCollect }: 
         const waited = Math.max(0, Math.floor((now - new Date(invoice.createdAt).getTime()) / 60_000));
         const collectible = canCollectInvoice(invoice);
         return (
-          <article key={invoice.invoiceId} className="flex flex-col gap-2.5 rounded-xl border border-neutral-200 bg-surface-raised p-3.5">
+          <article key={invoice.invoiceId} className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface-raised p-3.5">
             <div className="flex items-start justify-between gap-2">
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-[15px] font-medium text-neutral-900">{invoice.patientName}</span>
-                <span className="text-xs tabular-nums text-neutral-500">{invoice.bookingCode} · {invoice.patientCode}</span>
+                <span className="truncate text-[15px] font-medium text-ink">{invoice.patientName}</span>
+                <span className="text-xs tabular-nums text-muted">{invoice.bookingCode} · {invoice.patientCode}</span>
               </span>
               <span className={`${waited >= 60 ? "badge badge-danger" : "badge badge-neutral"} shrink-0`}>Chờ {formatWait(waited)}</span>
             </div>
-            <span className="line-clamp-2 text-[13px] text-neutral-600">{invoice.items.map(item => item.serviceName || item.description).join(", ") || "Chưa có dòng dịch vụ"}</span>
+            <span className="line-clamp-2 text-[13px] text-muted">{invoice.items.map(item => item.serviceName || item.description).join(", ") || "Chưa có dòng dịch vụ"}</span>
             {!collectible && <span className="badge badge-warning self-start">Chờ bác sĩ hoàn tất ca khám</span>}
-            <div className="flex items-center justify-between gap-2.5 border-t border-neutral-100 pt-2.5">
-              <span className="text-xl font-medium tabular-nums text-neutral-900">{formatCurrency(invoice.finalAmount)}</span>
+            <div className="flex items-center justify-between gap-2.5 border-t border-line pt-2.5">
+              <span className="text-xl font-medium tabular-nums text-ink">{formatCurrency(invoice.finalAmount)}</span>
               <button type="button" className={collectible ? "btn btn-primary min-h-10" : "btn btn-secondary min-h-10"} onClick={() => onCollect(invoice)}>
                 {collectible ? "Thu tiền" : "Xem hoá đơn"}
               </button>
@@ -126,7 +130,7 @@ export function PaymentsLane({ invoices, loading, inProgressCount, onCollect }: 
           </article>
         );
       })}
-      <p className="rounded-xl border border-dashed border-neutral-200 px-3.5 py-3 text-[13px] text-neutral-600">
+      <p className="rounded-xl border border-dashed border-line px-3.5 py-3 text-[13px] text-muted">
         Đang khám: {inProgressCount} bệnh nhân, sẽ chuyển vào cột này khi bác sĩ chốt hoá đơn.
       </p>
     </Lane>
@@ -153,10 +157,10 @@ export function ReadOnlyList({ id, title, rows, emptyText, actionLabel, onAction
       {rows.length === 0 ? <LaneEmpty title={emptyText} hint="Danh sách cập nhật tự động." /> : (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {rows.map(row => (
-            <li key={row.key} className="flex items-center justify-between gap-3 rounded-xl border border-neutral-200 bg-surface-raised px-3.5 py-3">
+            <li key={row.key} className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-raised px-3.5 py-3">
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-sm font-medium text-neutral-900">{row.primary}</span>
-                <span className="truncate text-xs text-neutral-500">{row.secondary}</span>
+                <span className="truncate text-sm font-medium text-ink">{row.primary}</span>
+                <span className="truncate text-xs text-muted">{row.secondary}</span>
               </span>
               <span className="flex shrink-0 items-center gap-2">
                 <span className={row.badgeClass}>{row.badge}</span>

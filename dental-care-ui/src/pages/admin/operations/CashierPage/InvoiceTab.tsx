@@ -56,14 +56,14 @@ export default function InvoiceTab({
             {!loading && invoices.length === 0 && (
               <tr>
                 <td colSpan={tab === "paid" ? 6 : 5} className="py-4">
-                  <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4">
-                    <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                      <Receipt size={18} className="text-neutral-400" />
+                  <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4">
+                    <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                      <Receipt size={18} className="text-muted" />
                     </div>
-                    <p className="text-sm font-medium text-neutral-600">
+                    <p className="text-sm font-medium text-muted">
                       {tab === "pending" ? "Không có hóa đơn chờ thu" : "Không có hóa đơn nào"}
                     </p>
-                    <p className="text-xs text-neutral-400 mt-1">
+                    <p className="text-xs text-muted mt-1">
                       {tab === "pending"
                         ? "Tất cả hóa đơn đã được xử lý."
                         : "Không có hóa đơn nào đã thu trong khoảng thời gian này."}
@@ -76,18 +76,18 @@ export default function InvoiceTab({
             {invoices.map((invoice) => (
               <tr key={invoice.invoiceId}>
                 <td>
-                  <span className="font-medium text-dental-700 text-xs">
+                  <span className="font-medium text-brand text-xs">
                     {invoice.bookingCode}
                   </span>
-                  <p className="text-xs text-neutral-400 mt-0.5">
+                  <p className="text-xs text-muted mt-0.5">
                     {formatDateTime(invoice.createdAt)}
                   </p>
                 </td>
                 <td>
-                  <p className="text-sm font-medium text-neutral-800">
+                  <p className="text-sm font-medium text-ink">
                     {invoice.patientName}
                   </p>
-                  <p className="text-xs text-neutral-400">
+                  <p className="text-xs text-muted">
                     {invoice.patientCode}
                     {invoice.patientPhone ? ` · ${invoice.patientPhone}` : ""}
                   </p>
@@ -97,11 +97,11 @@ export default function InvoiceTab({
                     {invoiceKindLabel(invoice)}
                   </span>
                 </td>
-                <td className="font-medium text-neutral-800">
+                <td className="font-medium text-ink">
                   {formatCurrency(invoice.finalAmount)}
                 </td>
                 {tab === "paid" && (
-                  <td className="text-xs text-neutral-500">
+                  <td className="text-xs text-muted">
                     {invoice.paidAt ? formatDateTime(invoice.paidAt) : "—"}
                   </td>
                 )}

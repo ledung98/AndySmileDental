@@ -53,12 +53,12 @@ export default function TreatmentPlanTab({
             {!loading && plans.length === 0 && (
               <tr>
                 <td colSpan={8} className="py-4">
-                  <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4">
-                    <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                      <Receipt size={18} className="text-neutral-400" />
+                  <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4">
+                    <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                      <Receipt size={18} className="text-muted" />
                     </div>
-                    <p className="text-sm font-medium text-neutral-600">Không có kế hoạch trả góp</p>
-                    <p className="text-xs text-neutral-400 mt-1">Không có kế hoạch điều trị nào đang hoạt động.</p>
+                    <p className="text-sm font-medium text-muted">Không có kế hoạch trả góp</p>
+                    <p className="text-xs text-muted mt-1">Không có kế hoạch điều trị nào đang hoạt động.</p>
                   </div>
                 </td>
               </tr>
@@ -73,31 +73,31 @@ export default function TreatmentPlanTab({
               return (
                 <tr key={plan.treatmentPlanId}>
                   <td>
-                    <p className="text-sm font-medium text-neutral-800">{plan.patientName}</p>
-                    <p className="text-xs text-neutral-400">{plan.doctorName}</p>
+                    <p className="text-sm font-medium text-ink">{plan.patientName}</p>
+                    <p className="text-xs text-muted">{plan.doctorName}</p>
                   </td>
                   <td>
                     <span className="badge badge-neutral">{planTypeLabel(plan.planType)}</span>
                   </td>
-                  <td className="text-neutral-700">{plan.planTitle}</td>
-                  <td className="font-medium text-neutral-800">
+                  <td className="text-ink">{plan.planTitle}</td>
+                  <td className="font-medium text-ink">
                     {formatCurrency(plan.totalAmount)}
                   </td>
-                  <td className="text-dental-600">
+                  <td className="text-brand">
                     {formatCurrency(plan.amountPaid)}
                   </td>
                   <td className="font-medium">
-                    <span className={remaining > 0 ? "text-red-500" : "text-dental-600"}>
+                    <span className={remaining > 0 ? "text-danger" : "text-brand"}>
                       {formatCurrency(remaining)}
                     </span>
                   </td>
                   <td className="text-xs">
                     {nextSchedule ? (
                       <div>
-                        <p className="font-medium text-neutral-800">
+                        <p className="font-medium text-ink">
                           {formatCurrency(nextSchedule.amount)}
                         </p>
-                        <p className="text-neutral-400">
+                        <p className="text-muted">
                           Hạn: {formatDate(nextSchedule.dueDate)}
                         </p>
                         {nextSchedule.status === 2 && (
@@ -105,7 +105,7 @@ export default function TreatmentPlanTab({
                         )}
                       </div>
                     ) : (
-                      <span className="text-dental-500">Đã thu xong</span>
+                      <span className="text-brand">Đã thu xong</span>
                     )}
                   </td>
                   <td className="px-4 py-3">
@@ -117,7 +117,7 @@ export default function TreatmentPlanTab({
                         Thu kỳ này
                       </button>
                     ) : (
-                      <span className="text-xs text-neutral-400">Hoàn thành</span>
+                      <span className="text-xs text-muted">Hoàn thành</span>
                     )}
                   </td>
                 </tr>

@@ -216,22 +216,22 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
         <i className="ph-duotone ph-bell text-xl" />
 
         {unreadCount > 0 && (
-          <span className="absolute -right-1 -top-1 flex min-h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-red-500 px-1 text-xs font-medium text-white">
+          <span className="absolute -right-1 -top-1 flex min-h-4.5 min-w-4.5 items-center justify-center rounded-full border-2 border-white bg-danger px-1 text-xs font-medium text-on-brand">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-neutral-200 bg-surface-raised shadow-xl dark:border-neutral-100">
+        <div className="absolute right-0 mt-2 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-2xl border border-line bg-surface-raised shadow-xl">
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-neutral-100 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <div>
-              <p className="text-sm font-medium text-neutral-900">
+              <p className="text-sm font-medium text-ink">
                 Thông báo
               </p>
               {unreadCount > 0 && (
-                <p className="mt-0.5 text-[11px] text-neutral-400">
+                <p className="mt-0.5 text-[11px] text-muted">
                   {unreadCount} thông báo chưa đọc
                 </p>
               )}
@@ -240,7 +240,7 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllRead}
-                className="text-xs font-medium text-dental-600 hover:underline"
+                className="text-xs font-medium text-brand hover:underline"
               >
                 Đọc tất cả
               </button>
@@ -251,13 +251,13 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
           <div className="max-h-105 overflow-y-auto">
             {notifications.length === 0 ? (
               <div className="flex flex-col items-center justify-center px-4 py-12 text-center">
-                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 mx-auto mb-2">
-                  <i className="ph-duotone ph-bell-slash text-xl text-neutral-400" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-subtle mx-auto mb-2">
+                  <i className="ph-duotone ph-bell-slash text-xl text-muted" />
                 </div>
-                <p className="text-sm font-medium text-neutral-600">
+                <p className="text-sm font-medium text-muted">
                   Chưa có thông báo
                 </p>
-                <p className="mt-1 text-xs text-neutral-400">
+                <p className="mt-1 text-xs text-muted">
                   Bạn sẽ nhận được thông báo tại đây
                 </p>
 
@@ -267,13 +267,13 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
                 <button
                   key={notification.notificationId}
                   onClick={() => handleMarkRead(notification)}
-                  className={`flex w-full gap-3 border-b border-neutral-100 px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-neutral-50 ${
-                    !notification.read ? "bg-dental-50/40" : ""
+                  className={`flex w-full gap-3 border-b border-line px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-surface-subtle ${
+                    !notification.read ? "bg-brand-soft/40" : ""
                   }`}
                 >
                   <div className="pt-1.5">
                     {!notification.read ? (
-                      <span className="block h-2 w-2 rounded-full bg-dental-500" />
+                      <span className="block h-2 w-2 rounded-full bg-brand" />
                     ) : (
                       <span className="block h-2 w-2" />
                     )}
@@ -286,15 +286,15 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
                       </span>
                     </div>
 
-                    <p className="truncate text-sm font-medium text-neutral-800">
+                    <p className="truncate text-sm font-medium text-ink">
                       {notification.title}
                     </p>
 
-                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-neutral-500">
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-muted">
                       {notification.content}
                     </p>
 
-                    <p className="mt-1.5 text-xs text-neutral-400">
+                    <p className="mt-1.5 text-xs text-muted">
                       {formatRelativeTime(notification.createdAt)}
                     </p>
                   </div>
@@ -305,13 +305,13 @@ export default function NotificationDropdown({ isPatient }: NotificationDropdown
 
           {/* Footer — link xem tất cả thông báo */}
           {isPatient && (
-            <div className="border-t border-neutral-100 px-4 py-2.5">
+            <div className="border-t border-line px-4 py-2.5">
               <button
                 onClick={() => {
                   setOpen(false);
                   navigate("/patient/notifications");
                 }}
-                className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-dental-600 transition-colors hover:text-dental-700"
+                className="flex w-full items-center justify-center gap-1.5 text-xs font-medium text-brand transition-colors hover:text-brand"
               >
                 Xem tất cả thông báo
                 <i className="ph-bold ph-arrow-right text-xs" />

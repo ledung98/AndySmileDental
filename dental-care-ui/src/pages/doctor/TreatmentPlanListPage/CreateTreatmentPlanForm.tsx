@@ -96,7 +96,7 @@ export function CreateTreatmentPlanForm({ bookingId }: Props) {
       </div>
 
       <div className="card space-y-4">
-        <h2 className="text-base font-semibold text-neutral-800">Tạo kế hoạch điều trị</h2>
+        <h2 className="text-base font-semibold text-ink">Tạo kế hoạch điều trị</h2>
 
         <div>
           <label className="form-label">Loại kế hoạch</label>
@@ -153,7 +153,7 @@ export function CreateTreatmentPlanForm({ bookingId }: Props) {
             value={form.totalSessions}
             onChange={(e) => setForm({ ...form, totalSessions: Math.max(1, Number(e.target.value)) })}
           />
-          <p className="text-xs text-neutral-500 mt-1">
+          <p className="text-xs text-muted mt-1">
             Hệ thống dùng số này để theo dõi tiến độ và xác định buổi cuối để hiển thị tùy chọn hẹn tái khám.
           </p>
         </div>
@@ -203,7 +203,7 @@ export function CreateTreatmentPlanForm({ bookingId }: Props) {
         </div>
 
         {form.planType === 0 && (
-          <div className="grid grid-cols-2 gap-3 border-t border-neutral-100 pt-3">
+          <div className="grid grid-cols-2 gap-3 border-t border-line pt-3">
             <div>
               <label className="form-label">Số tháng điều trị</label>
               <input
@@ -223,14 +223,14 @@ export function CreateTreatmentPlanForm({ bookingId }: Props) {
                 onChange={(e) => setForm({ ...form, monthlyPayment: Number(e.target.value) })}
               />
             </div>
-            <p className="col-span-2 text-xs text-neutral-500">
+            <p className="col-span-2 text-xs text-muted">
               Hệ thống tự sinh lịch thanh toán theo số tháng, mỗi kỳ cách nhau 1 tháng kể từ ngày bắt đầu.
             </p>
           </div>
         )}
 
         {form.planType === 1 && (
-          <p className="text-xs text-neutral-500 border-t border-neutral-100 pt-3">
+          <p className="text-xs text-muted border-t border-line pt-3">
             Sau khi tạo, bạn sẽ thêm từng giai đoạn (session) thủ công trong trang chi tiết kế hoạch.
           </p>
         )}

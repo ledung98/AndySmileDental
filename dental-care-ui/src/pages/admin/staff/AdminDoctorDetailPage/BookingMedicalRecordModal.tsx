@@ -13,8 +13,8 @@ function RecordRow({ label, value }: { label: string; value: string | null | und
   if (!value) return null;
   return (
     <div className="space-y-0.5">
-      <p className="text-xs text-neutral-400">{label}</p>
-      <p className="text-sm text-neutral-800 whitespace-pre-line">{value}</p>
+      <p className="text-xs text-muted">{label}</p>
+      <p className="text-sm text-ink whitespace-pre-line">{value}</p>
     </div>
   );
 }
@@ -39,12 +39,12 @@ export default function BookingMedicalRecordModal({
       <DialogA11y onClose={onClose} />
       <div className="card w-full max-w-2xl max-h-[85vh] flex flex-col p-0 overflow-hidden">
         {/* Header */}
-        <div className="p-4 border-b border-neutral-100 flex items-center justify-between shrink-0">
+        <div className="p-4 border-b border-line flex items-center justify-between shrink-0">
           <div>
-            <h2 className="text-base font-medium text-neutral-800">
+            <h2 className="text-base font-medium text-ink">
               Phiếu khám — {booking.patientName}
             </h2>
-            <p className="text-xs text-neutral-400 mt-0.5">
+            <p className="text-xs text-muted mt-0.5">
               {booking.bookingCode} · {booking.workDate} · {formatTime(booking.startTime)}
             </p>
           </div>
@@ -58,13 +58,13 @@ export default function BookingMedicalRecordModal({
           {loading && (
             <div className="space-y-3 animate-pulse">
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-12 bg-neutral-100 rounded-lg" />
+                <div key={i} className="h-12 bg-surface-subtle rounded-lg" />
               ))}
             </div>
           )}
 
           {error && (
-            <div className="text-center py-10 text-neutral-400 text-sm">{error}</div>
+            <div className="text-center py-10 text-muted text-sm">{error}</div>
           )}
 
           {!loading && medicalRecord && (
@@ -80,15 +80,15 @@ export default function BookingMedicalRecordModal({
 
               {medicalRecord.entries && medicalRecord.entries.length > 0 && (
                 <div className="space-y-3">
-                  <h3 className="text-xs font-medium text-neutral-400 uppercase tracking-widest border-t border-neutral-100 pt-3">
+                  <h3 className="text-xs font-medium text-muted uppercase tracking-widest border-t border-line pt-3">
                     Chi tiết khám ({medicalRecord.entries.length} lần)
                   </h3>
                   {medicalRecord.entries.map((entry, idx) => (
                     <div
                       key={entry.recordEntryId}
-                      className="border border-neutral-100 rounded-xl p-4 space-y-3"
+                      className="border border-line rounded-xl p-4 space-y-3"
                     >
-                      <p className="text-xs font-medium text-teal-600">
+                      <p className="text-xs font-medium text-brand">
                         Lần {idx + 1} — {entry.visitDate}
                       </p>
                       <div className="grid grid-cols-2 gap-3">

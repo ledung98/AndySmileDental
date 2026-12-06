@@ -48,32 +48,32 @@ export default function WeekPickerDropdown({
     <div className="relative" ref={pickerRef}>
       {/* Nút mở/đóng picker */}
       <button
-        className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-neutral-200 bg-white hover:border-teal-300 hover:bg-teal-50/40 transition-colors text-sm text-neutral-600"
+        className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-line bg-surface-raised hover:border-brand/40 hover:bg-brand-soft/40 transition-colors text-sm text-muted"
         onClick={onClose}
       >
-        <Calendar size={14} className="text-teal-600 shrink-0" />
+        <Calendar size={14} className="text-brand shrink-0" />
         <span className="font-medium">{fromDate} – {toDate}</span>
-        <CalendarDays size={14} className="text-neutral-400 shrink-0" />
+        <CalendarDays size={14} className="text-muted shrink-0" />
       </button>
 
       {/* Dropdown */}
-      <div className="absolute top-full left-0 mt-1.5 z-50 bg-white border border-neutral-200 rounded-2xl shadow-lg p-4 w-72">
+      <div className="absolute top-full left-0 mt-1.5 z-50 bg-surface-raised border border-line rounded-2xl shadow-lg p-4 w-72">
         {/* Điều hướng tháng */}
         <div className="flex items-center justify-between mb-3">
           <button
-            className="p-1 rounded-lg hover:bg-neutral-100 transition-colors"
+            className="p-1 rounded-lg hover:bg-surface-subtle transition-colors"
             onClick={() => shiftMonth(-1)}
           >
-            <ChevronLeft size={15} className="text-neutral-500" />
+            <ChevronLeft size={15} className="text-muted" />
           </button>
-          <span className="text-sm font-medium text-neutral-700">
+          <span className="text-sm font-medium text-ink">
             {MONTH_NAMES[pickerMonth.month]} {pickerMonth.year}
           </span>
           <button
-            className="p-1 rounded-lg hover:bg-neutral-100 transition-colors"
+            className="p-1 rounded-lg hover:bg-surface-subtle transition-colors"
             onClick={() => shiftMonth(1)}
           >
-            <ChevronRight size={15} className="text-neutral-500" />
+            <ChevronRight size={15} className="text-muted" />
           </button>
         </div>
 
@@ -94,8 +94,8 @@ export default function WeekPickerDropdown({
                 }}
                 className={`w-full text-left px-3 py-2 rounded-xl text-xs transition-colors ${
                   isSelected
-                    ? "bg-teal-50 border border-teal-200 text-teal-700 font-medium"
-                    : "hover:bg-neutral-50 text-neutral-600 border border-transparent"
+                    ? "bg-brand-soft border border-brand/25 text-brand font-medium"
+                    : "hover:bg-surface-subtle text-muted border border-transparent"
                 }`}
               >
                 {monStr} – {sunStr}
@@ -106,7 +106,7 @@ export default function WeekPickerDropdown({
 
         {/* Về tháng hiện tại */}
         <button
-          className="mt-3 w-full text-xs text-center text-teal-600 hover:underline"
+          className="mt-3 w-full text-xs text-center text-brand hover:underline"
           onClick={() => {
             const now = new Date();
             onPickerMonthChange({ year: now.getFullYear(), month: now.getMonth() });

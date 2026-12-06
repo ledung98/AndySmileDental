@@ -150,7 +150,7 @@ export function PrescriptionSection({ bookingId, bookingStatus, medicalRecord }:
   }, [activeKey, editable, query]);
 
   const fieldError = (field: string) => errors[field] && (
-    <p className="mt-1 text-xs text-red-700" role="alert">{errors[field]}</p>
+    <p className="mt-1 text-xs text-danger" role="alert">{errors[field]}</p>
   );
   const changeItem = <K extends keyof PrescriptionItemRequest>(key: number, field: K, value: PrescriptionItemRequest[K]) => {
     setItems((current) => current.map((item) => {
@@ -245,10 +245,10 @@ export function PrescriptionSection({ bookingId, bookingStatus, medicalRecord }:
 
   return (
     <section className="card space-y-4" aria-labelledby="prescription-title">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line pb-3">
         <div>
-          <h2 id="prescription-title" className="text-base font-medium text-neutral-800">Kê đơn thuốc</h2>
-          <p className="mt-1 text-xs text-neutral-500">Tùy chọn, không ảnh hưởng việc hoàn thành ca khám.</p>
+          <h2 id="prescription-title" className="text-base font-medium text-ink">Kê đơn thuốc</h2>
+          <p className="mt-1 text-xs text-muted">Tùy chọn, không ảnh hưởng việc hoàn thành ca khám.</p>
         </div>
         {editable && !loading && !loadError && (
           <button type="button" className="btn btn-secondary" aria-expanded={showRecent}
@@ -258,42 +258,42 @@ export function PrescriptionSection({ bookingId, bookingStatus, medicalRecord }:
         )}
       </div>
 
-      {loading ? <p className="text-sm text-neutral-500" role="status">Đang tải đơn thuốc...</p> : loadError ? (
+      {loading ? <p className="text-sm text-muted" role="status">Đang tải đơn thuốc...</p> : loadError ? (
         <div className="space-y-2" role="alert">
-          <p className="text-sm text-red-700">{loadError}</p>
+          <p className="text-sm text-danger">{loadError}</p>
           <button type="button" className="btn btn-secondary" onClick={() => void loadPrescription()}>Tải lại đơn</button>
         </div>
       ) : (
         <>
-          {!editable && <p className="text-sm text-neutral-500">Ca khám đã kết thúc, đơn thuốc chỉ được xem.</p>}
+          {!editable && <p className="text-sm text-muted">Ca khám đã kết thúc, đơn thuốc chỉ được xem.</p>}
           <div>
-            <p className="text-sm text-neutral-800">
-              <span className="text-neutral-500">Chẩn đoán từ phiếu khám: </span>
+            <p className="text-sm text-ink">
+              <span className="text-muted">Chẩn đoán từ phiếu khám: </span>
               {diagnosis || "Chưa có. Hãy lưu phiếu khám trước khi kê đơn."}
             </p>
             {fieldError("diagnosis")}
           </div>
 
-          {editable && showRecent && <div className="rounded-xl border border-neutral-200 bg-surface-subtle p-3 space-y-2">
-            {recentLoading ? <p className="text-sm text-neutral-500">Đang tải đơn cũ...</p>
-              : recentError ? <p className="text-sm text-red-700" role="alert">{recentError}</p>
-                : recent?.length === 0 ? <p className="text-sm text-neutral-600">Bạn chưa kê đơn nào trước đây</p>
+          {editable && showRecent && <div className="rounded-xl border border-line bg-surface-subtle p-3 space-y-2">
+            {recentLoading ? <p className="text-sm text-muted">Đang tải đơn cũ...</p>
+              : recentError ? <p className="text-sm text-danger" role="alert">{recentError}</p>
+                : recent?.length === 0 ? <p className="text-sm text-muted">Bạn chưa kê đơn nào trước đây</p>
                   : recent?.map((source, index) => <button key={`${source.prescribedAt}-${index}`} type="button"
-                    className="block w-full rounded-xl border border-neutral-200 bg-surface-raised p-3 text-left hover:border-dental-500"
+                    className="block w-full rounded-xl border border-line bg-surface-raised p-3 text-left hover:border-brand"
                     onClick={() => copyRecent(source)}>
-                    <span className="block text-sm font-medium text-neutral-800">
+                    <span className="block text-sm font-medium text-ink">
                       {new Date(source.prescribedAt).toLocaleDateString("vi-VN")} · {source.serviceName}
                     </span>
-                    <span className="block text-xs text-neutral-600">Chẩn đoán: {source.diagnosis}</span>
-                    <span className="block text-xs text-neutral-600">
+                    <span className="block text-xs text-muted">Chẩn đoán: {source.diagnosis}</span>
+                    <span className="block text-xs text-muted">
                       Thuốc: {source.items.map((row) => row.medicineName).join(", ")}
                     </span>
                   </button>)}
           </div>}
 
           {conflict && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 space-y-2" role="alert">
-              <p className="text-sm text-red-700">{conflict}</p>
+            <div className="rounded-xl border border-danger/25 bg-danger-soft p-3 space-y-2" role="alert">
+              <p className="text-sm text-danger">{conflict}</p>
               <button type="button" className="btn btn-secondary" onClick={() => void loadPrescription()}>
                 Tải lại đơn
               </button>
@@ -302,16 +302,16 @@ export function PrescriptionSection({ bookingId, bookingStatus, medicalRecord }:
 
           <div>
             <h3 className="form-label">Danh sách thuốc</h3>
-            {items.length === 0 ? <p className="text-sm text-neutral-500">Chưa có thuốc trong đơn.</p> : (
+            {items.length === 0 ? <p className="text-sm text-muted">Chưa có thuốc trong đơn.</p> : (
               // Mỗi thuốc một thẻ hai hàng, vừa khung màn hình nên không cần kéo ngang
               <ol className="space-y-3">{items.map((item, index) => {
                 const locked = !editable || submitting || !!conflict;
                 return (
-                  <li key={item.key} className="rounded-xl border border-neutral-200 p-3">
+                  <li key={item.key} className="rounded-xl border border-line p-3">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-12">
                       <div className="sm:col-span-7">
                         <label className="form-label" htmlFor={`medicine-${item.key}`}>
-                          {index + 1}. Tên thuốc <span className="text-red-500">*</span>
+                          {index + 1}. Tên thuốc <span className="text-danger">*</span>
                         </label>
                         <input id={`medicine-${item.key}`} className="form-input" value={item.medicineName}
                           placeholder="Ví dụ: Paracetamol 500 mg"
@@ -324,7 +324,7 @@ export function PrescriptionSection({ bookingId, bookingStatus, medicalRecord }:
                       </div>
                       <div className={editable ? "sm:col-span-3" : "sm:col-span-5"}>
                         <label className="form-label" htmlFor={`dosage-${item.key}`}>
-                          Liều mỗi lần <span className="text-red-500">*</span>
+                          Liều mỗi lần <span className="text-danger">*</span>
                         </label>
                         <input id={`dosage-${item.key}`} className="form-input" value={item.dosage}
                           placeholder="Ví dụ: 1 viên" disabled={locked}
@@ -343,11 +343,11 @@ export function PrescriptionSection({ bookingId, bookingStatus, medicalRecord }:
                       )}
 
                       <fieldset className="sm:col-span-5">
-                        <legend className="form-label">Buổi uống <span className="text-red-500">*</span></legend>
+                        <legend className="form-label">Buổi uống <span className="text-danger">*</span></legend>
                         <div className="flex flex-wrap gap-2">
                           {sessions.map((session, sessionIndex) => (
                             <label key={session}
-                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-neutral-200 px-3 py-1.5 text-sm text-neutral-700 has-checked:border-dental-500 has-checked:bg-dental-50 has-checked:text-dental-800 has-disabled:cursor-default">
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line px-3 py-1.5 text-sm text-ink has-checked:border-brand has-checked:bg-brand-soft has-checked:text-brand has-disabled:cursor-default">
                               <input type="checkbox" className="accent-dental-600" checked={item[session]} disabled={locked}
                                 onChange={(event) => changeItem(item.key, session, event.target.checked)} />
                               {sessionLabels[sessionIndex]}
@@ -366,7 +366,7 @@ export function PrescriptionSection({ bookingId, bookingStatus, medicalRecord }:
                       </div>
                       <div className="sm:col-span-2">
                         <label className="form-label" htmlFor={`quantity-${item.key}`}>
-                          Số lượng {item.autoQty && item.quantity && <span className="font-normal text-neutral-500">(tự tính)</span>}
+                          Số lượng {item.autoQty && item.quantity && <span className="font-normal text-muted">(tự tính)</span>}
                         </label>
                         <input id={`quantity-${item.key}`} className="form-input" value={item.quantity}
                           placeholder="Tự tính" disabled={locked}

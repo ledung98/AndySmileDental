@@ -191,15 +191,15 @@ export default function NotificationsPage() {
       />
 
       {/* Tab lọc */}
-      <div className="mt-6 flex gap-1 rounded-xl border border-neutral-200 bg-neutral-50 p-1">
+      <div className="mt-6 flex gap-1 rounded-xl border border-line bg-surface-subtle p-1">
         {filterTabs.map((tab) => (
           <button
             key={tab.key}
             onClick={() => setFilter(tab.key)}
             className={`flex-1 rounded-lg py-2 text-xs font-medium transition-all duration-150 ${
               filter === tab.key
-                ? "bg-surface-raised text-dental-700 shadow-xs"
-                : "text-neutral-500 hover:text-neutral-700"
+                ? "bg-surface-raised text-brand shadow-xs"
+                : "text-muted hover:text-ink"
             }`}
           >
             {tab.label}
@@ -215,28 +215,28 @@ export default function NotificationsPage() {
             {Array.from({ length: 5 }).map((_, i) => (
               <div
                 key={i}
-                className="flex gap-4 rounded-2xl border border-neutral-200 bg-surface-raised p-4"
+                className="flex gap-4 rounded-2xl border border-line bg-surface-raised p-4"
               >
-                <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-neutral-200" />
+                <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-line" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3 w-1/4 animate-pulse rounded bg-neutral-200" />
-                  <div className="h-4 w-3/4 animate-pulse rounded bg-neutral-200" />
-                  <div className="h-3 w-full animate-pulse rounded bg-neutral-200" />
-                  <div className="h-3 w-1/3 animate-pulse rounded bg-neutral-200" />
+                  <div className="h-3 w-1/4 animate-pulse rounded bg-line" />
+                  <div className="h-4 w-3/4 animate-pulse rounded bg-line" />
+                  <div className="h-3 w-full animate-pulse rounded bg-line" />
+                  <div className="h-3 w-1/3 animate-pulse rounded bg-line" />
                 </div>
               </div>
             ))}
           </div>
         ) : filtered.length === 0 ? (
           /* Empty state */
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-20 text-center">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 mx-auto mb-2">
-              <i className="ph-duotone ph-bell-slash text-xl text-neutral-400" />
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-line bg-surface-subtle py-20 text-center">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-surface-subtle mx-auto mb-2">
+              <i className="ph-duotone ph-bell-slash text-xl text-muted" />
             </div>
-            <p className="text-sm font-medium text-neutral-600">
+            <p className="text-sm font-medium text-muted">
               {filter === "unread" ? "Bạn đã đọc hết thông báo" : "Chưa có thông báo nào"}
             </p>
-            <p className="mt-1 text-xs text-neutral-400">
+            <p className="mt-1 text-xs text-muted">
               {filter === "unread"
                 ? "Tất cả thông báo đã được đánh dấu là đã đọc"
                 : "Thông báo về lịch hẹn và thanh toán sẽ xuất hiện tại đây"}
@@ -244,7 +244,7 @@ export default function NotificationsPage() {
             {filter !== "all" && (
               <button
                 onClick={() => setFilter("all")}
-                className="mt-4 text-xs font-medium text-dental-600 hover:underline"
+                className="mt-4 text-xs font-medium text-brand hover:underline"
               >
                 Xem tất cả thông báo
               </button>
@@ -258,23 +258,23 @@ export default function NotificationsPage() {
                 onClick={() => handleMarkRead(notification)}
                 className={`flex w-full gap-4 rounded-2xl border p-4 text-left transition-all duration-150 ${
                 !notification.read
-                ? "border-dental-200 bg-dental-50/50 hover:bg-dental-50"
-                : "border-neutral-200 bg-surface-raised hover:bg-neutral-50"
+                ? "border-brand/25 bg-brand-soft/50 hover:bg-brand-soft"
+                : "border-line bg-surface-raised hover:bg-surface-subtle"
                 }`}
               >
                 {/* Icon loại thông báo */}
                 <div
                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                     !notification.read
-                      ? "bg-dental-100"
-                      : "bg-neutral-100"
+                      ? "bg-brand-soft"
+                      : "bg-surface-subtle"
                   }`}
                 >
                   <i
                     className={`${getNotificationIcon(notification.notificationType)} text-xl ${
                       !notification.read
-                        ? "text-dental-600"
-                        : "text-neutral-400"
+                        ? "text-brand"
+                        : "text-muted"
                     }`}
                   />
                 </div>
@@ -286,7 +286,7 @@ export default function NotificationsPage() {
                       {getNotificationTypeLabel(notification.notificationType)}
                     </span>
                     {!notification.read && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-dental-500" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-brand" />
                     )}
                   </div>
 
@@ -294,22 +294,22 @@ export default function NotificationsPage() {
                   <p
                     className={`text-sm leading-snug ${
                       !notification.read
-                        ? "font-medium text-neutral-900"
-                        : "font-medium text-neutral-700"
+                        ? "font-medium text-ink"
+                        : "font-medium text-ink"
                     }`}
                   >
                     {notification.title}
                   </p>
 
                   {/* Nội dung đầy đủ — không cắt trên trang này */}
-                  <p className="mt-1 text-xs leading-relaxed text-neutral-500">
+                  <p className="mt-1 text-xs leading-relaxed text-muted">
                     {notification.content}
                   </p>
 
                   {/* Thời gian */}
                   <p
                     title={formatFullDate(notification.createdAt)}
-                    className="mt-2 text-xs text-neutral-400"
+                    className="mt-2 text-xs text-muted"
                   >
                     {formatRelativeTime(notification.createdAt)}
                   </p>
@@ -320,10 +320,10 @@ export default function NotificationsPage() {
                   {!notification.read ? (
                     <span
                       title="Chưa đọc"
-                      className="block h-2 w-2 rounded-full bg-dental-500"
+                      className="block h-2 w-2 rounded-full bg-brand"
                     />
                   ) : (
-                    <i className="ph-duotone ph-check-circle text-base text-neutral-300" />
+                    <i className="ph-duotone ph-check-circle text-base text-placeholder" />
                   )}
                 </div>
               </button>
@@ -336,7 +336,7 @@ export default function NotificationsPage() {
       <div className="mt-6 text-center">
         <button
           onClick={() => navigate(-1)}
-          className="text-xs font-medium text-neutral-400 hover:text-neutral-600"
+          className="text-xs font-medium text-muted hover:text-muted"
         >
           <i className="ph-bold ph-arrow-left mr-1 text-xs" />
           Quay lại

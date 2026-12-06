@@ -1,0 +1,75 @@
+/* Kiểu chữ cho nội dung bài viết: dùng chung cho trình soạn thảo TipTap và trang bài viết công khai */
+/* Chỉ dùng token vai trò và thang chữ 14, 16, 20, 24px theo extended-rules 7.1 */
+
+.article-content {
+  @apply text-[16px] leading-7;
+
+  color: var(--color-ink);
+}
+
+.article-content > * + * {
+  @apply mt-4;
+}
+
+.article-content h2 {
+  @apply text-[24px] font-semibold leading-8 mt-8;
+}
+
+.article-content h3 {
+  @apply text-[20px] font-semibold leading-7 mt-6;
+}
+
+.article-content a {
+  @apply underline underline-offset-2;
+
+  color: var(--color-brand);
+}
+
+.article-content ul {
+  @apply list-disc pl-6 space-y-1;
+}
+
+.article-content ol {
+  @apply list-decimal pl-6 space-y-1;
+}
+
+.article-content blockquote {
+  @apply border-l-4 pl-4 italic;
+
+  border-color: var(--color-line);
+  color: var(--color-muted);
+}
+
+.article-content img {
+  @apply rounded-2xl border max-w-full h-auto;
+
+  border-color: var(--color-line);
+}
+
+.article-content strong {
+  @apply font-semibold;
+}
+
+/* Vùng soạn thảo: chiều cao tối thiểu, bỏ viền focus mặc định vì khung ngoài đã có */
+.article-content.ProseMirror {
+  @apply min-h-[420px] outline-none;
+}
+
+.article-content.ProseMirror img.ProseMirror-selectednode {
+  outline: 2px solid var(--color-brand);
+}
+
+/* Chữ gợi ý khi đoạn đầu còn trống */
+.article-content.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: var(--color-placeholder);
+}
+
+/* Mục lục nhảy tới tiêu đề: chừa chỗ cho header cố định của trang công khai */
+.article-content h2,
+.article-content h3 {
+  scroll-margin-top: 96px;
+}

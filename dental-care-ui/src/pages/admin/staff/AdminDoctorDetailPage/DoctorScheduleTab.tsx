@@ -31,30 +31,30 @@ function formatDate(d: Date): string {
 // Màu ô slot theo status + confirmStatus
 function getSlotStyle(s: DoctorScheduleResponse): string {
   if (!s.active || s.status === 3) {
-    return "bg-neutral-100 text-neutral-400 border-neutral-200 cursor-default";
+    return "bg-surface-subtle text-muted border-line cursor-default";
   }
   if (s.status === 2) {
-    return "bg-red-50 text-red-500 border-red-200 hover:bg-red-100 cursor-pointer";
+    return "bg-danger-soft text-danger border-danger/25 hover:bg-danger-soft cursor-pointer";
   }
   if (s.status === 1) {
-    return "bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100 cursor-pointer";
+    return "bg-warning-soft text-warning border-warning/25 hover:bg-warning-soft cursor-pointer";
   }
   if (s.confirmStatus === 3) {
-    return "bg-red-50 text-red-400 border-red-200 hover:bg-red-100 cursor-pointer";
+    return "bg-danger-soft text-danger border-danger/25 hover:bg-danger-soft cursor-pointer";
   }
   if (s.confirmStatus === 1) {
-    return "bg-amber-50 text-amber-600 border-amber-200 hover:bg-amber-100 cursor-pointer";
+    return "bg-warning-soft text-warning border-warning/25 hover:bg-warning-soft cursor-pointer";
   }
-  return "bg-teal-50 text-teal-700 border-teal-200 hover:bg-teal-100 cursor-pointer";
+  return "bg-brand-soft text-brand border-brand/25 hover:bg-brand-soft cursor-pointer";
 }
 
 function getSlotDot(s: DoctorScheduleResponse): string {
-  if (!s.active || s.status === 3) return "bg-neutral-300";
-  if (s.status === 2) return "bg-red-400";
-  if (s.status === 1) return "bg-amber-400";
-  if (s.confirmStatus === 3) return "bg-red-400";
-  if (s.confirmStatus === 1) return "bg-amber-400";
-  return "bg-teal-500";
+  if (!s.active || s.status === 3) return "bg-line";
+  if (s.status === 2) return "bg-danger";
+  if (s.status === 1) return "bg-warning";
+  if (s.confirmStatus === 3) return "bg-danger";
+  if (s.confirmStatus === 1) return "bg-warning";
+  return "bg-brand";
 }
 
 // Chuyển "HH:mm:ss" thành số phút tính từ 00:00
@@ -141,7 +141,7 @@ export default function DoctorScheduleTab({ staffId }: Props) {
           />
         ) : (
           <button
-            className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-neutral-200 bg-white hover:border-teal-300 hover:bg-teal-50/40 transition-colors text-sm text-neutral-600"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-line bg-surface-raised hover:border-brand/40 hover:bg-brand-soft/40 transition-colors text-sm text-muted"
             onClick={() => {
               setPickerMonth({ year: monday.getFullYear(), month: monday.getMonth() });
               setShowWeekPicker(true);
@@ -174,8 +174,8 @@ export default function DoctorScheduleTab({ staffId }: Props) {
             { label: "Hoàn thành", value: stats.bookingDone },
           ].map((item) => (
             <div key={item.label} className="card p-3 text-center">
-              <p className="text-lg font-medium text-neutral-800">{item.value}</p>
-              <p className="text-xs text-neutral-400 mt-0.5">{item.label}</p>
+              <p className="text-lg font-medium text-ink">{item.value}</p>
+              <p className="text-xs text-muted mt-0.5">{item.label}</p>
             </div>
           ))}
         </div>
@@ -185,14 +185,14 @@ export default function DoctorScheduleTab({ staffId }: Props) {
       {loading && (
         <div className="space-y-2 animate-pulse">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-12 bg-neutral-100 rounded-xl" />
+            <div key={i} className="h-12 bg-surface-subtle rounded-xl" />
           ))}
         </div>
       )}
 
       {/* Time grid — trục Y là khung giờ, trục X là 7 ngày */}
       {!loading && hasData && (
-        <div className="overflow-x-auto rounded-2xl border border-neutral-200">
+        <div className="overflow-x-auto rounded-2xl border border-line">
           <table className="border-collapse" style={{ width: "100%", tableLayout: "fixed" }}>
             <colgroup>
               {/* Cột giờ cố định 64px */}
@@ -203,8 +203,8 @@ export default function DoctorScheduleTab({ staffId }: Props) {
               ))}
             </colgroup>
             <thead>
-              <tr className="bg-neutral-50 border-b border-neutral-200">
-                <th className="px-2 py-2.5 text-xs text-neutral-400 font-medium text-left border-r border-neutral-200">
+              <tr className="bg-surface-subtle border-b border-line">
+                <th className="px-2 py-2.5 text-xs text-muted font-medium text-left border-r border-line">
                   Giờ
                 </th>
                 {weekDays.map((day, idx) => {
@@ -215,12 +215,12 @@ export default function DoctorScheduleTab({ staffId }: Props) {
                   return (
                     <th
                       key={dateStr}
-                      className={`px-2 py-2.5 text-center border-r border-neutral-300 ${isLast ? "border-r-0" : ""} ${isToday ? "bg-dental-100" : ""}`}
+                      className={`px-2 py-2.5 text-center border-r border-line ${isLast ? "border-r-0" : ""} ${isToday ? "bg-brand-soft" : ""}`}
                     >
-                      <p className={`text-xs font-medium ${isToday ? "text-dental-700" : "text-neutral-500"}`}>
+                      <p className={`text-xs font-medium ${isToday ? "text-brand" : "text-muted"}`}>
                         {DAY_FULL_LABELS[dayOfWeek]}
                       </p>
-                      <p className={`text-xs mt-0.5 ${isToday ? "text-dental-700 font-medium" : "text-neutral-600"}`}>
+                      <p className={`text-xs mt-0.5 ${isToday ? "text-brand font-medium" : "text-muted"}`}>
                         {formatDate(day)}
                       </p>
                     </th>
@@ -230,9 +230,9 @@ export default function DoctorScheduleTab({ staffId }: Props) {
             </thead>
             <tbody>
               {timeRows.map((timeKey) => (
-                <tr key={timeKey} className="border-b border-neutral-300 last:border-0">
+                <tr key={timeKey} className="border-b border-line last:border-0">
                   {/* Ô giờ cố định, không co giãn */}
-                  <td className="px-2 py-2 text-xs text-neutral-400 font-medium border-r border-neutral-200 whitespace-nowrap">
+                  <td className="px-2 py-2 text-xs text-muted font-medium border-r border-line whitespace-nowrap">
                     {formatTime(timeKey)}
                   </td>
                   {weekDays.map((day) => {
@@ -243,7 +243,7 @@ export default function DoctorScheduleTab({ staffId }: Props) {
                     return (
                       <td
                         key={dateStr}
-                        className={`px-1.5 py-1.5 align-middle border-r border-neutral-300 last:border-r-0 ${isToday ? "bg-dental-50" : ""}`}
+                        className={`px-1.5 py-1.5 align-middle border-r border-line last:border-r-0 ${isToday ? "bg-brand-soft" : ""}`}
                       >
                         {slot ? (
                           <button
@@ -271,7 +271,7 @@ export default function DoctorScheduleTab({ staffId }: Props) {
                           </button>
                         ) : (
                           // Ô trống giữ đúng chiều cao để grid không lệch
-                          <div className="h-16 rounded-xl border border-dashed border-neutral-100" />
+                          <div className="h-16 rounded-xl border border-dashed border-line" />
                         )}
                       </td>
                     );
@@ -285,12 +285,12 @@ export default function DoctorScheduleTab({ staffId }: Props) {
 
       {/* Chú thích màu */}
       {!loading && hasData && (
-        <div className="flex flex-wrap items-center gap-4 text-xs text-neutral-500">
+        <div className="flex flex-wrap items-center gap-4 text-xs text-muted">
           {[
-            { dot: "bg-teal-500", label: "Còn chỗ" },
-            { dot: "bg-amber-400", label: "Đầy / Chờ duyệt" },
-            { dot: "bg-red-400", label: "Khoá / Từ chối" },
-            { dot: "bg-neutral-300", label: "Đã huỷ" },
+            { dot: "bg-brand", label: "Còn chỗ" },
+            { dot: "bg-warning", label: "Đầy / Chờ duyệt" },
+            { dot: "bg-danger", label: "Khoá / Từ chối" },
+            { dot: "bg-line", label: "Đã huỷ" },
           ].map((item) => (
             <div key={item.label} className="flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${item.dot}`} />
@@ -301,7 +301,7 @@ export default function DoctorScheduleTab({ staffId }: Props) {
       )}
 
       {!loading && !hasData && (
-        <p className="text-center text-neutral-400 text-sm py-10">
+        <p className="text-center text-muted text-sm py-10">
           Bác sĩ không có ca làm việc nào trong tuần này
         </p>
       )}

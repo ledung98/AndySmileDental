@@ -23,36 +23,36 @@ export default function BookingExamTimeline({ booking }: Props) {
 
   return (
     <div className="card p-5 space-y-3">
-      <h3 className="font-medium text-neutral-700 text-sm">Diễn biến ca khám</h3>
+      <h3 className="font-medium text-ink text-sm">Diễn biến ca khám</h3>
       <div className="space-y-2">
         {steps.map((step, idx) => {
           const hasTime = !!step.time;
           return (
             <div key={idx} className="flex items-start gap-3">
-              <div className={`w-2.5 h-2.5 rounded-full mt-1 shrink-0 ${hasTime ? "bg-teal-500" : "bg-neutral-200"}`} />
+              <div className={`w-2.5 h-2.5 rounded-full mt-1 shrink-0 ${hasTime ? "bg-brand" : "bg-line"}`} />
               <div className="text-sm">
-                <p className={`font-medium ${hasTime ? "text-neutral-800" : "text-neutral-400"}`}>{step.label}</p>
-                {hasTime && <p className="text-xs text-neutral-400">{formatDateTime(step.time)}</p>}
+                <p className={`font-medium ${hasTime ? "text-ink" : "text-muted"}`}>{step.label}</p>
+                {hasTime && <p className="text-xs text-muted">{formatDateTime(step.time)}</p>}
               </div>
             </div>
           );
         })}
         {booking.bookingStatus === 5 && (
           <div className="flex items-start gap-3">
-            <div className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-red-400" />
+            <div className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-danger" />
             <div className="text-sm">
-              <p className="font-medium text-red-600">Đã huỷ</p>
-              {booking.cancelledAt && <p className="text-xs text-neutral-400">{formatDateTime(booking.cancelledAt)}</p>}
-              {booking.cancelReason && <p className="text-xs text-neutral-500 mt-0.5">Lý do: {booking.cancelReason}</p>}
-              {booking.cancelledByName && <p className="text-xs text-neutral-400">Bởi: {booking.cancelledByName}</p>}
+              <p className="font-medium text-danger">Đã huỷ</p>
+              {booking.cancelledAt && <p className="text-xs text-muted">{formatDateTime(booking.cancelledAt)}</p>}
+              {booking.cancelReason && <p className="text-xs text-muted mt-0.5">Lý do: {booking.cancelReason}</p>}
+              {booking.cancelledByName && <p className="text-xs text-muted">Bởi: {booking.cancelledByName}</p>}
             </div>
           </div>
         )}
         {booking.bookingStatus === 6 && (
           <div className="flex items-start gap-3">
-            <div className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-amber-400" />
+            <div className="w-2.5 h-2.5 rounded-full mt-1 shrink-0 bg-warning" />
             <div className="text-sm">
-              <p className="font-medium text-amber-600">Không đến</p>
+              <p className="font-medium text-warning">Không đến</p>
             </div>
           </div>
         )}

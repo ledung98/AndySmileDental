@@ -221,6 +221,24 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
             @Param("toDate") LocalDate toDate,
             @Param("doctorStaffId") String doctorStaffId);
 
+    // Slot còn chỗ của một bác sĩ trong khoảng ngày, mọi dịch vụ, cho trang bác sĩ public.
+    // Cùng điều kiện còn chỗ với findAvailableSlots; khung đã bắt đầu được loại ở tầng service.
+    @Query("SELECT ds FROM DoctorSchedule ds " +
+            "JOIN FETCH ds.doctor d " +
+            "LEFT JOIN FETCH ds.room r " +
+            "JOIN FETCH ds.service svc " +
+            "WHERE d.staffId = :doctorStaffId " +
+            "AND ds.workDate BETWEEN :fromDate AND :toDate " +
+            "AND ds.confirmStatus = 2 " +
+            "AND ds.status = 0 " +
+            "AND ds.currentSlots < ds.maxSlots " +
+            "AND ds.active = true " +
+            "ORDER BY ds.workDate ASC, ds.startTime ASC")
+    List<DoctorSchedule> findAvailableSlotsByDoctorInRange(
+            @Param("doctorStaffId") String doctorStaffId,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate);
+
     // Ngày xa nhất đã có lịch đã duyệt cho dịch vụ (kể cả đã đầy), để phân biệt "Chưa mở" với "Hết chỗ"
     @Query("SELECT MAX(ds.workDate) FROM DoctorSchedule ds " +
             "WHERE ds.service.serviceId = :serviceId " +
@@ -350,6 +368,25 @@ public interface DoctorScheduleRepository extends JpaRepository<DoctorSchedule, 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT ds FROM DoctorSchedule ds WHERE ds.doctorScheduleId = :id AND ds.active = true")
     Optional<DoctorSchedule> findByIdWithLock(@Param("id") String id);
+
+    // Lấy toàn bộ khung còn hoạt động của bác sĩ trong ngày để lễ tân xem lịch.
+    @Query("SELECT ds FROM DoctorSchedule ds JOIN FETCH ds.doctor d " +
+            "JOIN FETCH ds.service svc LEFT JOIN FETCH ds.room r " +
+            "WHERE d.staffId = :doctorStaffId AND ds.workDate = :workDate " +
+            "AND ds.active = true AND ds.status <> 3 " +
+            "ORDER BY ds.startTime ASC, ds.doctorScheduleId ASC")
+    List<DoctorSchedule> findDailyBoardSlotsForDoctor(@Param("doctorStaffId") String doctorStaffId,
+                                                       @Param("workDate") LocalDate workDate);
+
+    // Lấy khung cùng dịch vụ của bác sĩ khác để gợi ý chuyển bác sĩ.
+    @Query("SELECT ds FROM DoctorSchedule ds JOIN FETCH ds.doctor d " +
+            "JOIN FETCH ds.service svc LEFT JOIN FETCH ds.room r " +
+            "WHERE d.staffId <> :doctorStaffId AND ds.workDate = :workDate " +
+            "AND svc.serviceId = :serviceId AND ds.active = true AND ds.status <> 3 " +
+            "ORDER BY ds.startTime ASC, ds.doctorScheduleId ASC")
+    List<DoctorSchedule> findDailyBoardSlotsForOtherDoctors(@Param("doctorStaffId") String doctorStaffId,
+                                                              @Param("workDate") LocalDate workDate,
+                                                              @Param("serviceId") Integer serviceId);
 
     // Lấy slot khả dụng cho dời lịch tái khám: lọc theo bác sĩ và ngày, không bắt buộc serviceId
     @Query("SELECT ds FROM DoctorSchedule ds " +

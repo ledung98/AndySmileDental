@@ -80,6 +80,21 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
+    label: "Nội dung",
+    items: [
+      {
+        path: "/admin/articles",
+        label: "Bài viết",
+        icon: "ph-article",
+      },
+      {
+        path: "/admin/article-categories",
+        label: "Danh mục bài viết",
+        icon: "ph-folders",
+      },
+    ],
+  },
+  {
     label: "Phân tích",
     items: [
       {
@@ -101,7 +116,7 @@ function AdminLayout() {
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[var(--color-surface)] text-neutral-800 dark:text-neutral-800 transition-colors duration-300 font-sans antialiased">
+    <div className="flex h-screen overflow-hidden bg-[var(--color-surface)] text-ink transition-colors duration-300 font-sans antialiased">
       {/* SIDEBAR */}
       <AppSidebar
         navGroups={navGroups}
@@ -115,7 +130,7 @@ function AdminLayout() {
 
       <div
         className={`flex flex-1 flex-col overflow-y-auto w-full transition-all duration-300 ${
-          collapsed ? "md:pl-16" : "md:pl-64"
+          collapsed ? "md:pl-16" : "md:pl-[17rem]"
         }`}
       >
         {/* HEADER */}

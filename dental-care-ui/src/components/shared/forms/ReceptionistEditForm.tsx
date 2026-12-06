@@ -85,10 +85,10 @@ export default function ReceptionistEditForm({
             <img
               src={staff.avatarUrl}
               alt="Avatar"
-              className="w-14 h-14 rounded-full object-cover shrink-0 border border-neutral-200"
+              className="w-14 h-14 rounded-full object-cover shrink-0 border border-line"
             />
           ) : (
-            <div className="w-14 h-14 rounded-full bg-teal-100 dark:bg-teal-950 flex items-center justify-center text-teal-700 dark:text-teal-400 text-sm font-medium shrink-0">
+            <div className="w-14 h-14 rounded-full bg-brand-soft flex items-center justify-center text-brand text-sm font-medium shrink-0">
               {staff.fullName.charAt(0)}
             </div>
           )}
@@ -107,7 +107,7 @@ export default function ReceptionistEditForm({
             />
           </label>
         </div>
-        <p className="text-[11px] text-neutral-400 mt-1.5">
+        <p className="text-[11px] text-muted mt-1.5">
           Định dạng jpg/png/webp, tối đa 5MB.
         </p>
       </FormField>

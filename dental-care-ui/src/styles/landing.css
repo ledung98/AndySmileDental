@@ -452,3 +452,14 @@
   background-size: 400% 400%;
   animation: sectionBgHue 16s ease infinite;
 }
+/* Bảng menu xổ của header công khai: hiện ra trượt nhẹ 6px, tắt hiệu ứng khi người dùng giảm chuyển động */
+.mega-panel:not([hidden]) {
+  animation: mega-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes mega-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mega-panel:not([hidden]) { animation: none; }
+}

@@ -8,6 +8,7 @@ import com.andysmiledental.api.dto.response.booking.AvailableDoctorResponse;
 import com.andysmiledental.api.dto.response.booking.AvailableSlotResponse;
 import com.andysmiledental.api.dto.response.booking.AvailabilitySummaryResponse;
 import com.andysmiledental.api.dto.response.booking.BookingResponse;
+import com.andysmiledental.api.dto.response.booking.DoctorUpcomingSlotResponse;
 import com.andysmiledental.api.entity.*;
 import com.andysmiledental.api.exception.BadRequestException;
 import com.andysmiledental.api.exception.ConflictException;
@@ -73,6 +74,10 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
     // Số ngày tối đa một lần hỏi tóm tắt lịch (đủ hiện một tháng lịch kèm vài ngày đầu tháng sau)
     @Value("${app.booking.availability.max-days:62}")
     private int availabilityMaxDays;
+
+    // Số ngày tối đa của lịch khám một bác sĩ ở trang bác sĩ public
+    @Value("${app.booking.doctor-upcoming.max-days:14}")
+    private int doctorUpcomingMaxDays;
 
 
     @Override
@@ -188,6 +193,35 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .lastOpenDate(doctorScheduleRepository.findLastOpenDate(serviceId, doctorFilter))
                 .days(days)
                 .build();
+    }
+
+    // Lịch trống của một bác sĩ trong N ngày tới cho trang bác sĩ public: N tối thiểu 1, tối đa theo cấu hình,
+    // chỉ trả khung còn chỗ và chưa tới giờ bắt đầu.
+    @Override
+    public List<DoctorUpcomingSlotResponse> getDoctorUpcomingSlots(String doctorStaffId, int days) {
+        if (doctorStaffId == null || doctorStaffId.isBlank()) {
+            throw new BadRequestException("Thiếu mã bác sĩ");
+        }
+        int safeDays = Math.max(1, Math.min(days, doctorUpcomingMaxDays));
+        LocalDate today = LocalDate.now(CLINIC_ZONE);
+        return doctorScheduleRepository
+                .findAvailableSlotsByDoctorInRange(doctorStaffId, today, today.plusDays(safeDays - 1L))
+                .stream()
+                .filter(slot -> !isSlotStarted(slot))
+                .map(ds -> DoctorUpcomingSlotResponse.builder()
+                        .doctorScheduleId(ds.getDoctorScheduleId())
+                        .doctorStaffId(ds.getDoctor().getStaffId())
+                        .doctorName(ds.getDoctor().getFullName())
+                        .doctorAvatarUrl(ds.getDoctor().getAvatarUrl())
+                        .serviceId(ds.getService().getServiceId())
+                        .serviceName(ds.getService().getServiceName())
+                        .workDate(ds.getWorkDate())
+                        .startTime(ds.getStartTime())
+                        .endTime(ds.getEndTime())
+                        .remainingSlots(ds.getMaxSlots() - ds.getCurrentSlots())
+                        .roomName(ds.getRoom() != null ? ds.getRoom().getRoomName() : null)
+                        .build())
+                .collect(Collectors.toList());
     }
 
     // BƯỚC 4: Tạo booking

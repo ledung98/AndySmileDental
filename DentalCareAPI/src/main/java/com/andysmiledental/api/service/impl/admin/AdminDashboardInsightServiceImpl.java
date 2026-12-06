@@ -2,7 +2,9 @@ package com.andysmiledental.api.service.impl.admin;
 
 import com.andysmiledental.api.dto.response.admin.AdminActionItemsResponse;
 import com.andysmiledental.api.dto.response.admin.AdminOperationsTodayResponse;
+import com.andysmiledental.api.dto.response.admin.AdminOverviewResponse;
 import com.andysmiledental.api.dto.response.admin.AdminPeakHoursResponse;
+import com.andysmiledental.api.exception.BadRequestException;
 import com.andysmiledental.api.dto.response.admin.AdminPendingSummaryResponse;
 import com.andysmiledental.api.dto.response.admin.AdminServiceRevenueResponse;
 import com.andysmiledental.api.dto.response.admin.AdminTreatmentSummaryResponse;
@@ -21,8 +23,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 @Service
@@ -31,6 +35,9 @@ public class AdminDashboardInsightServiceImpl implements IAdminDashboardInsightS
 
     private final AdminDashboardInsightRepository insightRepository;
     private final InvoiceRepository invoiceRepository;
+
+    // Số ngày tối đa của một kỳ tổng quan (một năm nhuận)
+    private static final int MAX_OVERVIEW_DAYS = 366;
 
     // Số giờ một hoá đơn PENDING được coi là chờ quá lâu, cấu hình trong application.properties
     @Value("${dashboard.pending-invoice-overdue-hours:2}")
@@ -177,6 +184,95 @@ public class AdminDashboardInsightServiceImpl implements IAdminDashboardInsightS
                 .overdue(insightRepository.countPlansWithOverdueSession(today))
                 .sessions(sessions)
                 .build();
+    }
+
+    // Tổng quan kỳ [from, to] và kỳ trước cùng số ngày: doanh thu đã thu, lượt khám hoàn tất, tỉ lệ hoàn tất,
+    // tỉ lệ vắng và hủy; kèm chuỗi theo ngày của kỳ này để vẽ biểu đồ đường.
+    @Override
+    @Transactional(readOnly = true)
+    public AdminOverviewResponse getOverview(LocalDate from, LocalDate to) {
+        if (from == null || to == null) {
+            throw new BadRequestException("Thiếu tham số from hoặc to");
+        }
+        if (from.isAfter(to)) {
+            throw new BadRequestException("Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc");
+        }
+        if (AdminOverviewCalculator.daysInclusive(from, to) > MAX_OVERVIEW_DAYS) {
+            throw new BadRequestException("Khoảng thời gian tối đa " + MAX_OVERVIEW_DAYS + " ngày");
+        }
+        LocalDate[] previousRange = AdminOverviewCalculator.previousRange(from, to);
+        PeriodData current = loadPeriod(from, to);
+        PeriodData previous = loadPeriod(previousRange[0], previousRange[1]);
+
+        List<AdminOverviewResponse.DailyPoint> trend = new ArrayList<>();
+        for (LocalDate date = from; !date.isAfter(to); date = date.plusDays(1)) {
+            trend.add(AdminOverviewResponse.DailyPoint.builder()
+                    .date(date)
+                    .revenue(current.revenueByDay.getOrDefault(date, BigDecimal.ZERO))
+                    .completedVisits(current.doneByDay.getOrDefault(date, 0L))
+                    .build());
+        }
+
+        AdminOverviewResponse.Period currentPeriod = toPeriod(current);
+        AdminOverviewResponse.Period previousPeriod = toPeriod(previous);
+        AdminOverviewResponse.Change change = AdminOverviewResponse.Change.builder()
+                .revenue(AdminOverviewCalculator.percentChange(
+                        currentPeriod.getRevenue().doubleValue(), previousPeriod.getRevenue().doubleValue()))
+                .completedVisits(AdminOverviewCalculator.percentChange(
+                        currentPeriod.getCompletedVisits(), previousPeriod.getCompletedVisits()))
+                .completionRate(AdminOverviewCalculator.percentChange(
+                        currentPeriod.getCompletionRate(), previousPeriod.getCompletionRate()))
+                .lostRate(AdminOverviewCalculator.percentChange(
+                        currentPeriod.getLostRate(), previousPeriod.getLostRate()))
+                .build();
+        return AdminOverviewResponse.builder()
+                .from(from).to(to).previousFrom(previousRange[0]).previousTo(previousRange[1])
+                .current(currentPeriod).previous(previousPeriod).change(change).trend(trend)
+                .build();
+    }
+
+    // Đọc doanh thu theo ngày (theo paidAt) và số lịch có kết quả cuối theo ngày khám của một kỳ.
+    private PeriodData loadPeriod(LocalDate from, LocalDate to) {
+        PeriodData data = new PeriodData();
+        for (Object[] row : insightRepository.sumPaidRevenueByDay(
+                from.atStartOfDay(), to.plusDays(1).atStartOfDay())) {
+            // toString của java.sql.Date và LocalDate đều ra yyyy-MM-dd
+            LocalDate date = LocalDate.parse(row[0].toString());
+            data.revenueByDay.put(date, new BigDecimal(row[1].toString()));
+        }
+        for (Object[] row : insightRepository.countFinalizedBookingsByDateAndStatus(from, to)) {
+            LocalDate date = (LocalDate) row[0];
+            int status = ((Number) row[1]).intValue();
+            long count = ((Number) row[2]).longValue();
+            if (status == 4) {
+                data.doneByDay.merge(date, count, Long::sum);
+                data.done += count;
+            } else {
+                data.lost += count;
+            }
+        }
+        return data;
+    }
+
+    // Chuyển dữ liệu thô của một kỳ thành bốn chỉ số trả về.
+    private AdminOverviewResponse.Period toPeriod(PeriodData data) {
+        long finalized = data.done + data.lost;
+        BigDecimal revenue = data.revenueByDay.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        return AdminOverviewResponse.Period.builder()
+                .revenue(revenue)
+                .completedVisits(data.done)
+                .finalizedBookings(finalized)
+                .completionRate(AdminOverviewCalculator.rate(data.done, finalized))
+                .lostRate(AdminOverviewCalculator.rate(data.lost, finalized))
+                .build();
+    }
+
+    // Dữ liệu thô của một kỳ: doanh thu theo ngày, số lịch hoàn tất theo ngày, tổng hoàn tất và tổng hủy hoặc không đến.
+    private static final class PeriodData {
+        private final Map<LocalDate, BigDecimal> revenueByDay = new HashMap<>();
+        private final Map<LocalDate, Long> doneByDay = new HashMap<>();
+        private long done;
+        private long lost;
     }
 
     // Gom các con số cần Admin xử lý: lịch chờ duyệt, không đến hôm nay, tái khám quá hạn, hoá đơn chờ lâu.

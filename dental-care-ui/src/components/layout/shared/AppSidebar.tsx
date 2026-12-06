@@ -72,17 +72,17 @@ export default function AppSidebar({
       )}
 
       <aside
-        style={{ width: collapsed ? "4rem" : "16rem" }}
+        style={{ width: collapsed ? "4rem" : "17rem" }}
         className={`
           fixed top-0 bottom-0 left-0 z-50 flex h-full flex-col
           bg-surface-raised
-          border-r border-neutral-200/60 dark:border-neutral-50 shadow-xs
+          border-r border-line/60 shadow-xs
           transition-[width,transform] duration-300 ease-in-out shrink-0 overflow-hidden
           ${open ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
         `}
       >
         {/* Khu vực logo + nút thu gọn */}
-        <div className="border-b border-neutral-100 dark:border-neutral-50 shrink-0">
+        <div className="border-b border-line shrink-0">
           {collapsed ? (
             /* Collapsed: chỉ hiện nút 3 gạch căn giữa */
             <div className="flex items-center justify-center py-4">
@@ -97,16 +97,16 @@ export default function AppSidebar({
             /* Expanded: logo + text + nút thu gọn */
             <div className="flex items-center gap-3 px-6 py-5">
               <div
-                className="w-9 h-9 rounded-xl bg-dental-600 dark:bg-dental-500 flex items-center justify-center shrink-0 cursor-pointer"
+                className="w-9 h-9 rounded-xl bg-brand flex items-center justify-center shrink-0 cursor-pointer"
                 onClick={() => navigate("/")}
               >
-                <i className="ph-bold ph-heart-beat text-white text-base" />
+                <i className="ph-bold ph-heart-beat text-on-brand text-base" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-neutral-900 dark:text-white tracking-tight whitespace-nowrap">
-                  AndySmile<span className="text-dental-500">.</span>
+                <p className="text-sm font-semibold text-ink tracking-tight whitespace-nowrap">
+                  AndySmile<span className="text-brand">.</span>
                 </p>
-                <p className="text-[11px] font-medium text-neutral-400 dark:text-neutral-300 whitespace-nowrap">
+                <p className="text-[11px] font-medium text-muted whitespace-nowrap">
                   Nha khoa Andy Smile
                 </p>
               </div>
@@ -129,9 +129,9 @@ export default function AppSidebar({
           {navGroups.map((group) => (
             <div key={group.label} className="space-y-1.5">
               {collapsed ? (
-                <div className="mx-2 border-t border-neutral-100 dark:border-neutral-50" />
+                <div className="mx-2 border-t border-line" />
               ) : (
-                <p className="px-3 text-[10px] font-bold text-neutral-400 dark:text-neutral-300 uppercase tracking-widest">
+                <p className="px-3 text-[10px] font-semibold text-muted uppercase tracking-widest">
                   {group.label}
                 </p>
               )}
@@ -142,13 +142,13 @@ export default function AppSidebar({
                     to={item.path}
                     onClick={onClose}
                     className={({ isActive }) =>
-                      `relative flex items-center rounded-xl text-[14.5px] font-medium border
+                      `relative flex items-center rounded-xl text-[14px] font-medium border
                        transition-all duration-200 ease-out group/nav
                        ${collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3.5 py-2.5"}
                        ${
                          isActive
-                           ? "bg-dental-50 text-dental-700 border-dental-200/70 dark:bg-dental-500/10 dark:text-dental-400 dark:border-dental-500/20 font-semibold shadow-xs"
-                           : "text-neutral-500 dark:text-neutral-400 border-transparent hover:border-dental-200/60 dark:hover:border-dental-500/20 hover:bg-dental-50/60 dark:hover:bg-dental-500/5 hover:text-dental-700 dark:hover:text-dental-300"
+                           ? "bg-brand-soft text-brand border-brand/25 font-semibold shadow-xs"
+                           : "text-muted border-transparent hover:border-brand/25 hover:bg-brand-soft/60 hover:text-brand"
                        }`
                     }
                   >
@@ -157,8 +157,8 @@ export default function AppSidebar({
                         <i
                           className={`ph-duotone ${item.icon} text-xl shrink-0 transition-transform duration-200 group-hover/nav:scale-110 ${
                             isActive
-                              ? "text-dental-600 dark:text-dental-400"
-                              : "text-neutral-400 dark:text-neutral-300 group-hover/nav:text-dental-500 dark:group-hover/nav:text-dental-400"
+                              ? "text-brand"
+                              : "text-muted group-hover/nav:text-brand dark:group-hover/nav:text-dental-400"
                           }`}
                         />
                         <span
@@ -171,17 +171,17 @@ export default function AppSidebar({
 
                         {/* Tooltip hiện bên phải khi collapsed */}
                         {collapsed && (
-                          <span className="pointer-events-none fixed left-16 z-9999 whitespace-nowrap rounded-lg bg-surface-raised border border-dental-200 dark:border-dental-500/30 px-3 py-1.5 text-xs font-medium text-dental-700 dark:text-dental-300 opacity-0 group-hover/nav:opacity-100 transition-opacity duration-150 shadow-lg">
+                          <span className="pointer-events-none fixed left-16 z-9999 whitespace-nowrap rounded-lg bg-surface-raised border border-brand/25 px-3 py-1.5 text-xs font-medium text-brand opacity-0 group-hover/nav:opacity-100 transition-opacity duration-150 shadow-lg">
                             {item.label}
                           </span>
                         )}
 
                         {/* Chấm active */}
                         {isActive && !collapsed && (
-                          <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-dental-500 dark:bg-dental-400" />
+                          <span className="absolute right-3 w-1.5 h-1.5 rounded-full bg-brand" />
                         )}
                         {isActive && collapsed && (
-                          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-dental-500 dark:bg-dental-400" />
+                          <span className="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-brand" />
                         )}
                       </>
                     )}
@@ -193,7 +193,7 @@ export default function AppSidebar({
         </nav>
 
         {/* Footer: toggle dark mode + đăng xuất */}
-        <div className="p-3 border-t border-neutral-100 dark:border-neutral-50 mt-auto bg-surface-raised space-y-1">
+        <div className="p-3 border-t border-line mt-auto bg-surface-raised space-y-1">
           {/* Nút về trang chủ */}
           <div className="relative group/home">
             <button
@@ -216,9 +216,9 @@ export default function AppSidebar({
               <span
                 className="pointer-events-none fixed left-16 z-9999 whitespace-nowrap
         rounded-lg bg-surface-raised
-        border border-neutral-200 dark:border-neutral-100
+        border border-line
         px-3 py-1.5 text-xs font-medium
-        text-neutral-600 dark:text-neutral-600
+        text-muted
         opacity-0 group-hover/home:opacity-100
         transition-opacity duration-150 shadow-lg"
               >
@@ -231,9 +231,9 @@ export default function AppSidebar({
           <div className="relative group/logout">
             <button
               onClick={handleLogout}
-              className={`flex w-full items-center rounded-xl text-sm font-bold
-                text-red-600 dark:text-red-400
-                hover:bg-red-50 dark:hover:bg-red-500/10
+              className={`flex w-full items-center rounded-xl text-sm font-semibold
+                text-danger
+                hover:bg-danger-soft
                 active:scale-[0.98]
                 transition-all duration-200 cursor-pointer
                 ${collapsed ? "justify-center px-0 py-3" : "gap-2 px-4 py-3"}`}
@@ -248,7 +248,7 @@ export default function AppSidebar({
               </span>
             </button>
             {collapsed && (
-              <span className="pointer-events-none fixed left-16 z-9999 whitespace-nowrap rounded-lg bg-surface-raised border border-red-200 dark:border-red-500/30 px-3 py-1.5 text-xs font-medium text-red-600 dark:text-red-400 opacity-0 group-hover/logout:opacity-100 transition-opacity duration-150 shadow-lg">
+              <span className="pointer-events-none fixed left-16 z-9999 whitespace-nowrap rounded-lg bg-surface-raised border border-danger/25 px-3 py-1.5 text-xs font-medium text-danger opacity-0 group-hover/logout:opacity-100 transition-opacity duration-150 shadow-lg">
                 Đăng xuất tài khoản
               </span>
             )}

@@ -98,7 +98,7 @@ export function MedicalRecordInfo({ medicalRecord, editable, amendable, showMiss
     const row = (label: string, value: string, empty = "Chưa có") => (
       <div>
         <div className="form-label">{label}</div>
-        <div className="text-neutral-700 whitespace-pre-line">{value || <span className="text-neutral-400">{empty}</span>}</div>
+        <div className="text-ink whitespace-pre-line">{value || <span className="text-muted">{empty}</span>}</div>
       </div>
     );
     return (
@@ -115,7 +115,7 @@ export function MedicalRecordInfo({ medicalRecord, editable, amendable, showMiss
           {medicalRecord.toothPosition && row("Vị trí răng (ghi tay, dữ liệu cũ)", medicalRecord.toothPosition)}
         </div>
         {medicalRecord.editedAfterDone && (
-          <p className="text-xs text-neutral-500">Hồ sơ đã được bổ sung sau hoàn tất{medicalRecord.lastEditedAt ? ` lúc ${new Date(medicalRecord.lastEditedAt).toLocaleString("vi-VN")}` : ""}.</p>
+          <p className="text-xs text-muted">Hồ sơ đã được bổ sung sau hoàn tất{medicalRecord.lastEditedAt ? ` lúc ${new Date(medicalRecord.lastEditedAt).toLocaleString("vi-VN")}` : ""}.</p>
         )}
         <div className="flex flex-wrap gap-2">
           {editable && (
@@ -132,7 +132,7 @@ export function MedicalRecordInfo({ medicalRecord, editable, amendable, showMiss
   return (
     <div className="space-y-4">
       {amending && (
-        <div className="rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm text-yellow-800 dark:border-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-200">
+        <div className="rounded-xl border border-warning/25 bg-warning-soft px-4 py-3 text-sm text-warning">
           Phần bổ sung được lưu cùng lý do và thời điểm trong lịch sử hồ sơ.
         </div>
       )}
@@ -145,17 +145,17 @@ export function MedicalRecordInfo({ medicalRecord, editable, amendable, showMiss
       />
       {amending && (
         <div>
-          <label className="form-label" htmlFor={reasonId}>Lý do bổ sung <span className="text-red-500">*</span></label>
+          <label className="form-label" htmlFor={reasonId}>Lý do bổ sung <span className="text-danger">*</span></label>
           <textarea
             id={reasonId}
-            className={`form-input ${reasonError ? "border-red-400!" : ""}`}
+            className={`form-input ${reasonError ? "border-danger!" : ""}`}
             rows={2}
             value={reason}
             aria-invalid={reasonError || undefined}
             onChange={(e) => { setReason(e.target.value); if (reasonError) setReasonError(false); }}
             placeholder="Ví dụ: Bổ sung kết luận sau khi xem lại phim X-quang"
           />
-          {reasonError && <p className="mt-1 text-xs text-red-600">Nhập lý do trước khi lưu phần bổ sung.</p>}
+          {reasonError && <p className="mt-1 text-xs text-danger">Nhập lý do trước khi lưu phần bổ sung.</p>}
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">

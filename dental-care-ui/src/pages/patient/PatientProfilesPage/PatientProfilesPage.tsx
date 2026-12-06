@@ -20,19 +20,19 @@ import { formatDoctorName } from "../../../utils/formatUtils";
 // Map trạng thái booking sang class màu chấm — dùng token thay hex
 function getStatusDotClass(status: number): string {
   switch (status) {
-    case 4: return "bg-accent-500";
-    case 3: return "bg-dental-500";
+    case 4: return "bg-brand";
+    case 3: return "bg-brand";
     case 1:
-    case 2: return "bg-dental-500";
+    case 2: return "bg-brand";
     case 0:
-    case 7: return "bg-yellow-500";
-    default: return "bg-red-500";
+    case 7: return "bg-warning";
+    default: return "bg-danger";
   }
 }
 
 function Skeleton({ className }: { className?: string }) {
   return (
-    <div className={`animate-pulse rounded-xl bg-neutral-100 ${className ?? ""}`} />
+    <div className={`animate-pulse rounded-xl bg-surface-subtle ${className ?? ""}`} />
   );
 }
 
@@ -92,14 +92,14 @@ export default function PatientProfilesPage() {
 
       {/* Banner quay lại đặt lịch — dùng Info Banner pattern, bỏ hardcode hex */}
       {hasBookingDraft && (
-        <div className="rounded-2xl bg-dental-50 border border-dental-100 px-5 py-4 flex items-center justify-between gap-4 flex-wrap">
+        <div className="rounded-2xl bg-brand-soft border border-brand/15 px-5 py-4 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-dental-100 flex items-center justify-center shrink-0">
-              <ArrowLeftCircle size={16} className="text-dental-600" />
+            <div className="w-9 h-9 rounded-xl bg-brand-soft flex items-center justify-center shrink-0">
+              <ArrowLeftCircle size={16} className="text-brand" />
             </div>
             <div>
-              <p className="text-sm font-medium text-dental-800">Bạn có lịch hẹn đang chờ xác nhận</p>
-              <p className="text-xs text-dental-600/70">Tạo hồ sơ xong thì quay lại hoàn tất đặt lịch.</p>
+              <p className="text-sm font-medium text-brand">Bạn có lịch hẹn đang chờ xác nhận</p>
+              <p className="text-xs text-brand/70">Tạo hồ sơ xong thì quay lại hoàn tất đặt lịch.</p>
             </div>
           </div>
           <button className="btn btn-primary text-sm shrink-0" onClick={() => navigate("/booking")}>
@@ -109,21 +109,21 @@ export default function PatientProfilesPage() {
       )}
 
       {/* Cover + Avatar + Header — gradient dùng from-to Tailwind, avatar dùng dental token */}
-      <div className="rounded-2xl overflow-hidden border border-neutral-200">
+      <div className="rounded-2xl overflow-hidden border border-line">
         <div className="h-36 bg-gradient-to-br from-dental-500 to-dental-700" />
-        <div className="bg-white px-5 pb-4 relative">
+        <div className="bg-surface-raised px-5 pb-4 relative">
           <div className="absolute -top-9 left-5">
-            <div className="w-18 h-18 rounded-full flex items-center justify-center text-xl font-medium bg-dental-50 text-dental-700 border-[3px] border-white">
+            <div className="w-18 h-18 rounded-full flex items-center justify-center text-xl font-medium bg-brand-soft text-brand border-[3px] border-white">
               {selfProfile ? getInitials(selfProfile.fullName) : "?"}
             </div>
           </div>
 
           <div className="pt-12 flex items-start justify-between gap-3 flex-wrap">
             <div>
-              <div className="text-lg font-medium text-neutral-800">
+              <div className="text-lg font-medium text-ink">
                 {selfProfile?.fullName ?? "Bệnh nhân"}
               </div>
-              <div className="text-xs text-neutral-500 mt-0.5">
+              <div className="text-xs text-muted mt-0.5">
                 Mã: {selfProfile?.patientCode ?? "—"}
                 {selfProfile?.dateOfBirth
                   ? ` · ${formatDate(String(selfProfile.dateOfBirth))}`
@@ -144,7 +144,7 @@ export default function PatientProfilesPage() {
 
             {selfProfile && (
               <button
-                className="btn btn-accent shrink-0 text-xs"
+                className="btn btn-secondary shrink-0 text-xs"
                 onClick={() => openEdit(selfProfile)}
               >
                 <Pencil size={15} />
@@ -172,23 +172,23 @@ export default function PatientProfilesPage() {
         ].map(({ num, label }) => (
           <div
             key={label}
-            className="rounded-xl p-3 text-center bg-neutral-50 border border-neutral-100"
+            className="rounded-xl p-3 text-center bg-surface-subtle border border-line"
           >
-            <div className="text-2xl font-medium text-neutral-800">{num}</div>
-            <div className="text-xs text-neutral-500 mt-0.5">{label}</div>
+            <div className="text-2xl font-medium text-ink">{num}</div>
+            <div className="text-xs text-muted mt-0.5">{label}</div>
           </div>
         ))}
       </div>
 
-      {/* Empty state — đúng pattern border-dashed + icon bg-dental-50 */}
+      {/* Empty state — đúng pattern border-dashed + icon bg-brand-soft */}
       {activeProfiles.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 flex flex-col items-center justify-center py-12 gap-4 text-center">
-          <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl bg-dental-50">
+        <div className="rounded-2xl border border-dashed border-line bg-surface-subtle flex flex-col items-center justify-center py-12 gap-4 text-center">
+          <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl bg-brand-soft">
             🦷
           </div>
           <div>
-            <p className="text-sm font-medium text-neutral-800 mb-1">Bạn chưa có hồ sơ cá nhân</p>
-            <p className="text-xs text-neutral-500">
+            <p className="text-sm font-medium text-ink mb-1">Bạn chưa có hồ sơ cá nhân</p>
+            <p className="text-xs text-muted">
               Tạo hồ sơ để đặt lịch khám và theo dõi lịch sử điều trị
             </p>
           </div>
@@ -209,17 +209,17 @@ export default function PatientProfilesPage() {
             {/* Thông tin sức khoẻ */}
             {selfProfile && (
               <div className="card">
-                <div className="text-sm font-medium text-neutral-700 mb-3">Thông tin sức khoẻ</div>
+                <div className="text-sm font-medium text-ink mb-3">Thông tin sức khoẻ</div>
                 <div className="grid grid-cols-2 gap-2 mb-3">
-                  <div className="rounded-xl p-2 bg-neutral-50 border border-neutral-100">
-                    <div className="text-xs text-neutral-500">Nhóm máu</div>
-                    <div className="text-sm font-medium text-neutral-800 mt-0.5">
+                  <div className="rounded-xl p-2 bg-surface-subtle border border-line">
+                    <div className="text-xs text-muted">Nhóm máu</div>
+                    <div className="text-sm font-medium text-ink mt-0.5">
                       {selfProfile.bloodType ?? "—"}
                     </div>
                   </div>
-                  <div className="rounded-xl p-2 bg-neutral-50 border border-neutral-100">
-                    <div className="text-xs text-neutral-500">Giới tính</div>
-                    <div className="text-sm font-medium text-neutral-800 mt-0.5">
+                  <div className="rounded-xl p-2 bg-surface-subtle border border-line">
+                    <div className="text-xs text-muted">Giới tính</div>
+                    <div className="text-sm font-medium text-ink mt-0.5">
                       {GENDER_LABELS[selfProfile.gender] ?? "—"}
                     </div>
                   </div>
@@ -227,18 +227,18 @@ export default function PatientProfilesPage() {
 
                 {/* Allergy block — dùng red token thay hex */}
                 {selfProfile.allergyNote && (
-                  <div className="rounded-xl p-3 mb-2 bg-red-50 border border-red-100">
-                    <div className="text-xs font-medium text-red-700">Dị ứng</div>
-                    <div className="text-xs mt-0.5 text-red-600 leading-relaxed">
+                  <div className="rounded-xl p-3 mb-2 bg-danger-soft border border-danger/25">
+                    <div className="text-xs font-medium text-danger">Dị ứng</div>
+                    <div className="text-xs mt-0.5 text-danger leading-relaxed">
                       {selfProfile.allergyNote}
                     </div>
                   </div>
                 )}
 
                 {selfProfile.medicalHistory && (
-                  <div className="rounded-xl p-3 bg-neutral-50 border border-neutral-100">
-                    <div className="text-xs text-neutral-500">Tiền sử bệnh</div>
-                    <div className="text-xs text-neutral-600 mt-0.5 leading-relaxed">
+                  <div className="rounded-xl p-3 bg-surface-subtle border border-line">
+                    <div className="text-xs text-muted">Tiền sử bệnh</div>
+                    <div className="text-xs text-muted mt-0.5 leading-relaxed">
                       {selfProfile.medicalHistory}
                     </div>
                   </div>
@@ -248,32 +248,32 @@ export default function PatientProfilesPage() {
 
             {/* Hồ sơ liên kết */}
             <div className="card">
-              <div className="text-sm font-medium text-neutral-700 mb-3">Hồ sơ liên kết</div>
+              <div className="text-sm font-medium text-ink mb-3">Hồ sơ liên kết</div>
 
               {activeProfiles.map((p) => (
                 <div
                   key={p.patientProfileId}
-                  className="flex items-center justify-between py-2 border-b border-neutral-100 last:border-0 gap-2"
+                  className="flex items-center justify-between py-2 border-b border-line last:border-0 gap-2"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium shrink-0 bg-dental-50 text-dental-700">
+                    <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium shrink-0 bg-brand-soft text-brand">
                       {getInitials(p.fullName)}
                     </div>
                     <div className="min-w-0">
-                      <div className="text-xs font-medium text-neutral-800 truncate">
+                      <div className="text-xs font-medium text-ink truncate">
                         {p.fullName}
                         {p.defaultProfile && (
                           <span className="badge badge-success ml-1">Mặc định</span>
                         )}
                       </div>
-                      <div className="text-xs text-neutral-500">
+                      <div className="text-xs text-muted">
                         {RELATIONSHIP_LABELS[p.relationshipType] ?? "Khác"}
                       </div>
                     </div>
                   </div>
-                  {/* Nút Sửa — dùng text-dental-600 thay hardcode hex */}
+                  {/* Nút Sửa — dùng text-brand thay hardcode hex */}
                   <button
-                    className="shrink-0 text-xs font-medium text-dental-600 hover:underline bg-transparent border-0 cursor-pointer"
+                    className="shrink-0 text-xs font-medium text-brand hover:underline bg-transparent border-0 cursor-pointer"
                     onClick={() => openEdit(p)}
                   >
                     Sửa
@@ -287,13 +287,13 @@ export default function PatientProfilesPage() {
                 .map((p) => (
                   <div
                     key={p.patientProfileId}
-                    className="flex items-center justify-between py-2 border-b border-neutral-100 last:border-0 opacity-50"
+                    className="flex items-center justify-between py-2 border-b border-line last:border-0 opacity-50"
                   >
-                    <div className="text-xs text-neutral-500 line-through truncate">
+                    <div className="text-xs text-muted line-through truncate">
                       {p.fullName}
                     </div>
                     <button
-                      className="text-xs font-medium text-dental-600 hover:underline bg-transparent border-0 cursor-pointer shrink-0"
+                      className="text-xs font-medium text-brand hover:underline bg-transparent border-0 cursor-pointer shrink-0"
                       onClick={() => handleRestore(p.patientProfileId)}
                     >
                       Khôi phục
@@ -314,9 +314,9 @@ export default function PatientProfilesPage() {
             {/* Lịch sử khám gần nhất */}
             <div className="card">
               <div className="flex items-center justify-between mb-3">
-                <div className="text-sm font-medium text-neutral-700">Lịch sử khám gần nhất</div>
+                <div className="text-sm font-medium text-ink">Lịch sử khám gần nhất</div>
                 <button
-                  className="text-xs text-dental-600 hover:underline bg-transparent border-0 cursor-pointer"
+                  className="text-xs text-brand hover:underline bg-transparent border-0 cursor-pointer"
                   onClick={() => navigate("/patient/medical-history")}
                 >
                   Xem tất cả
@@ -324,7 +324,7 @@ export default function PatientProfilesPage() {
               </div>
 
               {bookings.length === 0 ? (
-                <div className="text-xs text-neutral-400 py-4 text-center">
+                <div className="text-xs text-muted py-4 text-center">
                   Chưa có lịch khám nào.
                 </div>
               ) : (
@@ -345,16 +345,16 @@ export default function PatientProfilesPage() {
                       disabled={!isDone}
                       title={!isDone ? "Phiếu khám chỉ có sau khi hoàn thành khám" : "Xem phiếu khám"}
                       className={[
-                        "w-full text-left flex items-center justify-between py-2.5 px-2 rounded-xl border-b border-neutral-100 last:border-0 transition-colors bg-transparent",
-                        isDone ? "hover:bg-neutral-50 cursor-pointer" : "cursor-default opacity-70",
+                        "w-full text-left flex items-center justify-between py-2.5 px-2 rounded-xl border-b border-line last:border-0 transition-colors bg-transparent",
+                        isDone ? "hover:bg-surface-subtle cursor-pointer" : "cursor-default opacity-70",
                       ].join(" ")}
                     >
                       <div className="flex items-center gap-3">
                         {/* Dot màu theo class thay hex */}
                         <div className={`w-2 h-2 rounded-full shrink-0 ${getStatusDotClass(b.bookingStatus)}`} />
                         <div>
-                          <div className="text-sm font-medium text-neutral-800">{b.serviceName}</div>
-                          <div className="text-xs text-neutral-500">
+                          <div className="text-sm font-medium text-ink">{b.serviceName}</div>
+                          <div className="text-xs text-muted">
                             {formatDate(b.workDate)} · {b.startTime?.slice(0, 5)} · {b.doctorName ?? "—"}
                           </div>
                         </div>
@@ -367,7 +367,7 @@ export default function PatientProfilesPage() {
 
               {bookings.length > 0 && (
                 <button
-                  className="w-full text-center text-xs py-2.5 mt-1 rounded-xl border border-neutral-200 text-neutral-500 hover:bg-neutral-50 transition-colors bg-transparent cursor-pointer"
+                  className="w-full text-center text-xs py-2.5 mt-1 rounded-xl border border-line text-muted hover:bg-surface-subtle transition-colors bg-transparent cursor-pointer"
                   onClick={() => navigate("/patient/medical-history")}
                 >
                   Xem toàn bộ lịch sử khám
@@ -379,11 +379,11 @@ export default function PatientProfilesPage() {
             {activePlans.length > 0 && (
               <div className="card">
                 <div className="flex items-center justify-between mb-3">
-                  <div className="text-sm font-medium text-neutral-700">
+                  <div className="text-sm font-medium text-ink">
                     Kế hoạch điều trị đang theo
                   </div>
                   <button
-                    className="text-xs text-dental-600 hover:underline bg-transparent border-0 cursor-pointer"
+                    className="text-xs text-brand hover:underline bg-transparent border-0 cursor-pointer"
                     onClick={() => navigate("/patient/treatment-plans")}
                   >
                     Xem tất cả
@@ -402,26 +402,26 @@ export default function PatientProfilesPage() {
                       onClick={() =>
                         navigate(`/patient/treatment-plans/${plan.treatmentPlanId}`)
                       }
-                      className="w-full text-left py-3 px-2 border-b border-neutral-100 last:border-0 hover:bg-neutral-50 rounded-xl transition-colors bg-transparent cursor-pointer"
+                      className="w-full text-left py-3 px-2 border-b border-line last:border-0 hover:bg-surface-subtle rounded-xl transition-colors bg-transparent cursor-pointer"
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <div>
-                          <div className="text-sm font-medium text-neutral-800">{plan.planTitle}</div>
-                          <div className="text-xs text-neutral-500">
+                          <div className="text-sm font-medium text-ink">{plan.planTitle}</div>
+                          <div className="text-xs text-muted">
                             {PLAN_TYPE_LABEL[plan.planType]} · {formatDoctorName(plan.doctorName)}
                           </div>
                         </div>
                         <span className={`${st.cls} shrink-0 ml-2`}>{st.label}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        {/* Progress bar — bg-green-500 thay hex hardcode */}
-                        <div className="flex-1 rounded-full h-1.5 overflow-hidden bg-neutral-100">
+                        {/* Progress bar — bg-success thay hex hardcode */}
+                        <div className="flex-1 rounded-full h-1.5 overflow-hidden bg-surface-subtle">
                           <div
-                            className="h-full rounded-full bg-green-500 transition-all"
+                            className="h-full rounded-full bg-success transition-all"
                             style={{ width: `${pct}%` }}
                           />
                         </div>
-                        <span className="text-xs text-neutral-500 shrink-0">
+                        <span className="text-xs text-muted shrink-0">
                           {pct}% đã thanh toán
                         </span>
                       </div>

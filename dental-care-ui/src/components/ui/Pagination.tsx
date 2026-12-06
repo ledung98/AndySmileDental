@@ -75,7 +75,7 @@ export default function Pagination({
       {/* Row 1: dropdown số dòng — chỉ hiện khi có onPageSizeChange */}
       {onPageSizeChange && (
         <div className="flex justify-end">
-          <div className="flex items-center gap-2 text-sm text-neutral-500">
+          <div className="flex items-center gap-2 text-sm text-muted">
             <select
               value={pageSize}
               onChange={(e) => onPageSizeChange(Number(e.target.value))}
@@ -92,15 +92,15 @@ export default function Pagination({
       )}
 
       {/* Row 2: info trái + điều hướng phải */}
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-neutral-500">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
         {/* Bên trái: text mô tả dòng hiện tại */}
         <span>
           Hiển thị{" "}
-          <span className="font-medium text-neutral-700">{from}</span>
+          <span className="font-medium text-ink">{from}</span>
           –
-          <span className="font-medium text-neutral-700">{to}</span>{" "}
+          <span className="font-medium text-ink">{to}</span>{" "}
           trong{" "}
-          <span className="font-medium text-neutral-700">{totalElements}</span>{" "}
+          <span className="font-medium text-ink">{totalElements}</span>{" "}
           {itemLabel}
         </span>
 
@@ -129,7 +129,7 @@ export default function Pagination({
               p === "..." ? (
                 <span
                   key={`ellipsis-${i}`}
-                  className="px-1 text-neutral-400 select-none text-xs"
+                  className="px-1 text-muted select-none text-xs"
                 >
                   ...
                 </span>

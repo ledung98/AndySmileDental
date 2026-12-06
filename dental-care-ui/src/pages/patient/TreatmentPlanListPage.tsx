@@ -37,7 +37,7 @@ function PlanRowSkeleton() {
     <tr className="animate-pulse">
       {Array.from({ length: 6 }).map((_, i) => (
         <td key={i} className="px-4 py-3">
-          <div className="h-4 bg-neutral-100 rounded w-full" />
+          <div className="h-4 bg-surface-subtle rounded w-full" />
         </td>
       ))}
     </tr>
@@ -109,7 +109,7 @@ export default function TreatmentPlanListPage() {
               <tr>
                 <td
                   colSpan={6}
-                  className="py-16 text-center text-sm text-neutral-400"
+                  className="py-16 text-center text-sm text-muted"
                 >
                   <ClipboardList size={32} className="mx-auto mb-2 opacity-30" />
                   Bạn chưa có kế hoạch điều trị nào
@@ -119,24 +119,24 @@ export default function TreatmentPlanListPage() {
             {plans.map((plan) => (
               <tr
                 key={plan.treatmentPlanId}
-                className="cursor-pointer hover:bg-neutral-50"
+                className="cursor-pointer hover:bg-surface-subtle"
                 onClick={() =>
                   navigate(`/patient/treatment-plans/${plan.treatmentPlanId}`)
                 }
               >
-                <td className="px-4 py-3 text-sm font-medium text-neutral-800">
+                <td className="px-4 py-3 text-sm font-medium text-ink">
                   {plan.patientName}
                 </td>
-                <td className="px-4 py-3 text-sm text-neutral-600">
+                <td className="px-4 py-3 text-sm text-muted">
                   {PLAN_TYPE_LABEL[plan.planType] ?? "—"}
                 </td>
-                <td className="px-4 py-3 text-sm text-neutral-600">
+                <td className="px-4 py-3 text-sm text-muted">
                   {plan.planTitle}
                 </td>
-                <td className="px-4 py-3 text-sm text-neutral-500 whitespace-nowrap">
+                <td className="px-4 py-3 text-sm text-muted whitespace-nowrap">
                   {plan.startDate}
                 </td>
-                <td className="px-4 py-3 text-sm text-neutral-700 whitespace-nowrap">
+                <td className="px-4 py-3 text-sm text-ink whitespace-nowrap">
                   {formatCurrency(plan.totalAmount)}
                 </td>
                 <td className="px-4 py-3">

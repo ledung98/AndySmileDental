@@ -45,28 +45,28 @@ export function OverviewWatchList({ urgent, signals, waiting, invoices }: WatchP
   return (
     <article aria-labelledby="watch-title" className="card flex min-w-0 flex-[1_1_320px] flex-col gap-3 p-5 md:p-6">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="watch-title" className="text-base font-medium text-neutral-900">Cần chú ý</h2>
-        <span className="text-[13px] tabular-nums text-neutral-500">{items.length} mục</span>
+        <h2 id="watch-title" className="text-base font-medium text-ink">Cần chú ý</h2>
+        <span className="text-[13px] tabular-nums text-muted">{items.length} mục</span>
       </div>
       {items.length === 0 ? (
-        <div className="rounded-xl bg-neutral-50 px-4 py-8 text-center">
-          <p className="text-sm font-medium text-neutral-800">Mọi việc đang đúng giờ</p>
-          <p className="mt-1 text-xs text-neutral-500">Không có lịch trễ, hoá đơn chờ lâu hay người chờ khám quá {LONG_WAIT_MINUTES} phút.</p>
+        <div className="rounded-xl bg-surface-subtle px-4 py-8 text-center">
+          <p className="text-sm font-medium text-ink">Mọi việc đang đúng giờ</p>
+          <p className="mt-1 text-xs text-muted">Không có lịch trễ, hoá đơn chờ lâu hay người chờ khám quá {LONG_WAIT_MINUTES} phút.</p>
         </div>
       ) : (
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
           {items.map(item => (
-            <li key={item.key} className="flex items-start gap-2.5 rounded-xl bg-neutral-50 p-3.5">
+            <li key={item.key} className="flex items-start gap-2.5 rounded-xl bg-surface-subtle p-3.5">
               <span className={`${item.chipClass} shrink-0`}>{item.chip}</span>
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-sm font-medium text-neutral-900">{item.title}</span>
-                <span className="text-xs text-neutral-500">{item.sub}</span>
+                <span className="text-sm font-medium text-ink">{item.title}</span>
+                <span className="text-xs text-muted">{item.sub}</span>
               </span>
             </li>
           ))}
         </ul>
       )}
-      <p className="text-xs text-neutral-500">Xử lý các mục này ở màn hình Vận hành trong ngày.</p>
+      <p className="text-xs text-muted">Xử lý các mục này ở màn hình Vận hành trong ngày.</p>
     </article>
   );
 }
@@ -83,24 +83,24 @@ export function OverviewDoctorsToday({ doctors }: { doctors: DoctorToday[] }) {
   return (
     <article aria-labelledby="doctors-today-title" className="card flex flex-col gap-3.5 p-5 md:p-6">
       <div>
-        <h2 id="doctors-today-title" className="text-base font-medium text-neutral-900">Bác sĩ hôm nay</h2>
-        <p className="mt-1 text-[13px] text-neutral-500">Ai đang khám, ai đang rảnh, hàng chờ bao nhiêu người</p>
+        <h2 id="doctors-today-title" className="text-base font-medium text-ink">Bác sĩ hôm nay</h2>
+        <p className="mt-1 text-[13px] text-muted">Ai đang khám, ai đang rảnh, hàng chờ bao nhiêu người</p>
       </div>
       {doctors.length === 0 ? (
-        <p className="rounded-xl bg-neutral-50 px-4 py-6 text-center text-sm text-neutral-500">Hôm nay chưa có bác sĩ nào có lịch hẹn.</p>
+        <p className="rounded-xl bg-surface-subtle px-4 py-6 text-center text-sm text-muted">Hôm nay chưa có bác sĩ nào có lịch hẹn.</p>
       ) : (
         <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-2.5 p-0">
           {doctors.map(doctor => (
-            <li key={doctor.name} className="flex flex-col gap-1.5 rounded-xl border border-neutral-200 p-3.5">
+            <li key={doctor.name} className="flex flex-col gap-1.5 rounded-xl border border-line p-3.5">
               <span className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-medium text-neutral-900">{formatDoctorName(doctor.name)}</span>
+                <span className="truncate text-sm font-medium text-ink">{formatDoctorName(doctor.name)}</span>
                 <span className={`${STATE_LABEL[doctor.state].className} shrink-0`}>{STATE_LABEL[doctor.state].text}</span>
               </span>
-              <span className="text-[13px] text-neutral-600">
+              <span className="text-[13px] text-muted">
                 {doctor.rooms.join(", ") || "Chưa có phòng"}
                 {doctor.currentPatient ? ` · khám ${doctor.currentPatient}` : doctor.availableSlots > 0 ? ` · nhận thêm ${doctor.availableSlots} khách` : ""}
               </span>
-              <span className="text-[13px] tabular-nums text-neutral-500">Hàng chờ {doctor.queueCount} người</span>
+              <span className="text-[13px] tabular-nums text-muted">Hàng chờ {doctor.queueCount} người</span>
             </li>
           ))}
         </ul>
@@ -115,26 +115,26 @@ export function OverviewTomorrow({ bookings, total }: { bookings: BookingTaskRes
     <article aria-labelledby="tomorrow-title" className="card flex flex-col gap-3.5 p-5 md:p-6">
       <div className="flex items-baseline justify-between gap-3">
         <div>
-          <h2 id="tomorrow-title" className="text-base font-medium text-neutral-900">Lịch hẹn ngày mai</h2>
-          <p className="mt-1 text-[13px] text-neutral-500">{total} lịch, sắp theo giờ hẹn</p>
+          <h2 id="tomorrow-title" className="text-base font-medium text-ink">Lịch hẹn ngày mai</h2>
+          <p className="mt-1 text-[13px] text-muted">{total} lịch, sắp theo giờ hẹn</p>
         </div>
       </div>
       {bookings.length === 0 ? (
-        <p className="rounded-xl bg-neutral-50 px-4 py-6 text-center text-sm text-neutral-500">Ngày mai chưa có lịch hẹn nào.</p>
+        <p className="rounded-xl bg-surface-subtle px-4 py-6 text-center text-sm text-muted">Ngày mai chưa có lịch hẹn nào.</p>
       ) : (
         <ul className="m-0 flex list-none flex-col p-0">
           {bookings.map(booking => (
-            <li key={booking.bookingId} className="grid grid-cols-[52px_minmax(0,1fr)] items-center gap-3 border-t border-neutral-100 py-2.5">
-              <span className="text-sm font-medium tabular-nums text-neutral-900">{formatTime(booking.startTime)}</span>
+            <li key={booking.bookingId} className="grid grid-cols-[52px_minmax(0,1fr)] items-center gap-3 border-t border-line py-2.5">
+              <span className="text-sm font-medium tabular-nums text-ink">{formatTime(booking.startTime)}</span>
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="truncate text-sm font-medium text-neutral-900">{booking.patientName}</span>
-                <span className="truncate text-xs text-neutral-500">{booking.serviceName}{booking.doctorName ? ` · ${formatDoctorName(booking.doctorName)}` : ""}</span>
+                <span className="truncate text-sm font-medium text-ink">{booking.patientName}</span>
+                <span className="truncate text-xs text-muted">{booking.serviceName}{booking.doctorName ? ` · ${formatDoctorName(booking.doctorName)}` : ""}</span>
               </span>
             </li>
           ))}
         </ul>
       )}
-      {total > bookings.length && <p className="text-xs text-neutral-500">Còn {total - bookings.length} lịch khác.</p>}
+      {total > bookings.length && <p className="text-xs text-muted">Còn {total - bookings.length} lịch khác.</p>}
     </article>
   );
 }

@@ -35,19 +35,19 @@ export function DoctorLiveTiles({ patients, queue, stats }: LiveProps) {
   const monthDiff = stats.completedSessionsThisMonth - stats.completedSessionsLastMonth;
 
   const tiles = [
-    { label: "Bệnh nhân hôm nay", value: String(patients.length - noShow), sub: `${done} đã khám${noShow > 0 ? `, ${noShow} không đến` : ""}`, tone: "text-neutral-500" },
-    { label: "Đang chờ tôi", value: String(queue.length), sub: queue.length > 0 ? `lâu nhất ${formatMinutes(longestWait)}` : "Hàng chờ trống", tone: longestWait >= 20 ? "font-medium text-amber-800" : "text-neutral-500" },
-    { label: "Ca tiếp theo", value: next ? fmtTime(next.startTime) : "Không còn", sub: next ? `${next.patientName}${next.bookingStatus === 2 ? ", đã đến" : ""}` : "Đã hết lịch hôm nay", tone: "text-neutral-500" },
-    { label: "Ca cuối kết thúc", value: lastEnd ? fmtTime(lastEnd) : "Chưa có lịch", sub: "theo lịch đã đặt", tone: "text-neutral-500" },
-    { label: "Ca hoàn thành tháng này", value: String(stats.completedSessionsThisMonth), sub: `${monthDiff >= 0 ? "+" : ""}${monthDiff} so với tháng trước`, tone: monthDiff >= 0 ? "font-medium text-green-700" : "font-medium text-red-700" },
+    { label: "Bệnh nhân hôm nay", value: String(patients.length - noShow), sub: `${done} đã khám${noShow > 0 ? `, ${noShow} không đến` : ""}`, tone: "text-muted" },
+    { label: "Đang chờ tôi", value: String(queue.length), sub: queue.length > 0 ? `lâu nhất ${formatMinutes(longestWait)}` : "Hàng chờ trống", tone: longestWait >= 20 ? "font-medium text-warning" : "text-muted" },
+    { label: "Ca tiếp theo", value: next ? fmtTime(next.startTime) : "Không còn", sub: next ? `${next.patientName}${next.bookingStatus === 2 ? ", đã đến" : ""}` : "Đã hết lịch hôm nay", tone: "text-muted" },
+    { label: "Ca cuối kết thúc", value: lastEnd ? fmtTime(lastEnd) : "Chưa có lịch", sub: "theo lịch đã đặt", tone: "text-muted" },
+    { label: "Ca hoàn thành tháng này", value: String(stats.completedSessionsThisMonth), sub: `${monthDiff >= 0 ? "+" : ""}${monthDiff} so với tháng trước`, tone: monthDiff >= 0 ? "font-medium text-success" : "font-medium text-danger" },
   ];
 
   return (
     <section aria-label="Tình hình hôm nay" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(190px,1fr))]">
       {tiles.map(tile => (
         <div key={tile.label} className="card flex flex-col gap-1.5 p-4">
-          <span className="text-[13px] font-medium text-neutral-500">{tile.label}</span>
-          <span className="text-2xl font-medium leading-tight tabular-nums text-neutral-900">{tile.value}</span>
+          <span className="text-[13px] font-medium text-muted">{tile.label}</span>
+          <span className="text-2xl font-medium leading-tight tabular-nums text-ink">{tile.value}</span>
           <span className={`truncate text-[13px] ${tile.tone}`}>{tile.sub}</span>
         </div>
       ))}
@@ -77,11 +77,11 @@ export function DoctorFocusPanel({ patients }: { patients: DoctorTodayPatient[] 
   return (
     <article aria-labelledby="focus-title" className="card flex min-w-0 flex-[999_1_560px] flex-col gap-3.5 p-5 md:p-6">
       <div>
-        <h2 id="focus-title" className="text-base font-medium text-neutral-900">Đang khám và tiếp theo</h2>
-        <p className="mt-1 text-[13px] text-neutral-500">Lưu ý lâm sàng lấy từ hồ sơ bệnh nhân: dị ứng, tiền sử bệnh</p>
+        <h2 id="focus-title" className="text-base font-medium text-ink">Đang khám và tiếp theo</h2>
+        <p className="mt-1 text-[13px] text-muted">Lưu ý lâm sàng lấy từ hồ sơ bệnh nhân: dị ứng, tiền sử bệnh</p>
       </div>
       {cards.length === 0 ? (
-        <p className="rounded-xl bg-neutral-50 px-4 py-8 text-center text-sm text-neutral-500">Không có ca đang khám hoặc sắp tới.</p>
+        <p className="rounded-xl bg-surface-subtle px-4 py-8 text-center text-sm text-muted">Không có ca đang khám hoặc sắp tới.</p>
       ) : cards.map(({ role, patient }) => {
         const isCurrent = patient.bookingStatus === 3;
         const age = ageOf(patient.dateOfBirth);
@@ -89,15 +89,15 @@ export function DoctorFocusPanel({ patients }: { patients: DoctorTodayPatient[] 
           ? `Từ ${patient.inProgressAt ? patient.inProgressAt.slice(11, 16) : fmtTime(patient.startTime)} · ${formatMinutes(minutesSince(patient.inProgressAt))}`
           : patient.bookingStatus === 2 ? `Đã đến ${patient.checkedInAt ? patient.checkedInAt.slice(11, 16) : ""}` : `Hẹn ${fmtTime(patient.startTime)}`;
         return (
-          <div key={patient.bookingId} className={`flex flex-col gap-2.5 rounded-2xl p-4 ${isCurrent ? "border-2 border-dental-700 bg-dental-50" : "border border-neutral-200"}`}>
+          <div key={patient.bookingId} className={`flex flex-col gap-2.5 rounded-2xl p-4 ${isCurrent ? "border-2 border-brand bg-brand-soft" : "border border-line"}`}>
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">{role}</span>
-                <span className="text-[17px] font-medium text-neutral-900">
+                <span className="text-xs font-medium uppercase tracking-wide text-muted">{role}</span>
+                <span className="text-[17px] font-medium text-ink">
                   {patient.patientName}
-                  <span className="ml-1.5 text-[13px] font-normal text-neutral-500">{age !== null ? `${age} tuổi · ` : ""}{patient.patientCode}</span>
+                  <span className="ml-1.5 text-[13px] font-normal text-muted">{age !== null ? `${age} tuổi · ` : ""}{patient.patientCode}</span>
                 </span>
-                <span className="text-[13px] text-neutral-600">{patient.serviceName}{patient.roomName ? ` · ${patient.roomName}` : ""}</span>
+                <span className="text-[13px] text-muted">{patient.serviceName}{patient.roomName ? ` · ${patient.roomName}` : ""}</span>
               </div>
               <span className={`${isCurrent ? "badge badge-info" : patient.bookingStatus === 2 ? "badge badge-success" : "badge badge-neutral"} shrink-0 tabular-nums`}>{timeText}</span>
             </div>
@@ -116,26 +116,26 @@ export function DoctorQueueList({ queue }: { queue: QueueEntrySummary[] }) {
   return (
     <article aria-labelledby="my-queue-title" className="card flex min-w-0 flex-[1_1_320px] flex-col gap-2.5 p-5 md:p-6">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="my-queue-title" className="text-base font-medium text-neutral-900">Hàng chờ của tôi</h2>
-        <span className="text-[13px] tabular-nums text-neutral-500">{queue.length} người</span>
+        <h2 id="my-queue-title" className="text-base font-medium text-ink">Hàng chờ của tôi</h2>
+        <span className="text-[13px] tabular-nums text-muted">{queue.length} người</span>
       </div>
       {queue.length === 0 ? (
-        <p className="rounded-xl bg-neutral-50 px-4 py-8 text-center text-sm text-neutral-500">Chưa có bệnh nhân nào đang chờ.</p>
+        <p className="rounded-xl bg-surface-subtle px-4 py-8 text-center text-sm text-muted">Chưa có bệnh nhân nào đang chờ.</p>
       ) : (
         <ol className="m-0 flex list-none flex-col p-0">
           {queue.map(entry => {
             const waited = minutesSince(entry.enteredAt);
             return (
-              <li key={entry.queueEntryId} className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3 border-t border-neutral-100 py-3">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-dental-50 text-[13px] font-medium tabular-nums text-dental-700">{entry.queueNumber}</span>
+              <li key={entry.queueEntryId} className="grid grid-cols-[36px_minmax(0,1fr)] items-center gap-3 border-t border-line py-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-soft text-[13px] font-medium tabular-nums text-brand">{entry.queueNumber}</span>
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-1.5">
-                    <span className="truncate text-sm font-medium text-neutral-900">{entry.patientName}</span>
+                    <span className="truncate text-sm font-medium text-ink">{entry.patientName}</span>
                     {entry.priority && <span className="badge badge-warning">Ưu tiên</span>}
                     {entry.late && <span className="badge badge-danger">Đến muộn</span>}
                     {entry.walkIn && <span className="badge badge-info">Vãng lai</span>}
                   </span>
-                  <span className={`text-xs tabular-nums ${waited >= 20 ? "font-medium text-amber-800" : "text-neutral-500"}`}>
+                  <span className={`text-xs tabular-nums ${waited >= 20 ? "font-medium text-warning" : "text-muted"}`}>
                     Đã chờ {waited >= 1440 ? `${Math.floor(waited / 1440)} ngày` : formatMinutes(waited)}{entry.appointmentTime ? ` · hẹn ${fmtTime(entry.appointmentTime)}` : ""}
                   </span>
                 </span>

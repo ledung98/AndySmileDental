@@ -10,6 +10,7 @@ import com.andysmiledental.api.entity.Staff;
 import com.andysmiledental.api.exception.BadRequestException;
 import com.andysmiledental.api.exception.ConflictException;
 import com.andysmiledental.api.exception.NotFoundException;
+import com.andysmiledental.api.util.SlugUtil;
 import com.andysmiledental.api.repository.AccountRepository;
 import com.andysmiledental.api.repository.DepartmentRepository;
 import com.andysmiledental.api.repository.StaffRepository;
@@ -24,10 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.text.Normalizer;
 import java.time.LocalDate;
 import java.util.UUID;
-import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -80,8 +79,10 @@ public class AdminStaffServiceImpl implements IAdminStaffService {
         if (request.getEmail() != null && staffRepository.existsByEmailAndDeletedFalse(request.getEmail())) {
             throw new ConflictException("Email '" + request.getEmail() + "' đã tồn tại");
         }
-        if (request.getIdentityNumber() != null && staffRepository.existsByIdentityNumberAndDeletedFalse(request.getIdentityNumber())) {
-            throw new ConflictException("Số CCCD '" + request.getIdentityNumber() + "' đã tồn tại");
+        // Chuẩn hóa CCCD: rỗng hoặc khoảng trắng coi như không nhập, chỉ kiểm tra trùng khi có giá trị thật
+        String identityNumber = normalizeIdentityNumber(request.getIdentityNumber());
+        if (identityNumber != null && staffRepository.existsByIdentityNumberAndDeletedFalse(identityNumber)) {
+            throw new ConflictException("Số CCCD '" + identityNumber + "' đã tồn tại");
         }
 
         // Kiểm tra trùng phone và email trong bảng account
@@ -107,7 +108,7 @@ public class AdminStaffServiceImpl implements IAdminStaffService {
                 .fullName(request.getFullName())
                 .phoneNumber(request.getPhoneNumber())
                 .email(request.getEmail())
-                .identityNumber(request.getIdentityNumber())
+                .identityNumber(identityNumber)
                 .gender(request.getGender() != null ? request.getGender() : 2)
                 .degree(request.getDegree())
                 .dateOfBirth(request.getDateOfBirth() != null ? LocalDate.parse(request.getDateOfBirth()) : null)
@@ -121,7 +122,8 @@ public class AdminStaffServiceImpl implements IAdminStaffService {
         // Tự sinh profileSlug ngay khi tạo bác sĩ mới — không đợi bác sĩ tự cập nhật hồ sơ
         // Chỉ DOCTOR (staffType=1) mới có trang hồ sơ công khai, ADMIN và RECEPTIONIST không cần slug
         if (request.getStaffType() == 1) {
-            staff.setProfileSlug(generateSlug(request.getFullName()));
+            // profile_slug là UNIQUE trên toàn bảng staff nên kiểm trùng cả nhân viên đã xoá
+            staff.setProfileSlug(SlugUtil.uniqueSlug(request.getFullName(), "bac-si", staffRepository::existsByProfileSlug));
         }
         staffRepository.save(staff);
 
@@ -183,9 +185,11 @@ public class AdminStaffServiceImpl implements IAdminStaffService {
                 && staffRepository.existsByEmailExcludingId(request.getEmail(), staffId)) {
             throw new ConflictException("Email '" + request.getEmail() + "' đã tồn tại");
         }
-        if (request.getIdentityNumber() != null
-                && staffRepository.existsByIdentityNumberExcludingId(request.getIdentityNumber(), staffId)) {
-            throw new ConflictException("Số CCCD '" + request.getIdentityNumber() + "' đã tồn tại");
+        // CCCD: request null nghĩa là không đổi; chuỗi (kể cả rỗng) được chuẩn hóa, rỗng thì xóa CCCD
+        String normalizedIdentityNumber = normalizeIdentityNumber(request.getIdentityNumber());
+        if (normalizedIdentityNumber != null
+                && staffRepository.existsByIdentityNumberExcludingId(normalizedIdentityNumber, staffId)) {
+            throw new ConflictException("Số CCCD '" + normalizedIdentityNumber + "' đã tồn tại");
         }
 
         // Cập nhật department nếu có thay đổi
@@ -199,7 +203,7 @@ public class AdminStaffServiceImpl implements IAdminStaffService {
         if (request.getFullName() != null) staff.setFullName(request.getFullName());
         if (request.getPhoneNumber() != null) staff.setPhoneNumber(request.getPhoneNumber());
         if (request.getEmail() != null) staff.setEmail(request.getEmail());
-        if (request.getIdentityNumber() != null) staff.setIdentityNumber(request.getIdentityNumber());
+        if (request.getIdentityNumber() != null) staff.setIdentityNumber(normalizedIdentityNumber);
         if (request.getGender() != null) staff.setGender(request.getGender());
         if (request.getDegree() != null) staff.setDegree(request.getDegree());
         if (request.getDateOfBirth() != null) staff.setDateOfBirth(LocalDate.parse(request.getDateOfBirth()));
@@ -277,17 +281,15 @@ public class AdminStaffServiceImpl implements IAdminStaffService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy nhân viên với id: " + staffId));
     }
 
-    // Sinh slug từ tiếng Việt: bỏ dấu → thường hoá → thay khoảng trắng bằng gạch nối
-    private String generateSlug(String fullName) {
-        String normalized = Normalizer.normalize(fullName, Normalizer.Form.NFD);
-        String slug = Pattern.compile("\\p{InCombiningDiacriticalMarks}+").matcher(normalized).replaceAll("");
-        slug = slug.toLowerCase()
-                .replace("đ", "d")
-                .replaceAll("[^a-z0-9\\s-]", "")
-                .trim()
-                .replaceAll("\\s+", "-");
-        return slug;
+    // Chuẩn hóa CCCD trước khi lưu: null, rỗng hoặc chỉ khoảng trắng thì trả về null để cột UNIQUE không bị trùng ""
+    private String normalizeIdentityNumber(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String trimmed = raw.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
+
 
     // Upload avatar hộ cho staff: lưu file vật lý, xóa avatar cũ (nếu có), cập nhật avatarUrl mới
     @Override

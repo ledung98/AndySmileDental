@@ -100,10 +100,10 @@ function MidSessionPanel({
     <div className="space-y-4">
       {/* Tiêu đề buổi hiện tại */}
       <div className="flex items-center gap-3">
-        <div className="bg-dental-100 text-dental-800 rounded-xl px-3 py-1 text-xs font-medium">
+        <div className="bg-brand-soft text-brand rounded-xl px-3 py-1 text-xs font-medium">
           Buổi {(plan.completedSessions ?? 0) + 1} / {plan.totalSessions ?? "?"}
         </div>
-        <span className="text-xs text-neutral-600">{session.sessionLabel}</span>
+        <span className="text-xs text-muted">{session.sessionLabel}</span>
       </div>
 
       {/* Ghi chú thực tế */}
@@ -123,7 +123,7 @@ function MidSessionPanel({
         <div>
           <label className="form-label">
             Khoảng cách đến buổi tái khám tiếp theo
-            <span className="text-red-500 ml-0.5">*</span>
+            <span className="text-danger ml-0.5">*</span>
           </label>
           <div className="flex flex-wrap gap-2 mt-1">
             {INTERVAL_OPTIONS.map((opt) => (
@@ -132,8 +132,8 @@ function MidSessionPanel({
                 type="button"
                 className={`px-4 py-1.5 rounded-xl border text-xs transition-colors ${
                   !useCustom && intervalDays === opt.value
-                    ? "bg-dental-600 text-white border-dental-600"
-                    : "border-neutral-200 text-neutral-700 hover:border-dental-400"
+                    ? "bg-brand text-on-brand border-brand"
+                    : "border-line text-ink hover:border-brand"
                 }`}
                 onClick={() => {
                   setIntervalDays(opt.value);
@@ -147,8 +147,8 @@ function MidSessionPanel({
               type="button"
               className={`px-4 py-1.5 rounded-xl border text-xs transition-colors ${
                 useCustom
-                  ? "bg-dental-600 text-white border-dental-600"
-                  : "border-neutral-200 text-neutral-700 hover:border-dental-400"
+                  ? "bg-brand text-on-brand border-brand"
+                  : "border-line text-ink hover:border-brand"
               }`}
               onClick={() => setUseCustom(true)}
             >
@@ -165,11 +165,11 @@ function MidSessionPanel({
                 value={customInterval}
                 onChange={(e) => setCustomInterval(e.target.value)}
               />
-              <span className="text-xs text-neutral-500">ngày</span>
+              <span className="text-xs text-muted">ngày</span>
             </div>
           )}
           {targetDateDisplay && (
-            <p className="mt-1.5 text-xs text-dental-700">
+            <p className="mt-1.5 text-xs text-brand">
               Ngày tái khám dự kiến: <span className="font-medium">{targetDateDisplay}</span>
             </p>
           )}
@@ -260,11 +260,11 @@ function LastSessionPanel({
   return (
     <div className="space-y-4">
       {/* Banner buổi cuối */}
-      <div className="bg-dental-50 border border-dental-200 rounded-xl px-4 py-3">
-        <p className="text-xs font-medium text-dental-800">
+      <div className="bg-brand-soft border border-brand/25 rounded-xl px-4 py-3">
+        <p className="text-xs font-medium text-brand">
           Đây là buổi điều trị cuối trong kế hoạch
         </p>
-        <p className="text-xs text-dental-600 mt-0.5">
+        <p className="text-xs text-brand mt-0.5">
           Sau khi xác nhận, kế hoạch sẽ chuyển sang trạng thái hoàn thành lâm sàng.
         </p>
       </div>
@@ -294,24 +294,24 @@ function LastSessionPanel({
       ) : (
         <>
           {/* Phần toggle follow-up sau khi đã done */}
-          <div className="border-t border-neutral-100 pt-4 space-y-3">
+          <div className="border-t border-line pt-4 space-y-3">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 role="switch"
                 aria-checked={enableFollowUp}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                  enableFollowUp ? "bg-dental-600" : "bg-neutral-300"
+                  enableFollowUp ? "bg-brand" : "bg-line"
                 }`}
                 onClick={() => setEnableFollowUp(!enableFollowUp)}
               >
                 <span
-                  className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  className={`inline-block h-4 w-4 transform rounded-full bg-surface-raised transition-transform ${
                     enableFollowUp ? "translate-x-6" : "translate-x-1"
                   }`}
                 />
               </button>
-              <span className="text-sm text-neutral-700">Hẹn kiểm tra định kỳ</span>
+              <span className="text-sm text-ink">Hẹn kiểm tra định kỳ</span>
             </div>
 
             {enableFollowUp && (
@@ -325,8 +325,8 @@ function LastSessionPanel({
                         type="button"
                         className={`px-4 py-1.5 rounded-xl border text-xs transition-colors ${
                           !useCustomFollowUp && followUpMonths === opt.value
-                            ? "bg-dental-600 text-white border-dental-600"
-                            : "border-neutral-200 text-neutral-700 hover:border-dental-400"
+                            ? "bg-brand text-on-brand border-brand"
+                            : "border-line text-ink hover:border-brand"
                         }`}
                         onClick={() => {
                           setFollowUpMonths(opt.value);
@@ -340,8 +340,8 @@ function LastSessionPanel({
                       type="button"
                       className={`px-4 py-1.5 rounded-xl border text-xs transition-colors ${
                         useCustomFollowUp
-                          ? "bg-dental-600 text-white border-dental-600"
-                          : "border-neutral-200 text-neutral-700 hover:border-dental-400"
+                          ? "bg-brand text-on-brand border-brand"
+                          : "border-line text-ink hover:border-brand"
                       }`}
                       onClick={() => setUseCustomFollowUp(true)}
                     >
@@ -358,7 +358,7 @@ function LastSessionPanel({
                         value={customFollowUpMonths}
                         onChange={(e) => setCustomFollowUpMonths(e.target.value)}
                       />
-                      <span className="text-xs text-neutral-500">tháng</span>
+                      <span className="text-xs text-muted">tháng</span>
                     </div>
                   )}
                 </div>
@@ -442,13 +442,13 @@ export function TreatmentPlanLinkSection({
 
   return (
     <section className="card space-y-4">
-      <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
-        <span className="text-base font-medium text-neutral-800">
+      <div className="flex items-center justify-between border-b border-line pb-3">
+        <span className="text-base font-medium text-ink">
           Kế hoạch điều trị dài hạn
         </span>
         {activePlan && (
           <button
-            className="text-xs text-dental-600 hover:underline"
+            className="text-xs text-brand hover:underline"
             onClick={() => navigate(`/doctor/treatment-plans/${activePlan.treatmentPlanId}`)}
           >
             Xem đầy đủ
@@ -458,14 +458,14 @@ export function TreatmentPlanLinkSection({
 
       {loading && (
         <div className="space-y-2">
-          <div className="h-5 animate-pulse bg-neutral-100 rounded-xl w-48" />
-          <div className="h-4 animate-pulse bg-neutral-100 rounded-xl w-64" />
+          <div className="h-5 animate-pulse bg-surface-subtle rounded-xl w-48" />
+          <div className="h-4 animate-pulse bg-surface-subtle rounded-xl w-64" />
         </div>
       )}
 
       {!loading && !activePlan && (
         <>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted">
             Chưa có kế hoạch điều trị cho bệnh nhân này. Tạo kế hoạch để theo dõi từng giai đoạn và kỳ thanh toán.
           </p>
           <button
@@ -481,8 +481,8 @@ export function TreatmentPlanLinkSection({
         <>
           {/* Tóm tắt plan */}
           <div className="space-y-1">
-            <p className="text-sm font-medium text-neutral-800">{activePlan.planTitle}</p>
-            <div className="flex items-center gap-3 text-xs text-neutral-500">
+            <p className="text-sm font-medium text-ink">{activePlan.planTitle}</p>
+            <div className="flex items-center gap-3 text-xs text-muted">
               <span>
                 {activePlan.completedSessions ?? 0}/{activePlan.totalSessions ?? "?"} buổi hoàn thành
               </span>
@@ -494,9 +494,9 @@ export function TreatmentPlanLinkSection({
             </div>
             {/* Thanh tiến độ */}
             {activePlan.totalSessions && activePlan.totalSessions > 0 && (
-              <div className="w-full bg-neutral-100 rounded-full h-1.5 mt-1">
+              <div className="w-full bg-surface-subtle rounded-full h-1.5 mt-1">
                 <div
-                  className="bg-dental-500 h-1.5 rounded-full transition-all"
+                  className="bg-brand h-1.5 rounded-full transition-all"
                   style={{
                     width: `${Math.min(
                       100,
@@ -510,7 +510,7 @@ export function TreatmentPlanLinkSection({
 
           {/* Panel xử lý buổi hiện tại — ẩn sau khi bác sĩ đã xác nhận xong */}
           {!finished && sessionToProcess && !isLastSession && (
-            <div className="border-t border-neutral-100 pt-3">
+            <div className="border-t border-line pt-3">
               <MidSessionPanel
                 plan={activePlan}
                 session={sessionToProcess}
@@ -520,7 +520,7 @@ export function TreatmentPlanLinkSection({
           )}
 
           {!finished && sessionToProcess && isLastSession && (
-            <div className="border-t border-neutral-100 pt-3">
+            <div className="border-t border-line pt-3">
               <LastSessionPanel
                 plan={activePlan}
                 session={sessionToProcess}
@@ -531,8 +531,8 @@ export function TreatmentPlanLinkSection({
 
           {/* Đã xử lý xong buổi hoặc không còn session PENDING */}
           {(finished || !sessionToProcess) && (
-            <div className="border-t border-neutral-100 pt-3">
-              <p className="text-xs text-neutral-400 italic">
+            <div className="border-t border-line pt-3">
+              <p className="text-xs text-muted italic">
                 {finished
                   ? "Đã ghi nhận buổi điều trị. Thu ngân xử lý thanh toán kỳ này tại quầy."
                   : "Không có buổi điều trị nào đang chờ trong kế hoạch này."}

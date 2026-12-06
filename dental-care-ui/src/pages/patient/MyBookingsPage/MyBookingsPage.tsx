@@ -31,8 +31,8 @@ const STATUS_TABS: { label: string; statuses: number[] | "all" }[] = [
   { label: "Chờ chọn giờ",      statuses: [8] },
   { label: "Chờ xác nhận",      statuses: [0] },
   { label: "Đã xác nhận",       statuses: [1] },
-  { label: "Đã đến phòng khám", statuses: [2] },
-  { label: "Đang được xử lý",   statuses: [3] },
+  { label: "Đã check-in", statuses: [2] },
+  { label: "Đang khám", statuses: [3] },
   { label: "Chờ thanh toán",    statuses: [7] },
   { label: "Hoàn thành",        statuses: [4] },
   { label: "Tất cả",            statuses: "all" },
@@ -44,19 +44,19 @@ const bookingMoment = (b: BookingResult) =>
 
 function CardSkeleton() {
   return (
-    <div className="card p-5 animate-pulse border border-neutral-100">
+    <div className="card p-5 animate-pulse border border-line">
       <div className="flex items-center justify-between gap-4 mb-4">
-        <div className="h-4 w-28 bg-neutral-100 rounded-lg" />
-        <div className="h-6 w-20 bg-neutral-100 rounded-xl" />
+        <div className="h-4 w-28 bg-surface-subtle rounded-lg" />
+        <div className="h-6 w-20 bg-surface-subtle rounded-xl" />
       </div>
-      <div className="h-16 w-full bg-neutral-100 rounded-xl mb-3" />
-      <div className="h-4 w-1/2 bg-neutral-100 rounded-lg mb-5" />
-      <div className="border-t border-neutral-100 pt-4">
-        <div className="h-8 w-full bg-neutral-100 rounded-xl" />
+      <div className="h-16 w-full bg-surface-subtle rounded-xl mb-3" />
+      <div className="h-4 w-1/2 bg-surface-subtle rounded-lg mb-5" />
+      <div className="border-t border-line pt-4">
+        <div className="h-8 w-full bg-surface-subtle rounded-xl" />
       </div>
-      <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-neutral-100">
-        <div className="h-8 w-24 bg-neutral-100 rounded-xl" />
-        <div className="h-8 w-28 bg-neutral-100 rounded-xl" />
+      <div className="flex justify-end gap-2 mt-4 pt-4 border-t border-line">
+        <div className="h-8 w-24 bg-surface-subtle rounded-xl" />
+        <div className="h-8 w-28 bg-surface-subtle rounded-xl" />
       </div>
     </div>
   );
@@ -252,12 +252,12 @@ export default function MyBookingsPage() {
 
           {/* Live dot: cho bệnh nhân thấy dữ liệu đang được làm mới tự động */}
           {lastUpdated && !loading && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-neutral-50 border border-neutral-100 shrink-0">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-surface-subtle border border-line shrink-0">
               <span className="relative flex h-2 w-2">
-                <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-dental-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-dental-500" />
+                <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-brand opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-brand" />
               </span>
-              <span className="text-xs text-neutral-600 font-medium">
+              <span className="text-xs text-muted font-medium">
                 Cập nhật lúc{" "}
                 {lastUpdated.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}
               </span>
@@ -272,7 +272,7 @@ export default function MyBookingsPage() {
           <div className="space-y-3">
             {/* Search input */}
             <div className="relative">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" />
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <input
                 type="text"
                 className="form-input form-input-icon-left text-sm w-full"
@@ -283,7 +283,7 @@ export default function MyBookingsPage() {
             </div>
 
             {/* Segmented tabs trạng thái */}
-            <div className="flex items-center gap-1 p-1 bg-neutral-100 rounded-xl overflow-x-auto">
+            <div className="flex items-center gap-1 p-1 bg-surface-subtle rounded-xl overflow-x-auto">
               {STATUS_TABS.map((tab, idx) => (
                 <button
                   key={tab.label}
@@ -291,8 +291,8 @@ export default function MyBookingsPage() {
                   className={[
                     "flex-1 min-w-max text-xs font-medium px-3 py-1.5 rounded-lg transition-all whitespace-nowrap",
                     activeTab === idx
-                      ? "bg-surface-raised text-neutral-900 shadow-sm"
-                      : "text-neutral-500 hover:text-neutral-700",
+                      ? "bg-surface-raised text-ink shadow-sm"
+                      : "text-muted hover:text-ink",
                   ].join(" ")}
                 >
                   {tab.label}
@@ -304,7 +304,7 @@ export default function MyBookingsPage() {
             {hasFilter && (
               <div className="flex justify-end">
                 <button
-                  className="text-xs text-neutral-500 hover:text-dental-600 transition-colors"
+                  className="text-xs text-muted hover:text-brand transition-colors"
                   onClick={resetFilters}
                 >
                   Khôi phục bộ lọc
@@ -323,14 +323,14 @@ export default function MyBookingsPage() {
 
         {/* Empty state */}
         {!loading && !loadError && totalElements === 0 && (
-          <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-12 text-center">
-            <div className="p-4 rounded-2xl bg-dental-50 inline-flex mb-4">
-              <CalendarX2 className="h-10 w-10 text-dental-500" />
+          <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-12 text-center">
+            <div className="p-4 rounded-2xl bg-brand-soft inline-flex mb-4">
+              <CalendarX2 className="h-10 w-10 text-brand" />
             </div>
-            <h3 className="text-sm font-medium text-neutral-900 mb-2">
+            <h3 className="text-sm font-medium text-ink mb-2">
               {hasFilter ? "Không có kết quả khớp bộ lọc" : "Chưa có lịch hẹn nào"}
             </h3>
-            <p className="text-xs text-neutral-500 mb-6 max-w-xs mx-auto">
+            <p className="text-xs text-muted mb-6 max-w-xs mx-auto">
               {hasFilter
                 ? "Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm."
                 : "Bạn có thể đặt lịch khám để bắt đầu theo dõi tiến trình tại đây."}

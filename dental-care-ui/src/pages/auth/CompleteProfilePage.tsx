@@ -17,7 +17,7 @@ const Field = ({
   children: React.ReactNode;
 }) => (
   <div className="flex flex-col gap-1.5">
-    <label className="text-sm font-medium text-neutral-700 leading-none">
+    <label className="text-sm font-medium text-ink leading-none">
       {label}
     </label>
     <div className="relative">
@@ -32,9 +32,9 @@ const Field = ({
 );
 
 const inputCls = (hasIcon = false) =>
-  "bg-white border border-neutral-200 text-neutral-800 text-sm rounded-xl " +
-  "focus:ring-4 focus:ring-dental-100 focus:border-dental-400 " +
-  "block w-full h-12 placeholder:text-neutral-300 outline-none transition-all shadow-xs " +
+  "bg-surface-raised border border-line text-ink text-sm rounded-xl " +
+  "focus:ring-4 focus:ring-brand/15 focus:border-brand " +
+  "block w-full h-12 placeholder:text-placeholder outline-none transition-all shadow-xs " +
   (hasIcon ? "pl-10 pr-4" : "px-4");
 
 export default function CompleteProfilePage() {
@@ -74,7 +74,7 @@ export default function CompleteProfilePage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-dental-50 px-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-brand-soft px-4">
       <div className="w-full max-w-sm flex flex-col items-center">
         <img
           src={logo}
@@ -85,14 +85,14 @@ export default function CompleteProfilePage() {
           Phòng khám nha khoa
         </span>
 
-        <h1 className="text-2xl font-bold text-neutral-900 mt-4 text-center tracking-tight">
+        <h1 className="text-2xl font-semibold text-ink mt-4 text-center tracking-tight">
           Hoàn thiện hồ sơ
         </h1>
-        <p className="text-sm text-neutral-400 mt-1 text-center">
+        <p className="text-sm text-muted mt-1 text-center">
           Vui lòng bổ sung thông tin để sử dụng đầy đủ dịch vụ
         </p>
 
-        <div className="w-full mt-7 bg-white rounded-2xl border border-dental-100 px-7 py-8 shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
+        <div className="w-full mt-7 bg-surface-raised rounded-2xl border border-brand/15 px-7 py-8 shadow-[0_4px_24px_rgba(0,0,0,0.06)]">
           <div className="flex flex-col gap-5">
             <Field label="Số điện thoại" icon="ph-phone">
               <input
@@ -132,8 +132,8 @@ export default function CompleteProfilePage() {
                     }
                     className={`flex-1 h-12 rounded-xl border text-sm font-medium transition-all duration-200 ${
                       form.gender === opt.value
-                        ? "bg-dental-600 border-dental-600 text-white shadow-sm"
-                        : "bg-white border-neutral-200 text-neutral-500 hover:border-dental-300"
+                        ? "bg-brand border-brand text-on-brand shadow-sm"
+                        : "bg-surface-raised border-line text-muted hover:border-brand/40"
                     }`}
                   >
                     {opt.label}
@@ -146,14 +146,14 @@ export default function CompleteProfilePage() {
               type="button"
               disabled={submitting}
               onClick={handleSubmit}
-              className="w-full h-12 rounded-xl bg-dental-600 hover:bg-dental-700 hover:-translate-y-0.5 hover:shadow-md hover:shadow-dental-700/20 disabled:opacity-60 disabled:translate-y-0 disabled:shadow-none text-white text-sm font-bold transition-all duration-200 active:scale-[0.99] mt-1"
+              className="w-full h-12 rounded-xl bg-brand hover:bg-brand-hover hover:-translate-y-0.5 hover:shadow-md hover:shadow-dental-700/20 disabled:opacity-60 disabled:translate-y-0 disabled:shadow-none text-on-brand text-sm font-semibold transition-all duration-200 active:scale-[0.99] mt-1"
             >
               {submitting ? "Đang lưu..." : "Hoàn tất đăng ký"}
             </button>
           </div>
         </div>
 
-        <p className="text-xs text-neutral-300 mt-6">
+        <p className="text-xs text-placeholder mt-6">
           © {new Date().getFullYear()} AndySmile Dental. All rights reserved.
         </p>
       </div>

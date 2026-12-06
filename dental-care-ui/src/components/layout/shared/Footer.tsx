@@ -42,12 +42,13 @@ const WORKING_HOURS: WorkingHourItem[] = [
   { day: "Chủ nhật", time: "8:00 – 17:00" },
 ];
 
-export default function Footer() {
+// wide: trang chủ rộng tới 1600px như header và nội dung; các trang khác giữ 1152px
+export default function Footer({ wide = false }: { wide?: boolean }) {
   const navigate = useNavigate();
 
   return (
     <footer className="footer-container">
-      <div className="max-w-6xl mx-auto px-5 pt-14 pb-8">
+      <div className={`${wide ? "max-w-400" : "max-w-6xl"} mx-auto px-5 pt-14 pb-8`}>
         {/*
           YÊU CẦU 4 & 5: Hierarchy Layout & Spacing
           - Đổi Grid từ 4 cột bằng nhau sang layout cân đối: Cột 1 chiếm rộng hơn (lg:col-span-5), 

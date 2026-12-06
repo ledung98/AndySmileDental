@@ -92,13 +92,13 @@ export default function EmergencyRescheduleModal({
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-base font-medium text-neutral-800">Dời lịch khẩn cấp</h2>
-            <p className="text-xs text-neutral-500 mt-0.5">
+            <h2 className="text-base font-medium text-ink">Dời lịch khẩn cấp</h2>
+            <p className="text-xs text-muted mt-0.5">
               {patientName} · Slot hiện tại: {fmtTime(currentStartTime)} – {fmtTime(currentEndTime)}
             </p>
           </div>
           <button
-            className="text-neutral-400 hover:text-neutral-600 transition-colors"
+            className="text-muted hover:text-muted transition-colors"
             onClick={onClose}
           >
             <X size={18} />
@@ -106,7 +106,7 @@ export default function EmergencyRescheduleModal({
         </div>
 
         {/* Chú ý */}
-        <div className="flex items-start gap-2 rounded-xl border border-dental-200 bg-dental-50 px-3 py-2.5 text-xs text-dental-700">
+        <div className="flex items-start gap-2 rounded-xl border border-brand/25 bg-brand-soft px-3 py-2.5 text-xs text-brand">
           <AlertCircle size={14} className="mt-0.5 shrink-0" />
           <span>
             Chỉ hiển thị slot cùng ngày, cùng bác sĩ, còn chỗ trống. Slot hiện tại sẽ được giải phóng.
@@ -115,18 +115,18 @@ export default function EmergencyRescheduleModal({
 
         {/* Danh sách slot */}
         <div className="space-y-2">
-          <p className="text-xs font-medium text-neutral-600">Chọn khung giờ mới</p>
+          <p className="text-xs font-medium text-muted">Chọn khung giờ mới</p>
 
           {loadingSlots && (
             <div className="space-y-2">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="h-14 rounded-xl bg-neutral-100 animate-pulse" />
+                <div key={i} className="h-14 rounded-xl bg-surface-subtle animate-pulse" />
               ))}
             </div>
           )}
 
           {!loadingSlots && slots.length === 0 && (
-            <div className="rounded-xl border border-neutral-200 py-8 text-center text-sm text-neutral-400">
+            <div className="rounded-xl border border-line py-8 text-center text-sm text-muted">
               <Clock size={28} className="mx-auto mb-2 opacity-30" />
               Không có slot nào khả dụng cùng ngày hôm nay
             </div>
@@ -141,23 +141,23 @@ export default function EmergencyRescheduleModal({
                   className={[
                     "w-full text-left rounded-xl border px-4 py-3 transition-all",
                     selected
-                      ? "border-dental-500 bg-dental-50"
-                      : "border-neutral-200 hover:border-neutral-300 bg-surface-raised",
+                      ? "border-brand bg-brand-soft"
+                      : "border-line hover:border-line bg-surface-raised",
                   ].join(" ")}
                   onClick={() => setSelectedScheduleId(slot.doctorScheduleId)}
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <Clock size={13} className={selected ? "text-dental-600" : "text-neutral-400"} />
-                      <span className={`text-sm font-medium ${selected ? "text-dental-700" : "text-neutral-800"}`}>
+                      <Clock size={13} className={selected ? "text-brand" : "text-muted"} />
+                      <span className={`text-sm font-medium ${selected ? "text-brand" : "text-ink"}`}>
                         {fmtTime(slot.startTime)} – {fmtTime(slot.endTime)}
                       </span>
                     </div>
-                    <span className="text-xs text-neutral-400">
+                    <span className="text-xs text-muted">
                       Còn {slot.remainingSlots} chỗ
                     </span>
                   </div>
-                  <div className="mt-0.5 text-xs text-neutral-500">
+                  <div className="mt-0.5 text-xs text-muted">
                     {slot.roomName ? `Phòng ${slot.roomName}` : ""}
                     {slot.serviceName ? ` · ${slot.serviceName}` : ""}
                   </div>
@@ -168,8 +168,8 @@ export default function EmergencyRescheduleModal({
 
         {/* Lý do dời lịch */}
         <div className="space-y-1.5">
-          <label className="text-xs font-medium text-neutral-600">
-            Lý do dời lịch <span className="text-red-500">*</span>
+          <label className="text-xs font-medium text-muted">
+            Lý do dời lịch <span className="text-danger">*</span>
           </label>
           <textarea
             className="form-input w-full resize-none"

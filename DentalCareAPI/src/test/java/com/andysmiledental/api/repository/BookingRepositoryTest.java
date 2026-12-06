@@ -48,6 +48,8 @@ class BookingRepositoryTest {
     private PatientProfile profileB;
     private DoctorSchedule schedule;
 
+    // Entity có id gán sẵn nên save() đi qua merge() và trả về bản managed mới;
+    // phải dùng lại bản trả về, nếu không Booking sẽ trỏ tới bản transient.
     @BeforeEach
     void setUp() {
         // Tạo khoa
@@ -55,7 +57,7 @@ class BookingRepositoryTest {
         dept.setDepartmentName("Nha khoa tong quat");
         dept.setActive(true);
         dept.setDeleted(false);
-        departmentRepository.save(dept);
+        dept = departmentRepository.save(dept);
 
         // Tạo bác sĩ
         Staff doctor = Staff.builder()
@@ -69,7 +71,7 @@ class BookingRepositoryTest {
                 .headOfDepartment(false)
                 .department(dept)
                 .build();
-        staffRepository.save(doctor);
+        doctor = staffRepository.save(doctor);
 
         // Tạo dịch vụ
         DentalService service = DentalService.builder()
@@ -81,7 +83,7 @@ class BookingRepositoryTest {
                 .active(true)
                 .deleted(false)
                 .build();
-        serviceRepository.save(service);
+        service = serviceRepository.save(service);
 
         // Tạo slot lịch làm việc
         schedule = DoctorSchedule.builder()
@@ -97,7 +99,7 @@ class BookingRepositoryTest {
                 .maxSlots(5)
                 .active(true)
                 .build();
-        scheduleRepository.save(schedule);
+        schedule = scheduleRepository.save(schedule);
 
         // Tạo bệnh nhân A — tên có chữ hoa mix
         Patient patientA = Patient.builder()
@@ -109,7 +111,7 @@ class BookingRepositoryTest {
                 .dateOfBirth(LocalDate.of(1990, 1, 1))
                 .deleted(false)
                 .build();
-        patientRepository.save(patientA);
+        patientA = patientRepository.save(patientA);
 
         profileA = PatientProfile.builder()
                 .patientProfileId(UUID.randomUUID().toString())
@@ -119,7 +121,7 @@ class BookingRepositoryTest {
                 .defaultProfile(true)
                 .deleted(false)
                 .build();
-        patientProfileRepository.save(profileA);
+        profileA = patientProfileRepository.save(profileA);
 
         // Tạo bệnh nhân B — tên khác, dùng để đảm bảo filter không trả nhầm
         Patient patientB = Patient.builder()
@@ -131,7 +133,7 @@ class BookingRepositoryTest {
                 .dateOfBirth(LocalDate.of(1995, 5, 20))
                 .deleted(false)
                 .build();
-        patientRepository.save(patientB);
+        patientB = patientRepository.save(patientB);
 
         profileB = PatientProfile.builder()
                 .patientProfileId(UUID.randomUUID().toString())
@@ -141,7 +143,7 @@ class BookingRepositoryTest {
                 .defaultProfile(true)
                 .deleted(false)
                 .build();
-        patientProfileRepository.save(profileB);
+        profileB = patientProfileRepository.save(profileB);
     }
 
     // Helper: tạo và lưu 1 booking với bookingCode và status tùy ý

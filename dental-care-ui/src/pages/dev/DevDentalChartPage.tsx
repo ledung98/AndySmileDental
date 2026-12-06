@@ -51,7 +51,7 @@ export default function DevDentalChartPage() {
 
         <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3 flex items-center justify-between">
           <div>
-            <p className="text-sm font-bold text-amber-700">DEV MODE — Dental Chart Test</p>
+            <p className="text-sm font-semibold text-amber-700">DEV MODE — Dental Chart Test</p>
             <p className="text-xs text-amber-600 mt-0.5">Click vào răng để chỉnh condition. Không lưu API.</p>
           </div>
           <div className="flex items-center gap-2">

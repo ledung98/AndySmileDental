@@ -50,12 +50,12 @@ export default function ServiceOrderTab({
             {!loading && orders.length === 0 && (
               <tr>
                 <td colSpan={6} className="py-4">
-                  <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center mx-4">
-                    <div className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-3">
-                      <ClipboardList size={18} className="text-neutral-400" />
+                  <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-10 text-center mx-4">
+                    <div className="w-10 h-10 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-3">
+                      <ClipboardList size={18} className="text-muted" />
                     </div>
-                    <p className="text-sm font-medium text-neutral-600">Không có yêu cầu thanh toán</p>
-                    <p className="text-xs text-neutral-400 mt-1">Không có phiếu chỉ định nào đang chờ xử lý.</p>
+                    <p className="text-sm font-medium text-muted">Không có yêu cầu thanh toán</p>
+                    <p className="text-xs text-muted mt-1">Không có phiếu chỉ định nào đang chờ xử lý.</p>
                   </div>
                 </td>
               </tr>
@@ -64,17 +64,17 @@ export default function ServiceOrderTab({
             {orders.map((order) => (
               <tr key={order.serviceOrderId}>
                 <td>
-                  <span className="font-medium text-dental-700 text-xs">{order.bookingCode}</span>
+                  <span className="font-medium text-brand text-xs">{order.bookingCode}</span>
                 </td>
                 <td>
-                  <p className="text-sm font-medium text-neutral-800">{order.patientName ?? "—"}</p>
-                  <p className="text-xs text-neutral-400">{order.patientPhone ?? ""}</p>
+                  <p className="text-sm font-medium text-ink">{order.patientName ?? "—"}</p>
+                  <p className="text-xs text-muted">{order.patientPhone ?? ""}</p>
                 </td>
-                <td className="text-neutral-600">{order.doctorName}</td>
-                <td className="font-medium text-neutral-800">
+                <td className="text-muted">{order.doctorName}</td>
+                <td className="font-medium text-ink">
                   {formatCurrency(order.estimatedTotal)}
                 </td>
-                <td className="text-xs text-neutral-500">
+                <td className="text-xs text-muted">
                   {formatDateTime(order.updatedAt)}
                 </td>
                 <td>

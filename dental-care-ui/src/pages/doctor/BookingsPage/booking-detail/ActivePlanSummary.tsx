@@ -24,7 +24,7 @@ export default function ActivePlanSummary({ profileId }: ActivePlanSummaryProps)
       .finally(() => setLoading(false));
   }, [profileId]);
 
-  if (loading) return <div className="h-10 animate-pulse bg-neutral-100 rounded-xl" />;
+  if (loading) return <div className="h-10 animate-pulse bg-surface-subtle rounded-xl" />;
   if (!plan) return null;
 
   const progress =
@@ -35,24 +35,24 @@ export default function ActivePlanSummary({ profileId }: ActivePlanSummaryProps)
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-neutral-700 truncate max-w-[160px]">
+        <span className="text-xs font-medium text-ink truncate max-w-[160px]">
           {plan.planTitle}
         </span>
         <button
-          className="text-xs text-dental-600 hover:underline shrink-0"
+          className="text-xs text-brand hover:underline shrink-0"
           onClick={() => navigate(`/doctor/treatment-plans/${plan.treatmentPlanId}`)}
         >
           Xem đầy đủ
         </button>
       </div>
-      <div className="text-xs text-neutral-500">
+      <div className="text-xs text-muted">
         {plan.completedSessions ?? 0}/{plan.totalSessions ?? "?"} buổi ·{" "}
         {(plan.amountPaid ?? 0).toLocaleString("vi-VN")}đ /{" "}
         {(plan.totalAmount ?? 0).toLocaleString("vi-VN")}đ
       </div>
       {plan.totalSessions && plan.totalSessions > 0 && (
-        <div className="w-full bg-neutral-100 rounded-full h-1.5">
-          <div className="bg-dental-500 h-1.5 rounded-full" style={{ width: `${progress}%` }} />
+        <div className="w-full bg-surface-subtle rounded-full h-1.5">
+          <div className="bg-brand h-1.5 rounded-full" style={{ width: `${progress}%` }} />
         </div>
       )}
     </div>

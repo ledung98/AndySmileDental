@@ -35,7 +35,7 @@ export default function ProfileHeader({
   const hasCover = !!profile.coverImageUrl;
 
   return (
-    <div className="rounded-2xl overflow-hidden border border-neutral-200"
+    <div className="rounded-2xl overflow-hidden border border-line"
       style={{ background: "var(--surface-bg, white)" }}>
 
       {/* Cover — click để đổi ảnh khi đang edit, overlay camera icon hướng dẫn */}
@@ -69,7 +69,7 @@ export default function ProfileHeader({
                 style={{ border: "3px solid var(--color-surface-raised)" }}
                 className="w-16 h-16 rounded-full object-cover" />
             ) : (
-              <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-medium bg-dental-50 text-dental-700"
+              <div className="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-medium bg-brand-soft text-brand"
                 style={{ border: "3px solid var(--color-surface-raised)" }}>
                 {getInitials(profile.fullName)}
               </div>
@@ -89,10 +89,10 @@ export default function ProfileHeader({
 
         <div className="pt-12 flex items-start justify-between gap-3">
           <div>
-            <div className="text-lg font-medium text-neutral-800">
+            <div className="text-lg font-medium text-ink">
               {profile.fullName}
             </div>
-            <div className="text-sm text-neutral-500 mt-0.5">
+            <div className="text-sm text-muted mt-0.5">
               {profile.departmentName ?? "Chưa phân khoa"}
               {profile.experienceYears ? ` · ${profile.experienceYears} năm kinh nghiệm` : ""}
             </div>

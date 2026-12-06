@@ -87,7 +87,7 @@ export default function AdminPatientDetailPage() {
 
   if (!patient) {
     return (
-      <div className="text-center py-20 text-neutral-400 text-sm">
+      <div className="text-center py-20 text-muted text-sm">
         Không tìm thấy thông tin bệnh nhân
       </div>
     );
@@ -102,10 +102,10 @@ export default function AdminPatientDetailPage() {
       </div>
 
       <div className="space-y-1">
-        <h1 className="text-2xl font-medium text-neutral-800">{patient.fullName}</h1>
-        <p className="text-sm text-neutral-400">Mã bệnh nhân: {patient.patientCode}</p>
+        <h1 className="text-2xl font-medium text-ink">{patient.fullName}</h1>
+        <p className="text-sm text-muted">Mã bệnh nhân: {patient.patientCode}</p>
         {patient.phoneNumber && (
-          <p className="text-sm text-neutral-400">SĐT: {patient.phoneNumber}</p>
+          <p className="text-sm text-muted">SĐT: {patient.phoneNumber}</p>
         )}
         <div className="flex items-center gap-2 mt-1">
           <span className={`badge ${patient.accountId ? (patient.accountLocked ? "badge-danger" : "badge-success") : ""}`}>
@@ -117,13 +117,13 @@ export default function AdminPatientDetailPage() {
       </div>
 
       {patient.accountLocked && (
-        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm">
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-danger-soft border border-danger/25 text-danger text-sm">
           <ShieldAlert size={16} />
           Tài khoản đang bị khoá. Bệnh nhân không thể đăng nhập hoặc đặt lịch.
         </div>
       )}
 
-      <div className="border-b border-neutral-200">
+      <div className="border-b border-line">
         <nav className="flex gap-1">
           {TABS.map((tab) => (
             <button
@@ -131,8 +131,8 @@ export default function AdminPatientDetailPage() {
               onClick={() => setActiveTab(tab.key)}
               className={`px-4 py-2.5 text-sm font-medium transition-colors ${
                 activeTab === tab.key
-                  ? "border-b-2 border-dental-600 text-dental-700"
-                  : "text-neutral-500 hover:text-neutral-700"
+                  ? "border-b-2 border-brand text-brand"
+                  : "text-muted hover:text-ink"
               }`}
             >
               {tab.label}
@@ -158,10 +158,10 @@ export default function AdminPatientDetailPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
           <DialogA11y onClose={() => setShowLockModal(false)} />
           <div className="card w-full max-w-sm p-6 space-y-4">
-            <h2 className="text-lg font-medium text-neutral-800">
+            <h2 className="text-lg font-medium text-ink">
               {patient.accountLocked ? "Mở khoá tài khoản" : "Khoá tài khoản"}
             </h2>
-            <p className="text-sm text-neutral-600">
+            <p className="text-sm text-muted">
               {patient.accountLocked
                 ? "Sau khi mở khoá, bệnh nhân có thể đăng nhập và đặt lịch trở lại bình thường."
                 : "Bệnh nhân sẽ không thể đăng nhập hoặc đặt lịch mới sau khi bị khoá."}

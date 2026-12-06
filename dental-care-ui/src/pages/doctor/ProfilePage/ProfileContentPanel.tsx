@@ -12,20 +12,20 @@ interface ProfileContentPanelProps {
 
 // Dot màu theo trạng thái booking — dùng class Tailwind thay inline style hex
 function StatusDot({ status }: { status: number }) {
-  if (status === 4) return <div className="w-2 h-2 rounded-full shrink-0 bg-teal-500" />;
-  if (status === 3) return <div className="w-2 h-2 rounded-full shrink-0 bg-amber-400" />;
-  if (status >= 5) return <div className="w-2 h-2 rounded-full shrink-0 bg-red-400" />;
-  return <div className="w-2 h-2 rounded-full shrink-0 bg-dental-500" />;
+  if (status === 4) return <div className="w-2 h-2 rounded-full shrink-0 bg-brand" />;
+  if (status === 3) return <div className="w-2 h-2 rounded-full shrink-0 bg-warning" />;
+  if (status >= 5) return <div className="w-2 h-2 rounded-full shrink-0 bg-danger" />;
+  return <div className="w-2 h-2 rounded-full shrink-0 bg-brand" />;
 }
 
 // Empty state inline nhất quán cho các section chưa có dữ liệu
 function InlineEmpty({ icon: Icon, text }: { icon: React.ElementType; text: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50 py-6 text-center">
-      <div className="w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-2">
-        <Icon size={15} className="text-neutral-400" />
+    <div className="rounded-xl border border-dashed border-line bg-surface-subtle py-6 text-center">
+      <div className="w-8 h-8 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-2">
+        <Icon size={15} className="text-muted" />
       </div>
-      <p className="text-xs text-neutral-400">{text}</p>
+      <p className="text-xs text-muted">{text}</p>
     </div>
   );
 }
@@ -37,9 +37,9 @@ export default function ProfileContentPanel({ profile, recentBookings }: Profile
     <div className="space-y-3">
       {/* Bio */}
       <div className="card">
-        <div className="text-sm font-medium text-neutral-700 mb-2">Giới thiệu</div>
+        <div className="text-sm font-medium text-ink mb-2">Giới thiệu</div>
         {profile.bio ? (
-          <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-wrap">{profile.bio}</p>
+          <p className="text-sm text-muted leading-relaxed whitespace-pre-wrap">{profile.bio}</p>
         ) : (
           <InlineEmpty icon={FileText} text='Chưa có giới thiệu. Nhấn "Chỉnh sửa hồ sơ" để cập nhật.' />
         )}
@@ -47,11 +47,11 @@ export default function ProfileContentPanel({ profile, recentBookings }: Profile
 
       {/* Học vấn */}
       <div className="card">
-        <div className="text-sm font-medium text-neutral-700 mb-2">
+        <div className="text-sm font-medium text-ink mb-2">
           Học vấn &amp; Kinh nghiệm công tác
         </div>
         {profile.education ? (
-          <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-wrap">
+          <p className="text-sm text-muted leading-relaxed whitespace-pre-wrap">
             {profile.education}
           </p>
         ) : (
@@ -61,11 +61,11 @@ export default function ProfileContentPanel({ profile, recentBookings }: Profile
 
       {/* Bằng cấp & Chứng chỉ */}
       <div className="card">
-        <div className="text-sm font-medium text-neutral-700 mb-2">
+        <div className="text-sm font-medium text-ink mb-2">
           Bằng cấp &amp; Chứng chỉ
         </div>
         {profile.certifications ? (
-          <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-wrap mb-3">
+          <p className="text-sm text-muted leading-relaxed whitespace-pre-wrap mb-3">
             {profile.certifications}
           </p>
         ) : (
@@ -76,12 +76,12 @@ export default function ProfileContentPanel({ profile, recentBookings }: Profile
             {(profile.certificateImages ?? []).map((cert, idx) => (
               <a key={cert.id} href={cert.imageUrl} target="_blank" rel="noreferrer"
                 className="block group no-underline">
-                <div className="w-full overflow-hidden rounded-xl border border-neutral-200">
+                <div className="w-full overflow-hidden rounded-xl border border-line">
                   <img src={cert.imageUrl} alt={cert.caption ?? `Bằng cấp ${idx + 1}`}
                     className="w-full h-64 object-cover object-top group-hover:scale-[1.02] transition-transform duration-300" />
                 </div>
                 {cert.caption && (
-                  <p className="mt-1.5 text-xs text-neutral-500 text-center">{cert.caption}</p>
+                  <p className="mt-1.5 text-xs text-muted text-center">{cert.caption}</p>
                 )}
               </a>
             ))}
@@ -91,9 +91,9 @@ export default function ProfileContentPanel({ profile, recentBookings }: Profile
 
       {/* Định hướng tương lai */}
       <div className="card">
-        <div className="text-sm font-medium text-neutral-700 mb-2">Định hướng tương lai</div>
+        <div className="text-sm font-medium text-ink mb-2">Định hướng tương lai</div>
         {profile.futureDirection ? (
-          <p className="text-sm text-neutral-600 leading-relaxed whitespace-pre-wrap">
+          <p className="text-sm text-muted leading-relaxed whitespace-pre-wrap">
             {profile.futureDirection}
           </p>
         ) : (
@@ -104,19 +104,19 @@ export default function ProfileContentPanel({ profile, recentBookings }: Profile
       {/* Lịch sử khám gần nhất */}
       <div className="card">
         <div className="flex items-center justify-between mb-3">
-          <div className="text-sm font-medium text-neutral-700">Lịch sử khám gần nhất</div>
-          <button className="bg-transparent border-0 cursor-pointer text-xs font-medium text-dental-600 hover:text-dental-700"
+          <div className="text-sm font-medium text-ink">Lịch sử khám gần nhất</div>
+          <button className="bg-transparent border-0 cursor-pointer text-xs font-medium text-brand hover:text-brand"
             onClick={() => navigate("/doctor/bookings")}>
             Xem tất cả →
           </button>
         </div>
         {recentBookings.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-neutral-200 bg-neutral-50 py-8 text-center">
-            <div className="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center mx-auto mb-2">
-              <CalendarX size={16} className="text-neutral-400" />
+          <div className="rounded-2xl border border-dashed border-line bg-surface-subtle py-8 text-center">
+            <div className="w-9 h-9 rounded-full bg-surface-subtle flex items-center justify-center mx-auto mb-2">
+              <CalendarX size={16} className="text-muted" />
             </div>
-            <p className="text-sm font-medium text-neutral-600">Chưa có lịch khám nào</p>
-            <p className="text-xs text-neutral-400 mt-1">Danh sách bệnh nhân sẽ hiển thị tại đây.</p>
+            <p className="text-sm font-medium text-muted">Chưa có lịch khám nào</p>
+            <p className="text-xs text-muted mt-1">Danh sách bệnh nhân sẽ hiển thị tại đây.</p>
           </div>
         ) : (
           recentBookings.map((b) => {
@@ -126,12 +126,12 @@ export default function ProfileContentPanel({ profile, recentBookings }: Profile
               <div key={b.bookingId} role="button" tabIndex={0}
                 onClick={() => navigate(`/doctor/bookings/${b.bookingId}`)}
                 onKeyDown={(e) => e.key === "Enter" && navigate(`/doctor/bookings/${b.bookingId}`)}
-                className="w-full text-left flex items-center justify-between py-2.5 px-2 rounded-xl border-b border-neutral-100 last:border-0 hover:bg-neutral-50 transition-colors cursor-pointer">
+                className="w-full text-left flex items-center justify-between py-2.5 px-2 rounded-xl border-b border-line last:border-0 hover:bg-surface-subtle transition-colors cursor-pointer">
                 <div className="flex items-center gap-3">
                   <StatusDot status={b.bookingStatus} />
                   <div>
-                    <div className="text-sm font-medium text-neutral-800">{b.patientName}</div>
-                    <div className="text-xs text-neutral-500">
+                    <div className="text-sm font-medium text-ink">{b.patientName}</div>
+                    <div className="text-xs text-muted">
                       {formatDate(b.scheduledDate)} · {b.startTime.slice(0, 5)} · {b.serviceName}
                     </div>
                   </div>

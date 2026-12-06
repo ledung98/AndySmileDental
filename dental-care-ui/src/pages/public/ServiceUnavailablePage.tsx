@@ -7,12 +7,12 @@ export default function ServiceUnavailablePage() {
   const navigate = useNavigate()
 
   return (
-    <div className="min-h-screen bg-neutral-50 flex flex-col items-center justify-center px-4">
+    <div className="min-h-screen bg-surface-subtle flex flex-col items-center justify-center px-4">
       {/* Icon minh hoạ */}
-      <div className="mb-6 flex items-center justify-center w-24 h-24 rounded-full bg-teal-50 border border-teal-200">
+      <div className="mb-6 flex items-center justify-center w-24 h-24 rounded-full bg-brand-soft border border-brand/25">
         <svg
           xmlns="http://www.w3.org/2000/svg"
-          className="w-12 h-12 text-teal-500"
+          className="w-12 h-12 text-brand"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -27,16 +27,16 @@ export default function ServiceUnavailablePage() {
       </div>
 
       {/* Tiêu đề */}
-      <h1 className="text-2xl font-medium text-neutral-800 mb-2 text-center">
+      <h1 className="text-2xl font-medium text-ink mb-2 text-center">
         Tính năng đang được bảo trì
       </h1>
 
       {/* Mô tả */}
-      <p className="text-neutral-500 text-center max-w-md mb-2">
+      <p className="text-muted text-center max-w-md mb-2">
         Hệ thống hiện không thể xử lý yêu cầu của bạn. Đội ngũ kỹ thuật đang
         khắc phục sự cố — vui lòng thử lại sau ít phút.
       </p>
-      <p className="text-neutral-400 text-sm text-center mb-8">
+      <p className="text-muted text-sm text-center mb-8">
         Trong thời gian này, bạn có thể quay lại trang chủ hoặc chọn dịch vụ khác.
       </p>
 
@@ -63,11 +63,11 @@ export default function ServiceUnavailablePage() {
       </div>
 
       {/* Thông tin hỗ trợ */}
-      <p className="mt-10 text-neutral-400 text-xs text-center">
+      <p className="mt-10 text-muted text-xs text-center">
         Nếu sự cố kéo dài, vui lòng liên hệ{' '}
         <a
           href="tel:02812345678"
-          className="text-teal-600 hover:underline"
+          className="text-brand hover:underline"
         >
           028 1234 5678
         </a>{' '}

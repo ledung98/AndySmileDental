@@ -1,39 +1,131 @@
-// ── useLandingData ──
-// Hook tập trung toàn bộ state và data-fetching cho Landing Page.
-// Các section chỉ nhận data qua props, không tự fetch.
+// ── useLandingData (trang chủ v3) ──
+// Hook tập trung dữ liệu của trang chủ, các section chỉ nhận qua props.
+// Bác sĩ và bài viết dùng chung bộ nhớ tạm với menu header (publicSiteData), không gọi API hai lần.
 
-import { useEffect, useState } from "react";
-import { getPublicServices } from "../../../api/bookingPublicApi";
-import type { DentalServiceItem } from "../../../api/bookingPublicApi";
-import { getFeaturedDoctors } from "../../../api/landingApi";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { getDoctorUpcomingSlots, getPublicServices } from "../../../api/bookingPublicApi";
+import type { DentalServiceItem, DoctorUpcomingSlotItem } from "../../../api/bookingPublicApi";
 import type { StaffResponse } from "../../../types/doctor";
-import { SERVICE_TYPE_LABELS } from "../../../types/dentalService";
+import type { Article } from "../../../types/article";
+import { saveBookingDraft } from "../../patient/BookingFlowPage/bookingFlowDraft";
 import {
-  SERVICE_TYPE_ICON,
-  SERVICE_TYPE_TAB_ACCENT,
-  MAX_DOCTORS_DISPLAY,
-  OFFERS,
-  SLOGAN_INTERVAL,
-  HERO_SLOGANS,
-} from "./constants";
+  groupDepartments,
+  usePublicArticles,
+  usePublicDoctors,
+} from "../../../components/layout/shared/publicSiteData";
 
-// Kiểu trả về của hook — các section destructure những gì cần
-export interface LandingData {
-  // Hero
-  slogan: { line1: string; line2: string };
-  sloganPhase: "in" | "out";
-  // Services / bảng giá
-  services: DentalServiceItem[];
-  loadingServices: boolean;
-  serviceGroups: ServiceGroup[];
-  // Doctors
-  doctors: StaffResponse[];
-  loadingDoctors: boolean;
-  doctorGroups: DoctorGroup[];
-  // Offers
-  activeOffer: number;
+// Một dòng trên bảng giờ trống: giờ khám kèm hồ sơ bác sĩ
+export interface BoardRow {
+  doctor: StaffResponse;
+  slot: DoctorUpcomingSlotItem;
 }
 
+export interface LandingData {
+  services: DentalServiceItem[];
+  loadingServices: boolean;
+  doctors: StaffResponse[];
+  loadingDoctors: boolean;
+  departments: { name: string; total: number }[];
+  board: BoardRow[];
+  loadingBoard: boolean;
+  articles: Article[];
+  loadingArticles: boolean;
+  // Chọn một giờ cụ thể: lưu nháp đặt lịch ở bước chọn giờ rồi mở trang đặt lịch, như khối lịch ở trang bác sĩ
+  pickSlot: (row: BoardRow) => void;
+}
+
+const SLOT_DAYS = 7;
+
+export function useLandingData(): LandingData {
+  const navigate = useNavigate();
+  const { data: doctors, loading: loadingDoctors } = usePublicDoctors();
+  const { data: articles, loading: loadingArticles } = usePublicArticles();
+
+  const [services, setServices] = useState<DentalServiceItem[]>([]);
+  const [loadingServices, setLoadingServices] = useState(true);
+  useEffect(() => {
+    let cancelled = false;
+    getPublicServices()
+      .then((res) => { if (!cancelled) setServices(res.data?.data ?? []); })
+      .catch(() => { /* lỗi thì bảng giá hiện trạng thái trống */ })
+      .finally(() => { if (!cancelled) setLoadingServices(false); });
+    return () => { cancelled = true; };
+  }, []);
+
+  // Giờ trống 7 ngày tới của từng bác sĩ; bác sĩ nào lỗi thì bỏ qua, không làm hỏng cả bảng
+  const [board, setBoard] = useState<BoardRow[]>([]);
+  const [loadingBoard, setLoadingBoard] = useState(true);
+  useEffect(() => {
+    if (loadingDoctors) return;
+    let cancelled = false;
+    Promise.all(
+      doctors.map((d) =>
+        getDoctorUpcomingSlots(d.staffId, SLOT_DAYS)
+          .then((res) => (res.data?.data ?? []).map((slot) => ({ doctor: d, slot })))
+          .catch(() => [] as BoardRow[]),
+      ),
+    ).then((lists) => {
+      if (cancelled) return;
+      const rows = lists
+        .flat()
+        .filter((r) => r.slot.remainingSlots > 0)
+        .sort((a, b) =>
+          (a.slot.workDate + a.slot.startTime).localeCompare(b.slot.workDate + b.slot.startTime),
+        );
+      setBoard(rows);
+      setLoadingBoard(false);
+    });
+    return () => { cancelled = true; };
+  }, [doctors, loadingDoctors]);
+
+  const departments = useMemo(() => groupDepartments(doctors), [doctors]);
+
+  const pickSlot = useCallback(
+    (row: BoardRow) => {
+      const svc = services.find((s) => s.serviceId === row.slot.serviceId);
+      if (!svc) {
+        navigate(`/booking?doctorId=${encodeURIComponent(row.doctor.staffId)}`);
+        return;
+      }
+      saveBookingDraft({
+        step: 3,
+        selectedService: svc,
+        doctorId: row.doctor.staffId,
+        doctorName: row.doctor.fullName,
+        workDate: row.slot.workDate,
+        selectedSlot: row.slot,
+      });
+      navigate("/booking");
+    },
+    [services, navigate],
+  );
+
+  return {
+    services,
+    loadingServices,
+    doctors,
+    loadingDoctors,
+    departments,
+    board,
+    loadingBoard,
+    articles,
+    loadingArticles,
+    pickSlot,
+  };
+}
+
+// Định dạng ngày ngắn "T2 07/12" cho bảng giờ và thẻ bác sĩ
+const WEEKDAY = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+export function shortDay(iso: string) {
+  const d = new Date(`${iso}T00:00:00`);
+  return `${WEEKDAY[d.getDay()]} ${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+// "08:00:00" từ API thành "08:00"
+export const hhmm = (t: string) => t.slice(0, 5);
+
+// Kiểu nhóm của trang chủ bản cũ; các section cũ (ServicesSection, DoctorsSection) chưa gỡ vẫn import.
+// Trang chủ v3 không dùng, xóa cùng các section cũ khi dọn.
 export interface ServiceGroup {
   key: number;
   label: string;
@@ -41,121 +133,10 @@ export interface ServiceGroup {
   accent: string;
   items: DentalServiceItem[];
 }
-
 export interface DoctorGroup {
   key: string;
   label: string;
   icon: string;
   accent: string;
   items: StaffResponse[];
-}
-
-export function useLandingData(): LandingData {
-  // ── Slogan xoay vòng hero ──
-  const [sloganIdx, setSloganIdx] = useState(0);
-  const [sloganPhase, setSloganPhase] = useState<"in" | "out">("in");
-
-  useEffect(() => {
-    const holdTimer = setTimeout(() => {
-      setSloganPhase("out");
-      const switchTimer = setTimeout(() => {
-        setSloganIdx((prev) => (prev + 1) % HERO_SLOGANS.length);
-        setSloganPhase("in");
-      }, 400);
-      return () => clearTimeout(switchTimer);
-    }, SLOGAN_INTERVAL);
-    return () => clearTimeout(holdTimer);
-  }, [sloganIdx]);
-
-  // ── Offer highlight luân phiên ──
-  const [activeOffer, setActiveOffer] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => {
-      setActiveOffer((prev) => (prev + 1) % OFFERS.length);
-    }, 2500);
-    return () => clearInterval(t);
-  }, []);
-
-  // ── Fetch services ──
-  const [services, setServices] = useState<DentalServiceItem[]>([]);
-  const [loadingServices, setLoadingServices] = useState(true);
-
-  // ── Fetch doctors ──
-  const [doctors, setDoctors] = useState<StaffResponse[]>([]);
-  const [loadingDoctors, setLoadingDoctors] = useState(true);
-
-  useEffect(() => {
-    async function fetchServices() {
-      try {
-        const res = await getPublicServices();
-        setServices(res.data?.data ?? []);
-      } catch (err) {
-        console.error("Không thể tải danh sách dịch vụ:", err);
-      } finally {
-        setLoadingServices(false);
-      }
-    }
-    async function fetchDoctors() {
-      try {
-        const res = await getFeaturedDoctors();
-        setDoctors(res.data?.data ?? []);
-      } catch (err) {
-        console.error("Không thể tải danh sách bác sĩ:", err);
-      } finally {
-        setLoadingDoctors(false);
-      }
-    }
-    fetchServices();
-    fetchDoctors();
-  }, []);
-
-  // ── Nhóm services theo serviceType ──
-  const serviceGroups: ServiceGroup[] = Object.entries(
-    services.reduce<Record<number, DentalServiceItem[]>>((acc, s) => {
-      if (!acc[s.serviceType]) acc[s.serviceType] = [];
-      acc[s.serviceType].push(s);
-      return acc;
-    }, {}),
-  )
-    .sort(([a], [b]) => Number(a) - Number(b))
-    .map(([typeStr, items]) => {
-      const type = Number(typeStr);
-      return {
-        key: type,
-        label: SERVICE_TYPE_LABELS[type] ?? `Loại ${type}`,
-        icon: SERVICE_TYPE_ICON[type] ?? "ph-duotone ph-tooth",
-        accent: SERVICE_TYPE_TAB_ACCENT[type] ?? "border-dental-500 text-dental-700",
-        items,
-      };
-    });
-
-  // ── Nhóm doctors theo department ──
-  const doctorGroups: DoctorGroup[] = Object.entries(
-    doctors
-      .slice(0, MAX_DOCTORS_DISPLAY)
-      .reduce<Record<string, StaffResponse[]>>((acc, d) => {
-        const dept = d.departmentName ?? "Bộ phận khác";
-        if (!acc[dept]) acc[dept] = [];
-        acc[dept].push(d);
-        return acc;
-      }, {}),
-  ).map(([dept, items]) => ({
-    key: dept,
-    label: dept,
-    icon: "ph-duotone ph-user-circle",
-    accent: "border-dental-500 text-dental-700",
-    items,
-  }));
-
-  return {
-    slogan: HERO_SLOGANS[sloganIdx],
-    sloganPhase,
-    services,
-    loadingServices,
-    serviceGroups,
-    doctors,
-    loadingDoctors,
-    doctorGroups,
-    activeOffer,
-  };
 }

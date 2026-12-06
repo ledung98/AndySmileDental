@@ -25,34 +25,34 @@ export function WeekSummary({ selectedDate, schedules }: WeekSummaryProps) {
 
   return (
     <div className="card p-4">
-      <p className="text-xs font-medium text-neutral-500 dark:text-neutral-400 uppercase tracking-wide mb-3">
+      <p className="text-xs font-medium text-muted uppercase tracking-wide mb-3">
         Tuần {fmtDateShort(start)} – {fmtDateShort(end)}/{end.getFullYear()}
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="text-center">
-          <p className="text-lg font-medium text-neutral-800 dark:text-neutral-700">{totalHours}h</p>
-          <p className="text-xs text-neutral-400 dark:text-neutral-300 mt-0.5">Tổng giờ đăng ký</p>
+          <p className="text-lg font-medium text-ink">{totalHours}h</p>
+          <p className="text-xs text-muted mt-0.5">Tổng giờ đăng ký</p>
         </div>
         <div className="text-center">
-          <p className="text-lg font-medium text-neutral-800 dark:text-neutral-700">{weekSlots.length}</p>
-          <p className="text-xs text-neutral-400 dark:text-neutral-300 mt-0.5">Số khung giờ</p>
+          <p className="text-lg font-medium text-ink">{weekSlots.length}</p>
+          <p className="text-xs text-muted mt-0.5">Số khung giờ</p>
         </div>
         <div className="text-center">
-          <p className="text-lg font-medium text-neutral-800 dark:text-neutral-700">{totalPatients}</p>
-          <p className="text-xs text-neutral-400 dark:text-neutral-300 mt-0.5">Tổng BN có thể nhận</p>
+          <p className="text-lg font-medium text-ink">{totalPatients}</p>
+          <p className="text-xs text-muted mt-0.5">Tổng BN có thể nhận</p>
         </div>
         <div className="text-center space-y-1">
           {approvedSlots > 0 && (
-            <p className="text-xs text-dental-600">{approvedSlots} đã duyệt</p>
+            <p className="text-xs text-brand">{approvedSlots} đã duyệt</p>
           )}
           {pendingSlots > 0 && (
-            <p className="text-xs text-amber-600 dark:text-yellow-400">{pendingSlots} chờ duyệt</p>
+            <p className="text-xs text-warning">{pendingSlots} chờ duyệt</p>
           )}
           {rejectedSlots > 0 && (
-            <p className="text-xs text-red-500 dark:text-red-400">{rejectedSlots} bị từ chối</p>
+            <p className="text-xs text-danger">{rejectedSlots} bị từ chối</p>
           )}
           {weekSlots.length === 0 && (
-            <p className="text-xs text-neutral-300 dark:text-neutral-200">Chưa có khung giờ</p>
+            <p className="text-xs text-placeholder">Chưa có khung giờ</p>
           )}
         </div>
       </div>

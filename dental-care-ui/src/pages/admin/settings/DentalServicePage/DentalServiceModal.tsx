@@ -75,14 +75,14 @@ export default function DentalServiceModal({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 animate-fadeIn">
       <DialogA11y onClose={onClose} />
-      <div className="bg-white rounded-2xl border border-neutral-200 w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
-        <h2 className="text-lg font-medium text-neutral-800 mb-5">
+      <div className="bg-surface-raised rounded-2xl border border-line w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
+        <h2 className="text-lg font-medium text-ink mb-5">
           {editing ? "Chỉnh sửa dịch vụ" : "Thêm dịch vụ mới"}
         </h2>
         <div className="space-y-4">
           <div>
             <label className="form-label mb-1 block">
-              Khoa <span className="text-red-500">*</span>
+              Khoa <span className="text-danger">*</span>
             </label>
             <select
               value={departmentId}
@@ -99,7 +99,7 @@ export default function DentalServiceModal({
           </div>
           <div>
             <label className="form-label mb-1 block">
-              Tên dịch vụ <span className="text-red-500">*</span>
+              Tên dịch vụ <span className="text-danger">*</span>
             </label>
             <input
               value={serviceName}
@@ -110,7 +110,7 @@ export default function DentalServiceModal({
           </div>
           <div>
             <label className="form-label mb-1 block">
-              Loại dịch vụ <span className="text-red-500">*</span>
+              Loại dịch vụ <span className="text-danger">*</span>
             </label>
             <select
               value={serviceType}
@@ -125,7 +125,7 @@ export default function DentalServiceModal({
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="form-label mb-1 block">
-                Giá (VND) <span className="text-red-500">*</span>
+                Giá (VND) <span className="text-danger">*</span>
               </label>
               <input
                 value={price}
@@ -138,7 +138,7 @@ export default function DentalServiceModal({
             </div>
             <div>
               <label className="form-label mb-1 block">
-                Thời gian (phút) <span className="text-red-500">*</span>
+                Thời gian (phút) <span className="text-danger">*</span>
               </label>
               <input
                 value={durationMinutes}

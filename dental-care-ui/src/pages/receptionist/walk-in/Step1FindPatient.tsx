@@ -8,9 +8,9 @@ import { GENDER_LABELS } from "./walkInHelpers";
 // Skeleton một card bệnh nhân
 function PatientCardSkeleton() {
   return (
-    <div className="animate-pulse border border-neutral-200 rounded-xl p-4 space-y-2">
-      <div className="h-4 bg-neutral-100 rounded w-1/2" />
-      <div className="h-3 bg-neutral-100 rounded w-1/3" />
+    <div className="animate-pulse border border-line rounded-xl p-4 space-y-2">
+      <div className="h-4 bg-surface-subtle rounded w-1/2" />
+      <div className="h-3 bg-surface-subtle rounded w-1/3" />
     </div>
   );
 }
@@ -59,7 +59,7 @@ export default function Step1FindPatient({
     <div className="space-y-4">
       {/* Ô tìm kiếm */}
       <div className="card space-y-3">
-        <h2 className="text-sm font-medium text-neutral-700">
+        <h2 className="text-sm font-medium text-ink">
           Tìm kiếm bệnh nhân trong hệ thống
         </h2>
         <div className="flex gap-2">
@@ -96,7 +96,7 @@ export default function Step1FindPatient({
         {/* Kết quả tìm kiếm */}
         {!searching && searchResults.length > 0 && (
           <div className="space-y-2 pt-1">
-            <p className="text-xs text-neutral-400">
+            <p className="text-xs text-muted">
               {searchResults.length} kết quả — chọn đúng bệnh nhân
             </p>
             {searchResults.map((p) => (
@@ -107,34 +107,34 @@ export default function Step1FindPatient({
                 }
                 className={`cursor-pointer border rounded-xl p-4 transition-all ${
                   selectedPatient?.patientId === p.patientId
-                    ? "border-dental-400 bg-dental-50"
-                    : "border-neutral-200 hover:border-dental-200 hover:bg-neutral-50"
+                    ? "border-brand bg-brand-soft"
+                    : "border-line hover:border-brand/25 hover:bg-surface-subtle"
                 }`}
               >
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium text-neutral-800">
+                      <span className="text-sm font-medium text-ink">
                         {p.fullName}
                       </span>
                       {p.hasAccount && (
                         <span className="badge badge-success text-xs">Có tài khoản</span>
                       )}
                     </div>
-                    <div className="text-xs text-neutral-400 mt-0.5 flex gap-2">
+                    <div className="text-xs text-muted mt-0.5 flex gap-2">
                       <span>{p.patientCode}</span>
                       {p.phoneNumber && <span>{p.phoneNumber}</span>}
                       <span>{GENDER_LABELS[p.gender]}</span>
                       <span>{new Date(p.dateOfBirth).toLocaleDateString("vi-VN")}</span>
                     </div>
                     {p.allergyNote && (
-                      <div className="text-xs text-red-500 mt-1">
+                      <div className="text-xs text-danger mt-1">
                         Dị ứng: {p.allergyNote}
                       </div>
                     )}
                   </div>
                   {selectedPatient?.patientId === p.patientId && (
-                    <CheckCircle2 size={18} className="text-dental-600 shrink-0" />
+                    <CheckCircle2 size={18} className="text-brand shrink-0" />
                   )}
                 </div>
               </div>
@@ -149,13 +149,13 @@ export default function Step1FindPatient({
         onClick={onToggleCreateForm}
       >
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm text-dental-700 font-medium">
+          <div className="flex items-center gap-2 text-sm text-brand font-medium">
             <UserPlus size={15} />
             {showCreateForm ? "Ẩn form tạo mới" : "Bệnh nhân chưa có trong hệ thống — tạo mới"}
           </div>
           <ChevronDown
             size={15}
-            className={`text-dental-500 transition-transform duration-200 ${showCreateForm ? "rotate-180" : ""}`}
+            className={`text-brand transition-transform duration-200 ${showCreateForm ? "rotate-180" : ""}`}
           />
         </div>
 

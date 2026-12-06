@@ -126,12 +126,12 @@ export default function PaymentDrawer({ invoice, onClose, onChanged }: PaymentDr
   return createPortal(
     <>
       <div className="fixed inset-0 z-[80] bg-neutral-900/40" onClick={() => !busy && onClose()} aria-hidden="true" />
-      <aside aria-labelledby="payment-drawer-title" className="fixed inset-y-0 right-0 z-[90] flex w-full max-w-[520px] flex-col border-l border-neutral-200 bg-surface-raised focus:outline-none">
+      <aside aria-labelledby="payment-drawer-title" className="fixed inset-y-0 right-0 z-[90] flex w-full max-w-[520px] flex-col border-l border-line bg-surface-raised focus:outline-none">
         <DialogA11y onClose={onClose} disableEscape={busy} panelIsParent />
-        <div className="flex items-start justify-between gap-3 border-b border-neutral-100 px-6 pb-4 pt-5">
+        <div className="flex items-start justify-between gap-3 border-b border-line px-6 pb-4 pt-5">
           <div className="min-w-0">
-            <p className="text-[13px] text-neutral-500">{invoice.bookingCode} · {invoice.patientCode}</p>
-            <h2 id="payment-drawer-title" className="mt-1 text-xl font-medium text-neutral-900">Thu tiền: {invoice.patientName}</h2>
+            <p className="text-[13px] text-muted">{invoice.bookingCode} · {invoice.patientCode}</p>
+            <h2 id="payment-drawer-title" className="mt-1 text-xl font-medium text-ink">Thu tiền: {invoice.patientName}</h2>
             <span className={`mt-2 inline-block ${waited >= 60 ? "badge badge-danger" : "badge badge-neutral"}`}>Đã chờ {waited >= 1440 ? `${Math.floor(waited / 1440)} ngày` : waited >= 60 ? `${Math.floor(waited / 60)} giờ ${waited % 60} phút` : `${waited} phút`}</span>
           </div>
           <button type="button" onClick={onClose} disabled={busy} aria-label="Đóng panel thu tiền" className="btn-icon h-11! w-11! shrink-0">
@@ -141,21 +141,21 @@ export default function PaymentDrawer({ invoice, onClose, onChanged }: PaymentDr
 
         <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-6 py-5">
           <section aria-labelledby="payment-items-title" className="flex flex-col gap-1">
-            <h3 id="payment-items-title" className="mb-1 text-sm font-medium text-neutral-900">Dịch vụ cần thu</h3>
+            <h3 id="payment-items-title" className="mb-1 text-sm font-medium text-ink">Dịch vụ cần thu</h3>
             {invoice.items.map(item => (
-              <div key={item.invoiceItemId} className="flex justify-between gap-3 border-b border-neutral-100 py-2.5 text-sm">
-                <span className="min-w-0"><span className="font-medium text-neutral-800">{item.serviceName || item.description}</span> <span className="tabular-nums text-neutral-500">× {item.quantity}</span></span>
-                <span className="shrink-0 tabular-nums text-neutral-800">{formatCurrency(item.subtotal)}</span>
+              <div key={item.invoiceItemId} className="flex justify-between gap-3 border-b border-line py-2.5 text-sm">
+                <span className="min-w-0"><span className="font-medium text-ink">{item.serviceName || item.description}</span> <span className="tabular-nums text-muted">× {item.quantity}</span></span>
+                <span className="shrink-0 tabular-nums text-ink">{formatCurrency(item.subtotal)}</span>
               </div>
             ))}
             <div className="flex items-baseline justify-between pt-2">
-              <span className="text-sm font-medium text-neutral-900">Cần thu</span>
-              <span className="text-2xl font-medium tabular-nums text-neutral-900">{formatCurrency(invoice.finalAmount)}</span>
+              <span className="text-sm font-medium text-ink">Cần thu</span>
+              <span className="text-2xl font-medium tabular-nums text-ink">{formatCurrency(invoice.finalAmount)}</span>
             </div>
           </section>
 
           <section aria-labelledby="payment-method-title">
-            <h3 id="payment-method-title" className="mb-2 text-sm font-medium text-neutral-900">Hình thức thanh toán</h3>
+            <h3 id="payment-method-title" className="mb-2 text-sm font-medium text-ink">Hình thức thanh toán</h3>
             {collectible ? (
               <PaymentMethodPicker
                 value={paymentMethod}
@@ -167,21 +167,21 @@ export default function PaymentDrawer({ invoice, onClose, onChanged }: PaymentDr
                 onVnPayPaid={handleVnPayPaid}
               />
             ) : (
-              <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
+              <p className="rounded-xl bg-warning-soft p-3 text-sm text-warning">
                 {invoice.collectionFlow === "POST_EXAM"
                   ? "Chờ bác sĩ bấm Hoàn thành ca khám trước khi thu tiền."
                   : "Chờ bác sĩ xác nhận khoản thu trước khi thu tiền."}
               </p>
             )}
             {vnpayActive && (
-              <p className="mt-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
+              <p className="mt-3 rounded-xl border border-line bg-surface-subtle p-3 text-xs text-muted">
                 Trong lúc giao dịch VNPay còn chờ, không thu thêm bằng tiền mặt hoặc chuyển khoản để tránh thu trùng.
               </p>
             )}
           </section>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-neutral-100 px-6 py-4">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line px-6 py-4">
           <button type="button" onClick={() => setConfirmCancel(true)} disabled={busy} className="btn btn-danger">Huỷ hoá đơn</button>
           {hasPrescription && (
             <button type="button" onClick={() => void handlePrintPrescription()} disabled={printingPrescription} className="btn btn-secondary min-h-11">

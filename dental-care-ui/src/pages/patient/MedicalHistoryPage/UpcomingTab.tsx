@@ -18,7 +18,7 @@ const fmtTime = (t?: string): string => t?.slice(0, 5) ?? "—";
 function getUpcomingStatusBadge(status: number): { label: string; cls: string } {
   switch (status) {
     case 0: return { label: "Chờ xác nhận", cls: "badge badge-warning" };
-    case 1: return { label: "Đã xác nhận",  cls: "badge badge-success" };
+    case 1: return { label: "Đã xác nhận",  cls: "badge badge-neutral" };
     default: return { label: "Không rõ",    cls: "badge" };
   }
 }
@@ -70,11 +70,11 @@ export default function UpcomingTab({ onChanged }: UpcomingTabProps) {
       <div className="space-y-3">
         {Array.from({ length: 3 }).map((_, i) => (
           <div key={i} className="card p-4 animate-pulse space-y-3">
-            <div className="h-4 bg-neutral-100 rounded w-40" />
-            <div className="h-3 bg-neutral-100 rounded w-56" />
+            <div className="h-4 bg-surface-subtle rounded w-40" />
+            <div className="h-3 bg-surface-subtle rounded w-56" />
             <div className="flex gap-2">
-              <div className="h-8 bg-neutral-100 rounded-xl w-20" />
-              <div className="h-8 bg-neutral-100 rounded-xl w-20" />
+              <div className="h-8 bg-surface-subtle rounded-xl w-20" />
+              <div className="h-8 bg-surface-subtle rounded-xl w-20" />
             </div>
           </div>
         ))}
@@ -84,10 +84,10 @@ export default function UpcomingTab({ onChanged }: UpcomingTabProps) {
 
   if (bookings.length === 0) {
     return (
-      <div className="card p-10 flex flex-col items-center text-neutral-400 text-sm">
+      <div className="card p-10 flex flex-col items-center text-muted text-sm">
         <Clock size={36} className="mb-3 opacity-30" />
         <p>Không có lịch hẹn sắp tới</p>
-        <p className="text-xs mt-1 text-neutral-300">
+        <p className="text-xs mt-1 text-placeholder">
           Các lịch PENDING và CONFIRMED sẽ hiển thị tại đây
         </p>
       </div>
@@ -97,20 +97,20 @@ export default function UpcomingTab({ onChanged }: UpcomingTabProps) {
   return (
     <>
       <div className="space-y-3">
-        <p className="text-sm text-neutral-500">{bookings.length} lịch hẹn sắp tới</p>
+        <p className="text-sm text-muted">{bookings.length} lịch hẹn sắp tới</p>
         {bookings.map(b => {
           const badge = getUpcomingStatusBadge(b.bookingStatus);
           return (
             <div key={b.bookingId} className="card p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-sm font-medium text-neutral-800">{b.serviceName}</p>
-                  <p className="text-xs text-neutral-500 mt-0.5">Mã: {b.bookingCode}</p>
+                  <p className="text-sm font-medium text-ink">{b.serviceName}</p>
+                  <p className="text-xs text-muted mt-0.5">Mã: {b.bookingCode}</p>
                 </div>
                 <span className={badge.cls}>{badge.label}</span>
               </div>
 
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-500">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
                 <span className="flex items-center gap-1">
                   <CalendarDays size={12} />
                   {fmtDate(b.workDate)}
@@ -123,7 +123,7 @@ export default function UpcomingTab({ onChanged }: UpcomingTabProps) {
               </div>
 
               {b.note && (
-                <p className="text-xs text-neutral-400 italic">Ghi chú: {b.note}</p>
+                <p className="text-xs text-muted italic">Ghi chú: {b.note}</p>
               )}
 
               <div className="flex gap-2 pt-1">
@@ -134,7 +134,7 @@ export default function UpcomingTab({ onChanged }: UpcomingTabProps) {
                   Dời lịch
                 </button>
                 <button
-                  className="text-xs py-1.5 px-3 rounded-xl border border-red-200 text-red-500 hover:bg-red-50 transition-colors"
+                  className="text-xs py-1.5 px-3 rounded-xl border border-danger/25 text-danger hover:bg-danger-soft transition-colors"
                   onClick={() => setCancelTarget(b)}
                 >
                   Hủy lịch

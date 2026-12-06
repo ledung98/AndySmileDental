@@ -16,7 +16,10 @@ import com.andysmiledental.api.dto.response.admin.AdminPendingInvoicesResponse;
 import com.andysmiledental.api.dto.response.admin.AdminRecentActivityResponse;
 import com.andysmiledental.api.dto.response.admin.AdminActionItemsResponse;
 import com.andysmiledental.api.dto.response.admin.AdminOperationsTodayResponse;
+import com.andysmiledental.api.dto.response.admin.AdminOverviewResponse;
 import com.andysmiledental.api.dto.response.admin.AdminPeakHoursResponse;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
 import com.andysmiledental.api.dto.response.admin.AdminPendingSummaryResponse;
 import com.andysmiledental.api.dto.response.admin.AdminServiceRevenueResponse;
 import com.andysmiledental.api.dto.response.admin.AdminTreatmentSummaryResponse;
@@ -96,7 +99,14 @@ public class AdminDashboardController {
     // Lấy xu hướng lịch hẹn theo ba nhóm trạng thái của các ngày gần nhất.
     @GetMapping("/booking-trend")
     public ResponseEntity<ApiResponse<AdminBookingTrendResponse>> getBookingTrend(
-            @RequestParam(defaultValue = "7") @Min(1) @Max(31) int days) {
+            @RequestParam(defaultValue = "7") @Min(1) @Max(31) int days,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        // Có from hoặc to thì lấy theo khoảng ngày (tối đa 366 ngày), bỏ qua days
+        if (from != null || to != null) {
+            return ResponseEntity.ok(ApiResponse.success("Lấy xu hướng lịch hẹn thành công",
+                    dashboardService.getBookingTrendInRange(from, to)));
+        }
         return ResponseEntity.ok(ApiResponse.success("Lấy xu hướng lịch hẹn thành công",
                 dashboardService.getBookingTrend(days)));
     }
@@ -117,13 +127,29 @@ public class AdminDashboardController {
                 dashboardService.getBookingTypeDistribution()));
     }
 
-    // Lấy các bác sĩ có doanh thu Invoice PAID cao nhất trong tháng hiện tại.
+    // Lấy các bác sĩ có doanh thu Invoice PAID cao nhất. Có from và to thì lấy theo khoảng ngày đó,
+    // không có thì giữ hành vi cũ là tháng hiện tại (tham số month).
     @GetMapping("/top-doctors")
     public ResponseEntity<ApiResponse<AdminTopDoctorsResponse>> getTopDoctors(
             @RequestParam(defaultValue = "current") String month,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "5") @Min(1) @Max(20) int limit) {
+        if (from != null || to != null) {
+            return ResponseEntity.ok(ApiResponse.success("Lấy top bác sĩ thành công",
+                    dashboardService.getTopDoctorsInRange(from, to, limit)));
+        }
         return ResponseEntity.ok(ApiResponse.success("Lấy top bác sĩ thành công",
                 dashboardService.getTopDoctors(month, limit)));
+    }
+
+    // Lấy tổng quan kỳ [from, to] so với kỳ trước cùng số ngày, kèm xu hướng theo ngày cho biểu đồ đường.
+    @GetMapping("/overview")
+    public ResponseEntity<ApiResponse<AdminOverviewResponse>> getOverview(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy tổng quan theo kỳ thành công",
+                insightService.getOverview(from, to)));
     }
 
     // Lấy invoice PENDING gần nhất để Admin theo dõi công nợ đang chờ thu.

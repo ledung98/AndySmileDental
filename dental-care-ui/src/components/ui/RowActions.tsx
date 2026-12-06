@@ -29,14 +29,14 @@ const INLINE_VARIANT_CLASS: Record<RowActionVariant, string> = {
   primary: "btn btn-primary py-1 px-2.5 text-xs",
   secondary: "btn btn-secondary py-1 px-2.5 text-xs",
   danger: "btn btn-danger py-1 px-2.5 text-xs",
-  warning: "btn py-1 px-2.5 text-xs bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 rounded-xl",
+  warning: "btn py-1 px-2.5 text-xs bg-warning-soft text-warning border border-warning/25 hover:bg-warning-soft rounded-xl",
 };
 
 const DROPDOWN_VARIANT_CLASS: Record<RowActionVariant, string> = {
-  primary: "text-teal-700 dark:text-teal-400",
-  secondary: "text-neutral-700 dark:text-neutral-600",
-  danger: "text-red-600 dark:text-red-400",
-  warning: "text-amber-600 dark:text-amber-400",
+  primary: "text-brand",
+  secondary: "text-ink",
+  danger: "text-danger",
+  warning: "text-warning",
 };
 
 export default function RowActions({ actions, mode = "inline" }: RowActionsProps) {
@@ -100,7 +100,7 @@ function DropdownMenu({ actions }: { actions: RowAction[] }) {
       <button
         ref={btnRef}
         onClick={(e) => { e.stopPropagation(); toggle(); }}
-        className="btn btn-secondary px-2.5 py-1 text-xs font-bold tracking-widest"
+        className="btn btn-secondary px-2.5 py-1 text-xs font-semibold tracking-widest"
       >
         •••
       </button>
@@ -109,7 +109,7 @@ function DropdownMenu({ actions }: { actions: RowAction[] }) {
         <div
           data-row-menu-dropdown
           style={{ position: "fixed", top: pos.top, right: pos.right, zIndex: 99999 }}
-          className="w-44 bg-surface-raised border border-neutral-200 dark:border-neutral-100 rounded-xl shadow-lg overflow-hidden"
+          className="w-44 bg-surface-raised border border-line rounded-xl shadow-lg overflow-hidden"
         >
           {actions.map((action, i) => (
             <button

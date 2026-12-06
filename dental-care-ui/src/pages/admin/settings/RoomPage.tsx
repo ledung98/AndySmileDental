@@ -114,7 +114,7 @@ export default function RoomPage() {
 
       {/* PageSizeSelect — độc lập giữa filter bar và bảng, onChange reset page về 0 */}
       <div className="flex justify-end">
-        <div className="flex items-center gap-2 text-sm text-neutral-500 whitespace-nowrap">
+        <div className="flex items-center gap-2 text-sm text-muted whitespace-nowrap">
           <span>Hiển thị</span>
           <select
             value={pageSize}
@@ -142,7 +142,7 @@ export default function RoomPage() {
           onDelete={setDeleteTarget}
           onAddFirst={() => { setEditing(null); setModalOpen(true); }}
         />
-        <div className="px-4 py-4 border-t border-neutral-200">
+        <div className="px-4 py-4 border-t border-line">
           <Pagination
             page={page}
             totalPages={totalPages}

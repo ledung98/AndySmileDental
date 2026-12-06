@@ -1,5 +1,5 @@
 import axiosInstance from './axios'
-import type { PatientDashboardInsights, DoctorInsights, ReceptionistHourlyCapacity, AdminActionItems, AdminOperationsToday, AdminPeakHours, AdminPendingSummary, AdminServiceRevenue, AdminTreatmentSummary, AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, PatientActivePlans, PatientNextBookingSummary, PatientRecentHistory, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
+import type { AdminOverview, PatientDashboardInsights, DoctorInsights, ReceptionistHourlyCapacity, AdminActionItems, AdminOperationsToday, AdminPeakHours, AdminPendingSummary, AdminServiceRevenue, AdminTreatmentSummary, AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, PatientActivePlans, PatientNextBookingSummary, PatientRecentHistory, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T }
 
@@ -34,9 +34,21 @@ export const getAdminRevenueByMonth = (year: number) =>
 export const getAdminBookingTrend = (days: number) =>
   getData<AdminBookingTrend>('/admin/dashboard/booking-trend', { days })
 
-// Lấy bác sĩ đóng góp doanh thu nhiều nhất trong tháng.
-export const getAdminTopDoctors = (limit = 5) =>
-  getData<AdminTopDoctors>('/admin/dashboard/top-doctors', { month: 'current', limit })
+// Lấy kết quả lịch hẹn theo ngày trong khoảng from/to của bộ lọc thời gian.
+export const getAdminBookingTrendInRange = (from: string, to: string) =>
+  getData<AdminBookingTrend>('/admin/dashboard/booking-trend', { from, to })
+
+// Lấy số bệnh nhân mới tháng này và tháng trước cho thẻ chỉ số.
+export const getAdminPatientSummary = () =>
+  getData<AdminPatientSummary>('/admin/dashboard/patient-summary')
+
+// Lấy tổng quan bốn chỉ số của kỳ [from, to] so với kỳ trước cùng số ngày, kèm xu hướng theo ngày.
+export const getAdminOverview = (from: string, to: string) =>
+  getData<AdminOverview>('/admin/dashboard/overview', { from, to })
+
+// Lấy bác sĩ đóng góp doanh thu nhiều nhất trong khoảng ngày, mặc định là tháng hiện tại.
+export const getAdminTopDoctors = (limit = 5, range?: { from: string; to: string }) =>
+  getData<AdminTopDoctors>('/admin/dashboard/top-doctors', range ? { from: range.from, to: range.to, limit } : { month: 'current', limit })
 
 // Lấy danh sách hoá đơn PENDING gần nhất.
 export const getAdminPendingInvoices = (limit = 10) =>

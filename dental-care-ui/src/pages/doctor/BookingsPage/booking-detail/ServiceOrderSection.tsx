@@ -75,8 +75,8 @@ export function ServiceOrderSection({
 
   return (
     <section className="card space-y-4" aria-labelledby="services-title">
-      <div className="flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
-        <h2 id="services-title" className="text-base font-medium text-neutral-800">2 · Dịch vụ và thời điểm thanh toán</h2>
+      <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
+        <h2 id="services-title" className="text-base font-medium text-ink">2 · Dịch vụ và thời điểm thanh toán</h2>
         {invoice && invoice.status > 0 && (
           <span className={`badge ${invoice.status === 2 ? "badge-success" : "badge-warning"}`}>
             {invoice.status === 2 ? "Đã thanh toán" : "Chờ thanh toán"}
@@ -88,14 +88,14 @@ export function ServiceOrderSection({
 
       {!invoice && !serviceOrder && canEdit && (
         medicalRecord ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dental-100 bg-dental-50 p-4">
-            <p className="text-sm text-dental-800">Chưa có dịch vụ nào cho ca này.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/15 bg-brand-soft p-4">
+            <p className="text-sm text-brand">Chưa có dịch vụ nào cho ca này.</p>
             <button type="button" className="btn btn-primary" disabled={creatingInvoice} onClick={handleCreateInvoice}>
               {creatingInvoice ? "Đang mở..." : "Thêm dịch vụ"}
             </button>
           </div>
         ) : (
-          <p className="text-sm text-neutral-500">Lưu phiếu khám trước khi thêm dịch vụ.</p>
+          <p className="text-sm text-muted">Lưu phiếu khám trước khi thêm dịch vụ.</p>
         )
       )}
 
@@ -201,8 +201,8 @@ function InvoiceDraftEditor({
     const active = flow === value;
     return (
       <label className={`flex cursor-pointer items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
-        disabled ? "cursor-not-allowed opacity-50 border border-neutral-200"
-          : active ? "border-2 border-dental-600 bg-dental-50 text-dental-800" : "border border-neutral-200 text-neutral-700 hover:border-dental-300"}`}>
+        disabled ? "cursor-not-allowed opacity-50 border border-line"
+          : active ? "border-2 border-brand bg-brand-soft text-brand" : "border border-line text-ink hover:border-brand/40"}`}>
         <input
           type="radio"
           name={`flow-${invoice.invoiceId}`}
@@ -245,7 +245,7 @@ function InvoiceDraftEditor({
           </button>
         </div>
       )}
-      {editable && <p className="text-xs text-neutral-500 -mt-2">Giá theo bảng giá của phòng khám.</p>}
+      {editable && <p className="text-xs text-muted -mt-2">Giá theo bảng giá của phòng khám.</p>}
 
       <div className="overflow-x-auto">
         <table className="data-table w-full">
@@ -254,7 +254,7 @@ function InvoiceDraftEditor({
           </thead>
           <tbody>
             {invoice.items.length === 0 && (
-              <tr><td colSpan={5} className="text-center text-sm text-neutral-500">Chưa có dịch vụ nào.</td></tr>
+              <tr><td colSpan={5} className="text-center text-sm text-muted">Chưa có dịch vụ nào.</td></tr>
             )}
             {invoice.items.map((item) => (
               <tr key={item.invoiceItemId}>
@@ -276,7 +276,7 @@ function InvoiceDraftEditor({
           </tbody>
         </table>
       </div>
-      <div className="flex justify-end text-sm font-medium text-neutral-800">
+      <div className="flex justify-end text-sm font-medium text-ink">
         Tổng cộng: <span className="ml-2">{formatCurrency(invoice.totalAmount)}</span>
       </div>
 
@@ -329,11 +329,11 @@ function ServiceOrderSummary({ serviceOrder }: { serviceOrder: ServiceOrderRespo
           ))}
         </tbody>
       </table>
-      <div className="flex justify-between items-center pt-2 text-sm font-medium text-neutral-600 border-t border-neutral-100">
+      <div className="flex justify-between items-center pt-2 text-sm font-medium text-muted border-t border-line">
         <span>Tổng tạm tính</span>
         <span>{formatCurrency(total)}</span>
       </div>
-      <p className="text-xs text-neutral-500">Phiếu chỉ định theo cách làm cũ, quầy lập hoá đơn chính thức.</p>
+      <p className="text-xs text-muted">Phiếu chỉ định theo cách làm cũ, quầy lập hoá đơn chính thức.</p>
     </div>
   );
 }
@@ -392,8 +392,8 @@ function MedicalRecordExportAction({
 function InvoiceSummary({ invoice }: { invoice: InvoiceResponse }) {
   return (
     <div className="space-y-2">
-      <p className="text-sm text-neutral-600">
-        Thanh toán: <span className="font-medium text-neutral-800">{invoice.collectionFlow ? FLOW_LABEL[invoice.collectionFlow] ?? "Chưa chọn" : "Chưa chọn"}</span>
+      <p className="text-sm text-muted">
+        Thanh toán: <span className="font-medium text-ink">{invoice.collectionFlow ? FLOW_LABEL[invoice.collectionFlow] ?? "Chưa chọn" : "Chưa chọn"}</span>
       </p>
       <div className="overflow-x-auto">
       <table className="data-table w-full">
@@ -417,7 +417,7 @@ function InvoiceSummary({ invoice }: { invoice: InvoiceResponse }) {
         </tbody>
       </table>
       </div>
-      <div className="flex justify-between items-center pt-2 text-sm font-medium text-neutral-800 border-t border-neutral-100">
+      <div className="flex justify-between items-center pt-2 text-sm font-medium text-ink border-t border-line">
         <span>Tổng cộng</span>
         <span>{formatCurrency(invoice.finalAmount)}</span>
       </div>
@@ -466,8 +466,8 @@ function InvoiceExportActions({
   };
 
   return (
-    <div className="border-t border-neutral-100 pt-4 space-y-3">
-      <p className="text-sm text-neutral-500">Tệp gồm phiếu khám và hoá đơn trong một file PDF.</p>
+    <div className="border-t border-line pt-4 space-y-3">
+      <p className="text-sm text-muted">Tệp gồm phiếu khám và hoá đơn trong một file PDF.</p>
       <div className="flex gap-2">
         <button type="button" className="btn btn-secondary" disabled={viewing || exporting} onClick={handleView}>
           {viewing ? "Đang tải..." : "Xem tệp"}

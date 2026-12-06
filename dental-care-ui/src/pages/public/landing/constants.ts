@@ -1,7 +1,8 @@
 // ── Hằng số dữ liệu tĩnh cho Landing Page ──
 // Tách riêng để LandingPage.tsx và các section không import lẫn nhau
 
-export const MAX_DOCTORS_DISPLAY = 6;
+// Mỗi tab khoa ở trang chủ hiện tối đa một hàng 3 thẻ, xem đủ ở /doctors
+export const MAX_DOCTORS_PER_TAB = 3;
 export const MAX_SERVICES_PER_TAB = 6;
 export const AUTO_SLIDE_INTERVAL = 5000;
 export const SLOGAN_INTERVAL = 4000;
@@ -41,12 +42,6 @@ export const HERO_SLOGANS = [
   { line1: "Chăm sóc", line2: "nụ cười của bạn." },
   { line1: "Tin tưởng từ", line2: "bước đầu tiên." },
   { line1: "Chuyên môn cao.", line2: "Tâm huyết trọn vẹn." },
-];
-
-export const TRUST_STATS = [
-  { value: "1.200+", label: "Bệnh nhân tin tưởng" },
-  { value: "5 năm", label: "Kinh nghiệm" },
-  { value: "4.9 ★", label: "Đánh giá Google" },
 ];
 
 export const WHY_US_ITEMS = [
@@ -194,4 +189,39 @@ export const STORY_CHAPTERS: StoryChapter[] = [
       "https://images.unsplash.com/photo-1606811841689-23dfddce3e95?auto=format&fit=crop&w=1920&q=85",
     motionClass: "scale-105 translate-x-2 -translate-y-2",
   },
+];
+
+// ── Trang chủ v3 ──
+// Tên khoa rút gọn cho chip lọc; khoa mới chưa có trong bảng thì giữ nguyên tên đầy đủ
+const DEPARTMENT_SHORT: Record<string, string> = {
+  "Nha khoa Tổng quát": "Tổng quát",
+  "Nha khoa Trẻ em": "Trẻ em",
+  "Nha khoa Thẩm mỹ": "Thẩm mỹ",
+  "Implant - Phục hình răng": "Implant",
+  "Chỉnh hình răng - Niềng răng": "Niềng răng",
+  "Nha chu - Phẫu thuật miệng": "Nha chu, tiểu phẫu",
+};
+export const departmentShort = (name: string) => DEPARTMENT_SHORT[name] ?? name;
+
+// Tên nhóm ở bảng giá trang chủ theo serviceType, khác nhãn quản trị cho dễ hiểu với bệnh nhân
+export const PRICE_GROUP_LABELS: Record<number, string> = {
+  0: "Tổng quát và thẩm mỹ",
+  1: "Niềng răng",
+  2: "Implant",
+  3: "Tư vấn",
+};
+
+// Phần cuống vé của ba ưu đãi, theo đúng thứ tự OFFERS
+export const OFFER_STUBS = [
+  { value: "0đ", note: "tư vấn và chụp phim" },
+  { value: "0%", note: "lãi suất trả góp" },
+  { value: "0đ", note: "phí khám khi tái khám" },
+];
+
+// Bốn chặng của một lần đến khám, theo đúng luồng đặt lịch và check-in của hệ thống
+export const JOURNEY_STEPS = [
+  { title: "Đặt lịch online", desc: "Chọn dịch vụ, bác sĩ và giờ còn trống. Không cần trả tiền trước." },
+  { title: "Nhận mã lịch hẹn", desc: "Mã hiện ngay sau khi đặt, lưu trong tài khoản của bạn." },
+  { title: "Check-in tại quầy", desc: "Đọc mã cho lễ tân, bạn vào hàng chờ của đúng bác sĩ đã chọn." },
+  { title: "Khám và thanh toán", desc: "Trả tiền mặt, chuyển khoản hoặc VNPay sau khi khám." },
 ];

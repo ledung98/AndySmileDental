@@ -122,6 +122,33 @@ public interface AdminDashboardInsightRepository extends Repository<Booking, Str
         """)
     List<TreatmentSession> findUpcomingPendingSessions(Pageable pageable);
 
+    // Doanh thu hoá đơn PAID (2) theo ngày thu tiền thực tế trong khoảng [fromTime, toTime): [ngày, tổng finalAmount].
+    // Native query vì cần CAST sang date để nhóm theo ngày.
+    @Query(value = """
+        SELECT CAST(i.paid_at AS date) AS paid_day, COALESCE(SUM(i.final_amount), 0) AS revenue
+        FROM invoice i
+        WHERE i.status = 2
+          AND i.paid_at >= :fromTime
+          AND i.paid_at < :toTime
+        GROUP BY CAST(i.paid_at AS date)
+        """, nativeQuery = true)
+    List<Object[]> sumPaidRevenueByDay(@Param("fromTime") LocalDateTime fromTime,
+                                       @Param("toTime") LocalDateTime toTime);
+
+    // Đếm lịch đã có kết quả cuối (DONE 4, CANCELLED 5, NO_SHOW 6) theo ngày khám và trạng thái trong khoảng ngày
+    // bao gồm hai đầu: [workDate, bookingStatus, count]. Chỉ tính lịch đã gắn slot (INNER JOIN doctorSchedule).
+    @Query("""
+        SELECT ds.workDate, b.bookingStatus, COUNT(b)
+        FROM Booking b
+        JOIN b.doctorSchedule ds
+        WHERE ds.workDate >= :fromDate
+          AND ds.workDate <= :toDate
+          AND b.bookingStatus IN (4, 5, 6)
+        GROUP BY ds.workDate, b.bookingStatus
+        """)
+    List<Object[]> countFinalizedBookingsByDateAndStatus(@Param("fromDate") LocalDate fromDate,
+                                                         @Param("toDate") LocalDate toDate);
+
     // Đếm lịch làm việc đang chờ Admin duyệt (confirmStatus 1) từ hôm nay trở đi
     @Query("""
         SELECT COUNT(ds) FROM DoctorSchedule ds

@@ -39,6 +39,9 @@ public interface IAdminDashboardService {
     // Lấy xu hướng lịch hẹn theo trạng thái trong số ngày gần nhất.
     AdminBookingTrendResponse getBookingTrend(int days);
 
+    // Lấy xu hướng lịch hẹn theo trạng thái trong khoảng ngày [from, to] cả hai đầu.
+    AdminBookingTrendResponse getBookingTrendInRange(java.time.LocalDate from, java.time.LocalDate to);
+
     // Lấy danh sách dịch vụ có số booking nhiều nhất của tháng hiện tại.
     AdminTopServicesResponse getTopServices(String month, int limit);
 
@@ -47,6 +50,9 @@ public interface IAdminDashboardService {
 
     // Lấy bác sĩ đóng góp doanh thu PAID nhiều nhất trong tháng hiện tại.
     AdminTopDoctorsResponse getTopDoctors(String month, int limit);
+
+    // Lấy bác sĩ đóng góp doanh thu PAID nhiều nhất trong khoảng ngày [from, to] (cả hai đầu).
+    AdminTopDoctorsResponse getTopDoctorsInRange(java.time.LocalDate from, java.time.LocalDate to, int limit);
 
     // Lấy danh sách invoice PENDING gần nhất cho bảng chờ thu.
     AdminPendingInvoicesResponse getPendingInvoices(int limit);

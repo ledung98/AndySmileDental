@@ -9,10 +9,10 @@ const INVOICE_STATUS_LABEL: Record<number, string> = {
 };
 
 const INVOICE_STATUS_BADGE: Record<number, string> = {
-  0: "badge badge-warning",
+  0: "badge badge-neutral",
   1: "badge badge-warning",
   2: "badge badge-success",
-  3: "badge badge-danger",
+  3: "badge badge-muted",
 };
 
 const PAYMENT_METHOD_LABEL: Record<number, string> = {
@@ -47,46 +47,46 @@ export default function BookingExamInvoice({ invoice }: Props) {
   return (
     <div className="card p-5 space-y-4">
       <div className="flex justify-between items-start">
-        <h3 className="font-medium text-neutral-700 text-sm">Hóa đơn</h3>
+        <h3 className="font-medium text-ink text-sm">Hóa đơn</h3>
         <span className={INVOICE_STATUS_BADGE[invoice.status] ?? "badge"}>
           {INVOICE_STATUS_LABEL[invoice.status] ?? "—"}
         </span>
       </div>
       <dl className="space-y-2 text-sm">
         <div className="flex gap-2">
-          <dt className="w-40 text-neutral-400 shrink-0">Mã hóa đơn</dt>
-          <dd className="font-mono text-xs text-neutral-600">{invoice.invoiceId}</dd>
+          <dt className="w-40 text-muted shrink-0">Mã hóa đơn</dt>
+          <dd className="font-mono text-xs text-muted">{invoice.invoiceId}</dd>
         </div>
         <div className="flex gap-2">
-          <dt className="w-40 text-neutral-400 shrink-0">Ngày lập</dt>
-          <dd className="text-neutral-800">{formatDate(invoice.createdAt)}</dd>
+          <dt className="w-40 text-muted shrink-0">Ngày lập</dt>
+          <dd className="text-ink">{formatDate(invoice.createdAt)}</dd>
         </div>
         {invoice.status === 2 && (
           <>
             <div className="flex gap-2">
-              <dt className="w-40 text-neutral-400 shrink-0">Thời gian thu</dt>
-              <dd className="text-neutral-800">{formatDateTime(invoice.paidAt)}</dd>
+              <dt className="w-40 text-muted shrink-0">Thời gian thu</dt>
+              <dd className="text-ink">{formatDateTime(invoice.paidAt)}</dd>
             </div>
             {invoice.paymentMethod != null && (
               <div className="flex gap-2">
-                <dt className="w-40 text-neutral-400 shrink-0">Phương thức</dt>
-                <dd className="text-neutral-800">{PAYMENT_METHOD_LABEL[invoice.paymentMethod] ?? "—"}</dd>
+                <dt className="w-40 text-muted shrink-0">Phương thức</dt>
+                <dd className="text-ink">{PAYMENT_METHOD_LABEL[invoice.paymentMethod] ?? "—"}</dd>
               </div>
             )}
           </>
         )}
       </dl>
       {invoice.items.length > 0 && (
-        <div className="pt-3 border-t border-neutral-100 space-y-2">
+        <div className="pt-3 border-t border-line space-y-2">
           {invoice.items.map((item) => (
             <div key={item.invoiceItemId} className="flex justify-between text-sm">
-              <span className="text-neutral-700">{item.description || item.serviceName || "—"}</span>
-              <span className="text-neutral-600">{formatCurrency(item.subtotal)}</span>
+              <span className="text-ink">{item.description || item.serviceName || "—"}</span>
+              <span className="text-muted">{formatCurrency(item.subtotal)}</span>
             </div>
           ))}
-          <div className="pt-2 border-t border-neutral-100 flex justify-between font-medium">
-            <span className="text-neutral-700">Tổng tiền</span>
-            <span className="text-dental-700">{formatCurrency(invoice.finalAmount)}</span>
+          <div className="pt-2 border-t border-line flex justify-between font-medium">
+            <span className="text-ink">Tổng tiền</span>
+            <span className="text-brand">{formatCurrency(invoice.finalAmount)}</span>
           </div>
         </div>
       )}

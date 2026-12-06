@@ -65,8 +65,8 @@ export default function NoServiceExitPanel({
       }
     };
     return (
-      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-dental-200 bg-dental-50 p-4">
-        <div className="text-sm text-dental-800">
+      <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand/25 bg-brand-soft p-4">
+        <div className="text-sm text-brand">
           <p className="font-medium">Bệnh nhân không làm dịch vụ, ra về và thu phí khám {formatCurrency(fee.unitPrice)}</p>
           <p className="mt-0.5">Thanh toán sau khám. Bấm "Hoàn thành ca" ở thanh trên để gửi quầy thu.</p>
         </div>
@@ -136,10 +136,10 @@ export default function NoServiceExitPanel({
   const feeLabel = examFeeService ? `Ra về, thu phí khám ${formatCurrency(examFeeService.price)}` : "Ra về, thu phí khám";
 
   return (
-    <div className="space-y-3 rounded-2xl border border-neutral-200 p-4">
+    <div className="space-y-3 rounded-2xl border border-line p-4">
       <div>
-        <p className="text-sm font-medium text-neutral-800">Bệnh nhân không làm dịch vụ</p>
-        <p className="mt-0.5 text-xs text-neutral-500">Chọn một cách kết thúc ca khi bệnh nhân ra về.</p>
+        <p className="text-sm font-medium text-ink">Bệnh nhân không làm dịch vụ</p>
+        <p className="mt-0.5 text-xs text-muted">Chọn một cách kết thúc ca khi bệnh nhân ra về.</p>
       </div>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-secondary" disabled={busy || Boolean(feeBlocked)}
@@ -152,7 +152,7 @@ export default function NoServiceExitPanel({
         </button>
       </div>
       {feeBlocked && (
-        <p className="flex flex-wrap items-center gap-2 text-sm text-red-700">
+        <p className="flex flex-wrap items-center gap-2 text-sm text-danger">
           <span>{feeBlocked}</span>
           {blocked?.goToRecord && (
             <button type="button" className="font-medium underline" onClick={onGoToRecord}>Đến bước 1</button>
@@ -177,11 +177,11 @@ export default function NoServiceExitPanel({
           <DialogA11y onClose={() => setShowNoCharge(false)} disableEscape={busy} />
           <div role="dialog" aria-modal="true" aria-labelledby="no-charge-title" className="card w-full max-w-lg space-y-4 p-5">
             <div>
-              <h2 id="no-charge-title" className="text-lg font-medium text-neutral-900">Ra về, không thu phí</h2>
-              <p className="mt-1 text-sm text-neutral-500">Ca khám chuyển sang hoàn thành và không tạo hóa đơn.</p>
+              <h2 id="no-charge-title" className="text-lg font-medium text-ink">Ra về, không thu phí</h2>
+              <p className="mt-1 text-sm text-muted">Ca khám chuyển sang hoàn thành và không tạo hóa đơn.</p>
             </div>
             <div>
-              <label className="form-label" htmlFor="no-charge-reason">Lý do <span className="text-red-500">*</span></label>
+              <label className="form-label" htmlFor="no-charge-reason">Lý do <span className="text-danger">*</span></label>
               <select id="no-charge-reason" className="form-input" value={reason}
                 onChange={(event) => setReason(event.target.value as NoChargeReason | "")}>
                 <option value="">Chọn lý do</option>
@@ -190,7 +190,7 @@ export default function NoServiceExitPanel({
             </div>
             {reason === "OTHER" && (
               <div>
-                <label className="form-label" htmlFor="no-charge-note">Ghi chú <span className="text-red-500">*</span></label>
+                <label className="form-label" htmlFor="no-charge-note">Ghi chú <span className="text-danger">*</span></label>
                 <textarea id="no-charge-note" className="form-input min-h-24" value={note} onChange={(event) => setNote(event.target.value)} />
               </div>
             )}

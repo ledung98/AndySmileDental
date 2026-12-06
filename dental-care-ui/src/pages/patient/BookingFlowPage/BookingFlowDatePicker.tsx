@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Zap } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { getPublicAvailability } from "../../../api/bookingPublicApi";
 import type { AvailabilityDay } from "../../../api/bookingPublicApi";
 import {
@@ -36,7 +36,7 @@ interface DayInfo {
   low: boolean;
 }
 
-// Bộ chọn ngày theo canvas: nút "Lịch sớm nhất", dải 7 ngày có số khung trống, lịch tháng và nút nhảy nhanh
+// Bộ chọn ngày theo canvas: dải 7 ngày có số khung trống, lịch tháng và nút nhảy nhanh
 // cho bệnh nhân được dặn quay lại sau vài tuần hoặc vài tháng (niềng răng, implant)
 export default function BookingFlowDatePicker({
   serviceId,
@@ -49,7 +49,6 @@ export default function BookingFlowDatePicker({
   const [dayMap, setDayMap] = useState<Map<string, AvailabilityDay>>(new Map());
   const [loadedUntil, setLoadedUntil] = useState<string | null>(null);
   const [lastOpenDate, setLastOpenDate] = useState<string | null>(null);
-  const [earliest, setEarliest] = useState<{ date: string; time: string } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [mode, setMode] = useState<"week" | "month">("week");
@@ -81,7 +80,6 @@ export default function BookingFlowDatePicker({
         if (reset) {
           const first = data.earliestDate && data.earliestTime
             ? { date: data.earliestDate, time: data.earliestTime } : null;
-          setEarliest(first);
           // Ngày đang chọn không có khung trống thì nhảy sang ngày sớm nhất có lịch
           const current = valueRef.current;
           const currentHasSlot = data.days.some((d) => d.workDate === current);
@@ -131,7 +129,7 @@ export default function BookingFlowDatePicker({
     // Không tải được tóm tắt: vẫn cho chọn ngày như trước, danh sách bác sĩ hoặc khung giờ sẽ cho biết còn chỗ không
     if (error && !dayMap.has(iso)) return { label: "Xem", short: "Xem", disabled: false, low: false };
     const day = dayMap.get(iso);
-    if (day) return { label: `${day.slotCount} khung`, short: String(day.slotCount), disabled: false, low: day.slotCount <= 2 };
+    if (day) return { label: `Còn ${day.slotCount} giờ khám trống`, short: String(day.slotCount), disabled: false, low: day.slotCount <= 2 };
     if (!loadedUntil || iso > loadedUntil) return { label: "...", short: "...", disabled: true, low: false };
     if (!lastOpenDate || iso > lastOpenDate) return { label: "Chưa mở", short: "Chưa mở", disabled: true, low: false };
     return { label: "Không có lịch", short: "Hết", disabled: true, low: false };
@@ -181,19 +179,19 @@ export default function BookingFlowDatePicker({
       "rounded-xl border flex flex-col items-center transition-colors",
       compact ? "py-1.5 px-0.5 min-h-14" : "py-2.5 px-1 min-h-[4.5rem]",
       selected
-        ? "border-dental-500 bg-dental-50 text-dental-800 dark:bg-dental-500/15 dark:text-dental-100"
+        ? "border-brand bg-brand-soft text-brand"
         : info.disabled
-          ? "border-neutral-100 bg-neutral-50 text-neutral-400 cursor-not-allowed"
-          : "border-neutral-200 bg-white text-neutral-800 hover:border-dental-300 hover:bg-dental-50/50 dark:hover:bg-dental-500/10",
+          ? "border-line bg-surface-subtle text-muted cursor-not-allowed"
+          : "border-line bg-surface-raised text-ink hover:border-brand/40 hover:bg-brand-soft/50",
     ].join(" ");
   };
 
   const metaClass = (iso: string, info: DayInfo) =>
     iso === value
-      ? "text-dental-700 dark:text-dental-200"
+      ? "text-brand"
       : info.low
-        ? "text-amber-700 dark:text-amber-300"
-        : "text-neutral-500";
+        ? "text-warning"
+        : "text-muted";
 
   const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const canPrevWeek = weekStart > today;
@@ -203,21 +201,9 @@ export default function BookingFlowDatePicker({
 
   return (
     <div className="space-y-3">
-      {/* Lịch sớm nhất */}
       <div className="flex flex-wrap items-center gap-2">
-        {earliest ? (
-          <button
-            type="button"
-            className="btn btn-secondary text-xs min-h-9"
-            onClick={() => select(earliest.date)}
-          >
-            <Zap size={13} className="text-dental-500" aria-hidden="true" />
-            Lịch sớm nhất: {fmtLongDate(earliest.date).replace(/\/\d{4}$/, "")}, {earliest.time.slice(0, 5)}
-          </button>
-        ) : (
-          !loading && !error && (
-            <p className="text-xs text-neutral-500">Chưa có khung trống trong {FETCH_DAYS} ngày tới.</p>
-          )
+        {!loading && !error && loadedUntil && dayMap.size === 0 && (
+          <p className="text-xs text-muted">Chưa có giờ khám trống trong {FETCH_DAYS} ngày tới.</p>
         )}
         <button
           type="button"
@@ -231,9 +217,9 @@ export default function BookingFlowDatePicker({
       </div>
 
       {error && (
-        <div className="flex items-center gap-2 text-xs text-neutral-600">
+        <div className="flex items-center gap-2 text-xs text-muted">
           Không tải được lịch còn trống.
-          <button type="button" className="text-dental-700 underline" onClick={() => loadRange(today, true)}>
+          <button type="button" className="text-brand underline" onClick={() => loadRange(today, true)}>
             Tải lại
           </button>
         </div>
@@ -246,7 +232,7 @@ export default function BookingFlowDatePicker({
             aria-label="Tuần trước"
             disabled={!canPrevWeek}
             onClick={() => setWeekStart(addDays(weekStart, -7) < today ? today : addDays(weekStart, -7))}
-            className="shrink-0 w-8 rounded-xl border border-neutral-200 flex items-center justify-center text-neutral-500 hover:border-dental-300 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="shrink-0 w-8 rounded-xl border border-line flex items-center justify-center text-muted hover:border-brand/40 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <ChevronLeft size={16} />
           </button>
@@ -278,35 +264,35 @@ export default function BookingFlowDatePicker({
             aria-label="Tuần sau"
             disabled={!canNextWeek}
             onClick={() => setWeekStart(addDays(weekStart, 7))}
-            className="shrink-0 w-8 rounded-xl border border-neutral-200 flex items-center justify-center text-neutral-500 hover:border-dental-300 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="shrink-0 w-8 rounded-xl border border-line flex items-center justify-center text-muted hover:border-brand/40 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             <ChevronRight size={16} />
           </button>
         </div>
       ) : (
-        <div className="rounded-2xl border border-neutral-200 p-3 space-y-2">
+        <div className="rounded-2xl border border-line p-3 space-y-2">
           <div className="flex items-center justify-between">
             <button
               type="button"
               aria-label="Tháng trước"
               disabled={!canPrevMonth}
               onClick={() => setMonthAnchor(addMonths(monthAnchor, -1))}
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-500 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ChevronLeft size={16} />
             </button>
-            <p className="text-sm font-medium text-neutral-800" aria-live="polite">{fmtMonthTitle(monthAnchor)}</p>
+            <p className="text-sm font-medium text-ink" aria-live="polite">{fmtMonthTitle(monthAnchor)}</p>
             <button
               type="button"
               aria-label="Tháng sau"
               disabled={!canNextMonth}
               onClick={() => setMonthAnchor(addMonths(monthAnchor, 1))}
-              className="w-9 h-9 rounded-lg flex items-center justify-center text-neutral-500 hover:bg-neutral-100 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-9 h-9 rounded-lg flex items-center justify-center text-muted hover:bg-surface-subtle disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ChevronRight size={16} />
             </button>
           </div>
-          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-neutral-500" aria-hidden="true">
+          <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-muted" aria-hidden="true">
             {["T2", "T3", "T4", "T5", "T6", "T7", "CN"].map((d) => <span key={d}>{d}</span>)}
           </div>
           <div role="group" aria-label={`Chọn ngày khám trong ${fmtMonthTitle(monthAnchor)}`} className="grid grid-cols-7 gap-1">
@@ -338,15 +324,15 @@ export default function BookingFlowDatePicker({
 
       {/* Nhảy nhanh cho lịch hẹn xa */}
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs text-neutral-500">Đi nhanh tới:</span>
+        <span className="text-xs text-muted">Đi nhanh tới:</span>
         {quickJumps.map((q) => (
           <button
             key={q.label}
             type="button"
             onClick={() => jumpTo(q.target)}
-            className="text-xs rounded-full border border-neutral-200 px-3 min-h-8 text-neutral-600 hover:border-dental-300 hover:text-dental-700"
+            className="text-xs rounded-full border border-line px-3 min-h-8 text-muted hover:border-brand/40 hover:text-brand"
           >
-            {q.label} <span className="text-neutral-400">({fmtDayMonth(q.target)})</span>
+            {q.label} <span className="text-muted">({fmtDayMonth(q.target)})</span>
           </button>
         ))}
       </div>

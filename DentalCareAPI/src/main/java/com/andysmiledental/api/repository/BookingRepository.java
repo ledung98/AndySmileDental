@@ -37,6 +37,13 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
             "AND b.bookingStatus IN (1, 2, 3, 4, 6, 7)")
     long countReservationsByScheduleId(@Param("scheduleId") String scheduleId);
 
+    // Đếm booking thực của nhiều khung trong một truy vấn để dựng bảng dời lịch.
+    @Query("SELECT b.doctorSchedule.doctorScheduleId, COUNT(b) FROM Booking b " +
+            "WHERE b.doctorSchedule.doctorScheduleId IN :scheduleIds " +
+            "AND b.bookingStatus IN (1, 2, 3, 4, 6, 7) " +
+            "GROUP BY b.doctorSchedule.doctorScheduleId")
+    List<Object[]> countReservationsByScheduleIds(@Param("scheduleIds") java.util.Collection<String> scheduleIds);
+
     // Lấy tất cả booking của một patientProfile
     List<Booking> findByPatientProfile(PatientProfile patientProfile);
 
@@ -72,6 +79,37 @@ public interface BookingRepository extends JpaRepository<Booking, String> {
             @Param("status") Integer status,
             @Param("bookingCode") String bookingCode,
             @Param("patientName") String patientName,
+            @Param("workDate") LocalDate workDate,
+            Pageable pageable
+    );
+
+    // Lễ tân gõ một ô tìm kiếm: khớp mã booking hoặc tên bệnh nhân.
+    @NativeQuery(value = """
+        SELECT b.* FROM booking b
+        JOIN patient_profile pp ON pp.patient_profile_id = b.patient_profile_id
+        JOIN patient p ON p.patient_id = pp.patient_id
+        LEFT JOIN doctor_schedule ds ON ds.doctor_schedule_id = b.doctor_schedule_id
+        WHERE (CAST(:status AS text) IS NULL OR b.booking_status = CAST(:status AS integer))
+          AND (CAST(:keyword AS text) IS NULL
+               OR b.booking_code ILIKE CONCAT('%', :keyword, '%')
+               OR p.full_name ILIKE CONCAT('%', :keyword, '%'))
+          AND (CAST(:workDate AS text) IS NULL OR ds.work_date = CAST(:workDate AS date))
+        ORDER BY b.created_at DESC
+        """,
+        countQuery = """
+        SELECT COUNT(*) FROM booking b
+        JOIN patient_profile pp ON pp.patient_profile_id = b.patient_profile_id
+        JOIN patient p ON p.patient_id = pp.patient_id
+        LEFT JOIN doctor_schedule ds ON ds.doctor_schedule_id = b.doctor_schedule_id
+        WHERE (CAST(:status AS text) IS NULL OR b.booking_status = CAST(:status AS integer))
+          AND (CAST(:keyword AS text) IS NULL
+               OR b.booking_code ILIKE CONCAT('%', :keyword, '%')
+               OR p.full_name ILIKE CONCAT('%', :keyword, '%'))
+          AND (CAST(:workDate AS text) IS NULL OR ds.work_date = CAST(:workDate AS date))
+        """)
+    Page<Booking> searchBookingsByKeyword(
+            @Param("status") Integer status,
+            @Param("keyword") String keyword,
             @Param("workDate") LocalDate workDate,
             Pageable pageable
     );

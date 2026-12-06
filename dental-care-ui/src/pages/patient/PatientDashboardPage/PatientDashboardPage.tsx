@@ -52,10 +52,10 @@ export default function PatientDashboardPage() {
     <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 animate-fadeIn sm:px-6 lg:px-8">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[13px] font-medium text-neutral-500">
+          <p className="text-[13px] font-medium text-muted">
             {new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" })}
           </p>
-          <h1 className="mt-1 text-2xl font-medium tracking-tight text-neutral-900">
+          <h1 className="mt-1 text-2xl font-medium tracking-tight text-ink">
             {firstName ? `Chào ${firstName}` : "Tổng quan"}{summary && insights ? status : ""}
           </h1>
         </div>

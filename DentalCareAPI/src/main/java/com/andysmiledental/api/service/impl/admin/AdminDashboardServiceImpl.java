@@ -244,9 +244,30 @@ public class AdminDashboardServiceImpl implements IAdminDashboardService {
     @Transactional(readOnly = true)
     public AdminBookingTrendResponse getBookingTrend(int days) {
         LocalDate today = LocalDate.now();
-        LocalDate startDate = today.minusDays(days - 1L);
+        return buildBookingTrend(today.minusDays(days - 1L), today);
+    }
+
+    // Lấy xu hướng lịch hẹn theo ngày trong khoảng [from, to] cả hai đầu, tối đa 366 ngày.
+    @Override
+    @Transactional(readOnly = true)
+    public AdminBookingTrendResponse getBookingTrendInRange(LocalDate from, LocalDate to) {
+        if (from == null || to == null) {
+            throw new BadRequestException("Cần truyền đủ cả from và to");
+        }
+        if (from.isAfter(to)) {
+            throw new BadRequestException("Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc");
+        }
+        if (java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1 > 366) {
+            throw new BadRequestException("Khoảng thời gian tối đa 366 ngày");
+        }
+        return buildBookingTrend(from, to);
+    }
+
+    // Dựng chuỗi xu hướng theo ngày cho khoảng [startDate, endDate], ngày trống trả về 0.
+    private AdminBookingTrendResponse buildBookingTrend(LocalDate startDate, LocalDate endDate) {
+        int days = (int) (java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) + 1);
         Map<LocalDate, long[]> countsByDate = new HashMap<>();
-        for (Object[] row : bookingRepository.countBookingsByWorkDateAndStatus(startDate, today)) {
+        for (Object[] row : bookingRepository.countBookingsByWorkDateAndStatus(startDate, endDate)) {
             LocalDate date = (LocalDate) row[0];
             int status = ((Number) row[1]).intValue();
             long[] counts = countsByDate.computeIfAbsent(date, ignored -> new long[5]);
@@ -322,9 +343,28 @@ public class AdminDashboardServiceImpl implements IAdminDashboardService {
     @Transactional(readOnly = true)
     public AdminTopDoctorsResponse getTopDoctors(String month, int limit) {
         validateCurrentMonth(month);
-        LocalDate today = LocalDate.now();
-        LocalDate startOfMonth = today.withDayOfMonth(1);
-        LocalDate startOfNextMonth = startOfMonth.plusMonths(1);
+        LocalDate startOfMonth = LocalDate.now().withDayOfMonth(1);
+        return buildTopDoctors(startOfMonth, startOfMonth.plusMonths(1), limit);
+    }
+
+    // Lấy top bác sĩ theo doanh thu PAID trong khoảng ngày [from, to], cả hai đầu đều được tính (tối đa 366 ngày).
+    @Override
+    @Transactional(readOnly = true)
+    public AdminTopDoctorsResponse getTopDoctorsInRange(LocalDate from, LocalDate to, int limit) {
+        if (from == null || to == null) {
+            throw new BadRequestException("Cần truyền đủ cả from và to");
+        }
+        if (from.isAfter(to)) {
+            throw new BadRequestException("Ngày bắt đầu phải nhỏ hơn hoặc bằng ngày kết thúc");
+        }
+        if (java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1 > 366) {
+            throw new BadRequestException("Khoảng thời gian tối đa 366 ngày");
+        }
+        return buildTopDoctors(from, to.plusDays(1), limit);
+    }
+
+    // Dựng bảng top bác sĩ cho khoảng [startOfMonth, startOfNextMonth) rồi bổ sung số buổi DONE và điểm đánh giá.
+    private AdminTopDoctorsResponse buildTopDoctors(LocalDate startOfMonth, LocalDate startOfNextMonth, int limit) {
         List<Object[]> rawDoctors = invoiceRepository.findTopDoctorsByPaidRevenue(
                 startOfMonth.atStartOfDay(), startOfNextMonth.atStartOfDay(), PageRequest.of(0, limit));
         List<String> staffIds = rawDoctors.stream().map(row -> (String) row[0]).toList();
@@ -348,7 +388,7 @@ public class AdminDashboardServiceImpl implements IAdminDashboardService {
                         .build())
                 .toList();
         return AdminTopDoctorsResponse.builder()
-                .month(today.getMonthValue()).year(today.getYear()).doctors(doctors).build();
+                .month(startOfMonth.getMonthValue()).year(startOfMonth.getYear()).doctors(doctors).build();
     }
 
     // Lấy invoice PENDING gần nhất, dùng updatedAt là thời điểm chuyển từ DRAFT sang PENDING.

@@ -111,7 +111,7 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
       const res = await getRescheduleSlots(booking.bookingId, date);
       setSlots(res.data.data);
     } catch (err) {
-      toast.error(getErrorMessage(err, "Không thể tải danh sách khung giờ"));
+      toast.error(getErrorMessage(err, "Không thể tải danh sách giờ khám"));
       setSlots([]);
     } finally {
       setLoadingSlots(false);
@@ -131,16 +131,16 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
       <DialogA11y onClose={onClose} />
       <div className="bg-surface-raised rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div>
-          <h2 className="text-base font-medium text-neutral-800">{title}</h2>
-          <p className="text-xs text-neutral-500 mt-0.5">
+          <h2 className="text-base font-medium text-ink">{title}</h2>
+          <p className="text-xs text-muted mt-0.5">
             Mã lịch hẹn: {booking.bookingCode}
             {booking.doctorName ? ` · ${booking.doctorName}` : ""}
           </p>
         </div>
 
-        <div className="flex items-start gap-2 bg-dental-50 border border-dental-100 rounded-xl px-3 py-2">
-          <AlertCircle size={14} className="text-dental-600 shrink-0 mt-0.5" />
-          <p className="text-xs text-dental-800">
+        <div className="flex items-start gap-2 bg-brand-soft border border-brand/15 rounded-xl px-3 py-2">
+          <AlertCircle size={14} className="text-brand shrink-0 mt-0.5" />
+          <p className="text-xs text-brand">
             {booking.suggestedDate ? (
               <>
                 Bác sĩ hẹn tái khám khoảng{" "}
@@ -171,25 +171,25 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
                   type="button"
                   aria-pressed={selected}
                   aria-label={`${fmtDateShort(iso)}${suggested ? ", ngày bác sĩ hẹn" : ""}${
-                    count === undefined || count < 0 ? "" : empty ? ", hết khung" : `, ${count} khung trống`}`}
+                    count === undefined || count < 0 ? "" : empty ? ", đã kín lịch" : `, còn ${count} giờ khám trống`}`}
                   disabled={empty && !selected}
                   onClick={() => { userPickedRef.current = true; setSelectedDate(iso); }}
                   className={[
                     "rounded-xl border py-1.5 flex flex-col items-center min-h-14 transition-colors",
                     selected
-                      ? "border-dental-500 bg-dental-50 text-dental-800 dark:bg-dental-500/15 dark:text-dental-100"
+                      ? "border-brand bg-brand-soft text-brand"
                       : empty
-                        ? "border-neutral-100 bg-neutral-50 text-neutral-400 cursor-not-allowed"
-                        : "border-neutral-200 text-neutral-700 hover:border-dental-300",
+                        ? "border-line bg-surface-subtle text-muted cursor-not-allowed"
+                        : "border-line text-ink hover:border-brand/40",
                   ].join(" ")}
                 >
                   <span className="text-[11px] font-medium">{dowShort(iso)}</span>
                   <span className="text-sm font-semibold tabular-nums">{fmtDayMonth(iso)}</span>
                   {suggested ? (
-                    <span className="text-[9px] text-dental-700 dark:text-dental-200">Bác sĩ hẹn</span>
+                    <span className="text-[9px] text-brand">Bác sĩ hẹn</span>
                   ) : count !== undefined && count >= 0 ? (
-                    <span className={`text-[9px] tabular-nums ${empty ? "" : "text-dental-700 dark:text-dental-200"}`}>
-                      {empty ? "Hết" : `${count} khung`}
+                    <span className={`text-[9px] tabular-nums ${empty ? "" : "text-brand"}`}>
+                      {empty ? "Kín lịch" : `Còn ${count} giờ`}
                     </span>
                   ) : null}
                 </button>
@@ -199,19 +199,19 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
         </div>
 
         <div role="group" aria-labelledby="reschedule-slot-label">
-          <p id="reschedule-slot-label" className="form-label">Chọn khung giờ</p>
+          <p id="reschedule-slot-label" className="form-label">Chọn giờ khám</p>
           {loadingSlots && (
             <div className="grid grid-cols-2 gap-2">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-12 bg-neutral-100 rounded-xl animate-pulse" />
+                <div key={i} className="h-12 bg-surface-subtle rounded-xl animate-pulse" />
               ))}
             </div>
           )}
           {!loadingSlots && slots.length === 0 && (
-            <p className="text-sm text-neutral-500 text-center py-4">
+            <p className="text-sm text-muted text-center py-4">
               {dayCounts && Object.values(dayCounts).every((c) => c === 0)
-                ? "Bác sĩ chưa mở khung giờ nào trong khoảng này. Vui lòng liên hệ phòng khám để được xếp lịch."
-                : "Bác sĩ chưa có khung giờ trống trong ngày này. Thử ngày khác trong khoảng cho phép."}
+                ? "Bác sĩ chưa mở giờ khám nào trong khoảng này. Vui lòng liên hệ phòng khám để được xếp lịch."
+                : "Bác sĩ chưa có giờ khám trống trong ngày này. Thử ngày khác trong khoảng cho phép."}
             </p>
           )}
           {!loadingSlots && slots.length > 0 && (
@@ -230,20 +230,20 @@ export default function RescheduleModal({ booking, submitting, onConfirm, onClos
                     className={[
                       "rounded-xl border px-3 py-2 text-left transition-colors min-h-11",
                       isPast
-                        ? "border-neutral-200 bg-neutral-50 opacity-50 cursor-not-allowed"
+                        ? "border-line bg-surface-subtle opacity-50 cursor-not-allowed"
                         : selected
-                          ? "border-dental-500 bg-dental-50"
-                          : "border-neutral-200 hover:border-dental-300",
+                          ? "border-brand bg-brand-soft"
+                          : "border-line hover:border-brand/40",
                     ].join(" ")}
                   >
-                    <p className="text-xs font-medium text-neutral-700">
+                    <p className="text-xs font-medium text-ink">
                       {fmtTime(slot.startTime)}
                     </p>
-                    <p className="text-xs text-neutral-500 mt-0.5">
+                    <p className="text-xs text-muted mt-0.5">
                       {isPast ? "Đã qua giờ" : `${slot.remainingSlots} chỗ còn trống`}
                     </p>
                     {slot.roomName && (
-                      <p className="text-xs text-neutral-500">{slot.roomName}</p>
+                      <p className="text-xs text-muted">{slot.roomName}</p>
                     )}
                   </button>
                 );

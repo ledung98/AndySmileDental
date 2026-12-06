@@ -39,15 +39,15 @@ import { isExamFeeDraft, isExamFeeService } from "../../../../utils/examFee";
 function SideAccordion({ title, children }: { title: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
-    <div className="border border-neutral-100 rounded-xl overflow-hidden">
+    <div className="border border-line rounded-xl overflow-hidden">
       <button
         type="button"
         aria-expanded={open}
-        className="flex items-center justify-between w-full px-3 py-2.5 bg-neutral-50 hover:bg-neutral-100 transition-colors"
+        className="flex items-center justify-between w-full px-3 py-2.5 bg-surface-subtle hover:bg-surface-subtle transition-colors"
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="text-xs font-medium text-neutral-600 uppercase tracking-wide">{title}</span>
-        <span className="text-neutral-500 text-xs">{open ? "Thu gọn" : "Mở"}</span>
+        <span className="text-xs font-medium text-muted uppercase tracking-wide">{title}</span>
+        <span className="text-muted text-xs">{open ? "Thu gọn" : "Mở"}</span>
       </button>
       {open && <div className="p-3">{children}</div>}
     </div>
@@ -315,7 +315,7 @@ export default function BookingDetailPage() {
   if (loading) {
     return (
       <div className="p-8 space-y-4">
-        {[1, 2, 3].map((i) => <div key={i} className="card animate-pulse h-24 bg-neutral-100" />)}
+        {[1, 2, 3].map((i) => <div key={i} className="card animate-pulse h-24 bg-surface-subtle" />)}
       </div>
     );
   }
@@ -396,13 +396,13 @@ export default function BookingDetailPage() {
           <div className="flex items-center gap-3 min-w-0">
             <button type="button" className="btn btn-secondary" onClick={() => navigate(-1)}>Hàng đợi</button>
             <div className="min-w-0">
-              <h1 className="text-lg font-medium text-neutral-900 leading-tight">
+              <h1 className="text-lg font-medium text-ink leading-tight">
                 {booking.patientName}
-                <span className="ml-2 text-sm font-normal text-neutral-500">
+                <span className="ml-2 text-sm font-normal text-muted">
                   {age != null ? `${age} tuổi · ` : ""}{booking.patientCode}
                 </span>
               </h1>
-              <p className="text-xs text-neutral-500 mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 {fmtDate(booking.scheduledDate)} · {fmtTime(booking.startTime)} đến {fmtTime(booking.endTime)}
                 {booking.roomName ? ` · ${booking.roomName}` : ""} · {booking.serviceName} · {booking.bookingCode}
               </p>
@@ -416,7 +416,7 @@ export default function BookingDetailPage() {
         </div>
 
         {showClinicalBlocks || status === 2 ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
             <ol aria-label="Tiến trình ca khám" className="flex flex-wrap items-center gap-2">
               {STEP_LABELS.map((label, index) => {
                 const n = index + 1;
@@ -426,9 +426,9 @@ export default function BookingDetailPage() {
                   <li
                     key={label}
                     aria-current={current ? "step" : undefined}
-                    className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm ${current ? "bg-dental-50 font-medium text-dental-800" : done ? "text-neutral-700" : "text-neutral-500"}`}
+                    className={`flex items-center gap-2 rounded-full py-1 pl-1 pr-3 text-sm ${current ? "bg-brand-soft font-medium text-brand" : done ? "text-ink" : "text-muted"}`}
                   >
-                    <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${done || current ? "bg-dental-700 text-white" : "border border-neutral-300"}`}>
+                    <span className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${done || current ? "bg-brand-hover text-on-brand" : "border border-line"}`}>
                       {done ? <Check size={13} aria-hidden="true" /> : n}
                     </span>
                     {label}
@@ -438,7 +438,7 @@ export default function BookingDetailPage() {
             </ol>
             {mainAction && (
               <div className="flex flex-wrap items-center gap-3">
-                <span className="text-xs text-neutral-500">{mainAction.hint}</span>
+                <span className="text-xs text-muted">{mainAction.hint}</span>
                 <button type="button" className="btn btn-primary" disabled={actionLoading || mainAction.disabled}
                   onClick={() => {
                     if (mainAction.kind === "accept") void handleAccept();
@@ -451,7 +451,7 @@ export default function BookingDetailPage() {
             )}
           </div>
         ) : (
-          <p className="border-t border-neutral-100 pt-3 text-sm text-neutral-500">Trạng thái: {BOOKING_STATUS_LABEL[status]}</p>
+          <p className="border-t border-line pt-3 text-sm text-muted">Trạng thái: {BOOKING_STATUS_LABEL[status]}</p>
         )}
       </header>
 
@@ -460,18 +460,18 @@ export default function BookingDetailPage() {
       )}
 
       {booking.note && status === 2 && (
-        <p className="rounded-xl border border-neutral-200 bg-surface-subtle px-4 py-3 text-sm text-neutral-700">
+        <p className="rounded-xl border border-line bg-surface-subtle px-4 py-3 text-sm text-ink">
           Ghi chú khi đặt lịch: {booking.note}
         </p>
       )}
 
       {atDesk && (
-        <div role="status" className="rounded-xl border border-yellow-200 bg-yellow-50 px-4 py-3 text-sm font-medium text-yellow-800 dark:border-yellow-800 dark:bg-yellow-800/30 dark:text-yellow-200">
+        <div role="status" className="rounded-xl border border-warning/25 bg-warning-soft px-4 py-3 text-sm font-medium text-warning">
           Bệnh nhân đang ở quầy. Màn hình tự cập nhật khi quầy xác nhận.
         </div>
       )}
       {paidPre && !clinicalDone && (
-        <div role="status" className="rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-800/30 dark:text-green-200">
+        <div role="status" className="rounded-xl border border-success/25 bg-success-soft px-4 py-3 text-sm font-medium text-success">
           Đã thanh toán. Có thể bắt đầu thủ thuật.
         </div>
       )}
@@ -479,7 +479,7 @@ export default function BookingDetailPage() {
       {status === 7 && invoice?.status === 1 && !invoice.collectionFlow && (
         <section className="card space-y-3">
           <p className="font-medium">Khoản thu cũ chưa chọn thời điểm thanh toán</p>
-          <p className="text-sm text-neutral-600">Bác sĩ phụ trách cần chọn trước khi quầy thu.</p>
+          <p className="text-sm text-muted">Bác sĩ phụ trách cần chọn trước khi quầy thu.</p>
           <label className="form-label" htmlFor="legacy-flow">Thời điểm thanh toán</label>
           <select id="legacy-flow" className="form-input" value={legacyFlow}
             onChange={(event) => { setLegacyFlow(event.target.value as typeof legacyFlow); classifyKey.current = null; }}>
@@ -519,26 +519,26 @@ export default function BookingDetailPage() {
           {showClinicalBlocks && !recordError && medicalRecord && (
             <section className="card space-y-4" aria-labelledby="xray-title">
               <div>
-                <h2 id="xray-title" className="text-base font-medium text-neutral-800">Phim X-quang</h2>
+                <h2 id="xray-title" className="text-base font-medium text-ink">Phim X-quang</h2>
                 {attachmentMode !== "edit" && (
-                  <p className="mt-0.5 text-xs text-neutral-500">
+                  <p className="mt-0.5 text-xs text-muted">
                     {attachmentMode === "amend" ? "Ca đã hoàn thành, thêm hoặc xoá ảnh cần lý do." : "Hồ sơ đã khoá, chỉ xem."}
                   </p>
                 )}
               </div>
               {attachmentMode === "amend" && (
                 <div>
-                  <label className="form-label" htmlFor="xray-reason">Lý do bổ sung <span className="text-red-500">*</span></label>
+                  <label className="form-label" htmlFor="xray-reason">Lý do bổ sung <span className="text-danger">*</span></label>
                   <input
                     id="xray-reason"
                     ref={xrayReasonRef}
-                    className={`form-input ${xrayReasonError ? "border-red-400!" : ""}`}
+                    className={`form-input ${xrayReasonError ? "border-danger!" : ""}`}
                     value={xrayReason}
                     aria-invalid={xrayReasonError || undefined}
                     onChange={(e) => { setXrayReason(e.target.value); if (xrayReasonError) setXrayReasonError(false); }}
                     placeholder="Ví dụ: Bổ sung phim chụp lại sau thủ thuật"
                   />
-                  {xrayReasonError && <p className="mt-1 text-xs text-red-600">Nhập lý do trước khi thêm hoặc xoá ảnh.</p>}
+                  {xrayReasonError && <p className="mt-1 text-xs text-danger">Nhập lý do trước khi thêm hoặc xoá ảnh.</p>}
                 </div>
               )}
               {attachmentMode !== "view" && (
@@ -612,11 +612,11 @@ export default function BookingDetailPage() {
         <aside className="space-y-3 xl:sticky xl:top-40">
           {isInProgress && (
             <section className="card space-y-2" aria-labelledby="checks-title">
-              <h2 id="checks-title" className="text-sm font-medium text-neutral-800">Trước khi hoàn thành</h2>
+              <h2 id="checks-title" className="text-sm font-medium text-ink">Trước khi hoàn thành</h2>
               <ul className="space-y-1.5">
                 {checks.map((c) => (
-                  <li key={c.label} className={`flex items-center gap-2 text-sm ${c.ok ? "text-neutral-700" : "text-red-700"}`}>
-                    <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${c.ok ? "bg-green-100 text-green-800" : "bg-red-100 text-red-700"}`}>
+                  <li key={c.label} className={`flex items-center gap-2 text-sm ${c.ok ? "text-ink" : "text-danger"}`}>
+                    <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-full text-xs ${c.ok ? "bg-success-soft text-success" : "bg-danger-soft text-danger"}`}>
                       {c.ok ? <Check size={12} /> : "!"}
                     </span>
                     <span>{c.label}</span>
@@ -628,17 +628,17 @@ export default function BookingDetailPage() {
 
           {(booking.allergyNote || booking.medicalHistory) && (
             <div className="card space-y-2">
-              <div className="text-xs font-medium uppercase tracking-wide text-neutral-500">Tiền sử sức khỏe</div>
+              <div className="text-xs font-medium uppercase tracking-wide text-muted">Tiền sử sức khỏe</div>
               {booking.allergyNote && (
-                <div className="bg-red-50 border border-red-100 rounded-xl px-3 py-2">
-                  <div className="text-xs font-medium text-red-700 mb-0.5">Dị ứng</div>
-                  <div className="text-sm text-red-700">{booking.allergyNote}</div>
+                <div className="bg-danger-soft border border-danger/25 rounded-xl px-3 py-2">
+                  <div className="text-xs font-medium text-danger mb-0.5">Dị ứng</div>
+                  <div className="text-sm text-danger">{booking.allergyNote}</div>
                 </div>
               )}
               {booking.medicalHistory && (
                 <div>
-                  <div className="text-xs text-neutral-500 mb-0.5">Bệnh nền</div>
-                  <div className="text-sm text-neutral-700">{booking.medicalHistory}</div>
+                  <div className="text-xs text-muted mb-0.5">Bệnh nền</div>
+                  <div className="text-sm text-ink">{booking.medicalHistory}</div>
                 </div>
               )}
             </div>
@@ -647,7 +647,7 @@ export default function BookingDetailPage() {
           <SideAccordion title="Lịch sử khám">
             {booking.patientId
               ? <PatientHistoryInline patientId={booking.patientId} />
-              : <p className="text-xs text-neutral-500">Không có thông tin bệnh nhân.</p>}
+              : <p className="text-xs text-muted">Không có thông tin bệnh nhân.</p>}
           </SideAccordion>
 
           {booking.patientProfileId && (

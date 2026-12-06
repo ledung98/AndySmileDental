@@ -2,21 +2,24 @@
 // Fix: tooltip răng chính chuyển sang bên phải (không đẩy layout)
 // Fix: chớp giật dùng delayed-hide pattern (leaveTimer ref)
 // Thêm: kích thước lớn hơn, thêm icon răng liên quan phòng khám
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type KeyboardEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { useSpring, useTransform, motion, AnimatePresence } from "framer-motion";
+import { useSpring, useTransform, motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import toothImg from "/pic/63f860e459c178bed398aff5_intro-img.png";
 import decor1 from "/pic/63f86569a3a619be7df15c95_intro-decor-01.png";
 import decor2 from "/pic/63f86568b2b2b13fbc8031e8_intro-decor-02.png";
 import decor3 from "/pic/63f8656959c17852ce98e59a_intro-decor-03.png";
-import { TRUST_STATS } from "../constants";
+import { useMediaQuery } from "../../../../hooks/useMediaQuery";
+import { useBubbleAutoCycle } from "./useBubbleAutoCycle";
 
 interface HeroSectionProps {
   slogan: { line1: string; line2: string };
   sloganPhase: "in" | "out";
+  // Số liệu thật lấy từ API công khai; null khi đang tải
+  doctorCount: number | null;
+  serviceCount: number | null;
 }
 
-const TRUST_ICONS = ["ph-duotone ph-users", "ph-duotone ph-medal", "ph-duotone ph-star"];
 
 const MINERAL_BUBBLES = [
   {
@@ -111,6 +114,30 @@ const SATELLITE_BUBBLES = [
   },
 ] as const;
 
+// Danh sách icon tham gia lượt tự hiện tooltip (khoáng chất và vệ tinh)
+const BUBBLE_IDS: readonly string[] = [...MINERAL_BUBBLES, ...SATELLITE_BUBBLES].map((b) => b.id);
+
+// Phần điều khiển chung cho mỗi icon: hiện tooltip hay không, và các handler chuột, bàn phím, chạm
+interface BubbleControl {
+  active: boolean;
+  onEnter: () => void;
+  onLeave: () => void;
+}
+
+// Thuộc tính chung của nút icon: rê chuột, focus bằng bàn phím và chạm đều mở tooltip
+function bubbleHandlers(ctrl: BubbleControl) {
+  return {
+    onMouseEnter: ctrl.onEnter,
+    onMouseLeave: ctrl.onLeave,
+    onFocus: ctrl.onEnter,
+    onBlur: ctrl.onLeave,
+    onClick: ctrl.onEnter,
+    onKeyDown: (e: KeyboardEvent<HTMLButtonElement>) => {
+      if (e.key === "Escape") e.currentTarget.blur();
+    },
+  };
+}
+
 // useDelayedHover — giải pháp dứt điểm chớp giật
 // Khi chuột rời element, đợi 120ms trước khi ẩn tooltip
 // Nếu chuột quay lại trong 120ms thì cancel timer, tooltip không ẩn
@@ -133,29 +160,35 @@ function useDelayedHover(delay = 120) {
 }
 
 // TooltipCard — dùng chung, pointer-events none để không kích hoạt onLeave
+// Dùng span (display block) vì tooltip nằm trong nút icon, mà trong button chỉ được chứa phần tử inline
 function TooltipCard({
   show,
   title,
   desc,
   dir,
+  id,
 }: {
   show: boolean;
   title: string;
   desc: string;
   dir: "left" | "right" | "bottom" | "overlay";
+  id?: string;
 }) {
-  const xInit = dir === "right" ? -8 : dir === "left" ? 8 : 0;
-  const yInit = dir === "bottom" ? -6 : dir === "overlay" ? 6 : 0;
+  // Người dùng bật giảm chuyển động: tooltip chỉ mờ dần, không trượt
+  const reduce = useReducedMotion();
+  const xInit = reduce ? 0 : dir === "right" ? -8 : dir === "left" ? 8 : 0;
+  const yInit = reduce ? 0 : dir === "bottom" ? -6 : dir === "overlay" ? 6 : 0;
 
   return (
     <AnimatePresence>
       {show && (
-        <motion.div
+        <motion.span
+          id={id}
           initial={{ opacity: 0, x: xInit, y: yInit }}
           animate={{ opacity: 1, x: 0, y: 0 }}
           exit={{ opacity: 0, x: xInit, y: yInit }}
           transition={{ duration: 0.18, ease: "easeOut" }}
-          className="absolute z-50 pointer-events-none"
+          className="absolute z-50 block pointer-events-none text-left"
           style={
             dir === "right"
               ? { top: "50%", translateY: "-50%", left: "calc(100% + 14px)", width: 176 }
@@ -168,8 +201,8 @@ function TooltipCard({
               : { top: "calc(100% + 10px)", left: "50%", translateX: "-50%", width: 210 }
           }
         >
-          <div
-            className="rounded-2xl px-3.5 py-2.5"
+          <span
+            className="block rounded-2xl px-3.5 py-2.5"
             style={{
               background: "rgba(255,255,255,0.98)",
               backdropFilter: "blur(16px)",
@@ -178,20 +211,20 @@ function TooltipCard({
               boxShadow: "0 8px 30px rgba(2,132,199,0.14)",
             }}
           >
-            <p className="text-sm font-bold leading-none mb-1" style={{ color: "var(--color-dental-600)" }}>
+            <span className="block text-sm font-semibold leading-none mb-1" style={{ color: "var(--color-dental-600)" }}>
               {title}
-            </p>
-            <p className="text-xs leading-relaxed" style={{ color: "var(--color-neutral-500)" }}>
+            </span>
+            <span className="block text-xs leading-relaxed" style={{ color: "var(--color-neutral-600)" }}>
               {desc}
-            </p>
-          </div>
+            </span>
+          </span>
           {/* Mũi tên — chỉ render khi dir=bottom */}
           {dir === "bottom" && (
-            <div className="flex justify-center" style={{ marginTop: -1 }}>
-              <div style={{ width: 0, height: 0, borderLeft: "7px solid transparent", borderRight: "7px solid transparent", borderBottom: "7px solid rgba(255,255,255,0.98)" }} />
-            </div>
+            <span className="flex justify-center" style={{ marginTop: -1 }}>
+              <span style={{ width: 0, height: 0, borderLeft: "7px solid transparent", borderRight: "7px solid transparent", borderBottom: "7px solid rgba(255,255,255,0.98)" }} />
+            </span>
           )}
-        </motion.div>
+        </motion.span>
       )}
     </AnimatePresence>
   );
@@ -199,26 +232,30 @@ function TooltipCard({
 
 // MineralBubble
 function MineralBubble({
-  bubble, rawX, rawY,
+  bubble, rawX, rawY, ctrl,
 }: {
   bubble: (typeof MINERAL_BUBBLES)[number];
   rawX: ReturnType<typeof useSpring>;
   rawY: ReturnType<typeof useSpring>;
+  ctrl: BubbleControl;
 }) {
   const tx = useTransform(rawX, (v) => v * bubble.parallaxFactor);
   const ty = useTransform(rawY, (v) => v * bubble.parallaxFactor);
-  const { hovered, onEnter, onLeave } = useDelayedHover();
+  const hovered = ctrl.active;
+  const tipId = `hero-tip-${bubble.id}`;
 
   return (
-    <motion.div
-      className="absolute z-20"
+    <motion.button
+      type="button"
+      aria-label={bubble.tooltip.title}
+      aria-describedby={hovered ? tipId : undefined}
+      className="hero-bubble absolute z-20 block cursor-pointer rounded-full border-0 bg-transparent p-0"
       style={{ ...bubble.style, width: bubble.imgW, x: tx, y: ty }}
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
+      {...bubbleHandlers(ctrl)}
     >
       <motion.img
         src={bubble.src}
-        alt={bubble.alt}
+        alt=""
         draggable={false}
         className="w-full h-auto select-none"
         animate={{
@@ -227,31 +264,35 @@ function MineralBubble({
         }}
         transition={{ duration: 0.22, ease: "easeOut" }}
       />
-      <TooltipCard show={hovered} title={bubble.tooltip.title} desc={bubble.tooltip.desc} dir={bubble.tipDir} />
-    </motion.div>
+      <TooltipCard show={hovered} title={bubble.tooltip.title} desc={bubble.tooltip.desc} dir={bubble.tipDir} id={tipId} />
+    </motion.button>
   );
 }
 
 // SatelliteBubble
 function SatelliteBubble({
-  bubble, rawX, rawY,
+  bubble, rawX, rawY, ctrl,
 }: {
   bubble: (typeof SATELLITE_BUBBLES)[number];
   rawX: ReturnType<typeof useSpring>;
   rawY: ReturnType<typeof useSpring>;
+  ctrl: BubbleControl;
 }) {
   const tx = useTransform(rawX, (v) => v * bubble.parallaxFactor);
   const ty = useTransform(rawY, (v) => v * bubble.parallaxFactor);
-  const { hovered, onEnter, onLeave } = useDelayedHover();
+  const hovered = ctrl.active;
+  const tipId = `hero-tip-${bubble.id}`;
 
   return (
-    <motion.div
-      className="absolute z-20"
+    <motion.button
+      type="button"
+      aria-label={bubble.tooltip.title}
+      aria-describedby={hovered ? tipId : undefined}
+      className="hero-bubble absolute z-20 block cursor-pointer rounded-full border-0 bg-transparent p-0"
       style={{ ...bubble.style, x: tx, y: ty }}
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
+      {...bubbleHandlers(ctrl)}
     >
-      <motion.div
+      <motion.span
         className="flex items-center justify-center rounded-full"
         style={{
           // 45px theo yêu cầu, giảm từ 87px vì vệ tinh bị to quá mức so với tổng thể
@@ -268,18 +309,34 @@ function SatelliteBubble({
         transition={{ duration: 0.2, ease: "easeOut" }}
       >
         <i className={`${bubble.icon} text-lg`} style={{ color: bubble.iconColor }} aria-hidden="true" />
-      </motion.div>
-      <TooltipCard show={hovered} title={bubble.tooltip.title} desc={bubble.tooltip.desc} dir={bubble.tipDir} />
-    </motion.div>
+      </motion.span>
+      <TooltipCard show={hovered} title={bubble.tooltip.title} desc={bubble.tooltip.desc} dir={bubble.tipDir} id={tipId} />
+    </motion.button>
   );
 }
 
-export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
+export default function HeroSection({ slogan, sloganPhase, doctorCount, serviceCount }: HeroSectionProps) {
   const navigate = useNavigate();
   const sectionRef = useRef<HTMLElement>(null);
-  // Xác định màn hình desktop một lần khi mount để bật hiệu ứng parallax theo chuột
-  const [isDesktop] = useState(() => typeof window !== "undefined" && window.innerWidth > 1024);
+  // Parallax theo chuột chỉ bật trên màn rộng có chuột; tính lại khi đổi kích thước cửa sổ
+  const isDesktop = useMediaQuery("(min-width: 1025px) and (hover: hover)");
+  const reduceMotion = useReducedMotion();
+  const parallaxOn = isDesktop && !reduceMotion;
   const { hovered: toothHovered, onEnter: toothEnter, onLeave: toothLeave } = useDelayedHover(100);
+  // Tooltip các icon tự hiện lần lượt; rê chuột vào icon nào thì dừng và hiện icon đó
+  const cycle = useBubbleAutoCycle(BUBBLE_IDS, sectionRef);
+  const ctrlFor = (id: string): BubbleControl => ({
+    active: cycle.activeId === id,
+    onEnter: () => cycle.enter(id),
+    onLeave: cycle.leave,
+  });
+
+  // Ba ô số liệu dưới nút: chỉ ghi điều hệ thống kiểm chứng được
+  const trustStats = [
+    { icon: "ph-duotone ph-stethoscope", value: doctorCount ?? "…", label: "Bác sĩ" },
+    { icon: "ph-duotone ph-tooth", value: serviceCount ?? "…", label: "Dịch vụ" },
+    { icon: "ph-duotone ph-calendar-check", value: "24/7", label: "Đặt lịch online" },
+  ];
 
   const rawX = useSpring(0, { stiffness: 45, damping: 18 });
   const rawY = useSpring(0, { stiffness: 45, damping: 18 });
@@ -291,7 +348,11 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
   const textY = useTransform(rawY, (v) => v * -6);
 
   useEffect(() => {
-    if (!isDesktop) return;
+    if (!parallaxOn) {
+      rawX.set(0);
+      rawY.set(0);
+      return;
+    }
     function onMouseMove(e: MouseEvent) {
       const el = sectionRef.current;
       if (!el) return;
@@ -304,7 +365,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
     el?.addEventListener("mousemove", onMouseMove);
     el?.addEventListener("mouseleave", onMouseLeave);
     return () => { el?.removeEventListener("mousemove", onMouseMove); el?.removeEventListener("mouseleave", onMouseLeave); };
-  }, [isDesktop, rawX, rawY]);
+  }, [parallaxOn, rawX, rawY]);
 
   return (
     <section
@@ -324,21 +385,23 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
 
         {/* CỘT TRÁI */}
         <motion.div className="lg:col-span-5 flex flex-col justify-center"
-          style={isDesktop ? { x: textX, y: textY } : {}}>
+          style={parallaxOn ? { x: textX, y: textY } : {}}>
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border w-fit mb-5"
             style={{ background: "rgba(240,247,255,0.85)", borderColor: "var(--color-dental-200)", backdropFilter: "blur(8px)" }}>
             <span className="w-2 h-2 rounded-full" style={{ background: "var(--color-dental-500)", animation: "btnPulseIdle 2.4s ease-out infinite" }} />
-            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: "var(--color-dental-700)" }}>
+            <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--color-dental-700)" }}>
               Phòng khám nha khoa uy tín
             </span>
           </div>
 
-          <h1 id="hero-heading" className="tracking-tight" style={{ minHeight: "8.5rem" }}>
-            <span className="block text-4xl lg:text-5xl font-bold leading-tight"
+          {/* Chiều cao tối thiểu giữ chỗ cho slogan dài nhất để chữ chạy không đẩy nội dung bên dưới;
+              trên điện thoại cỡ 32px đủ cho mỗi dòng nằm gọn một hàng nên giữ chỗ thấp hơn, không để khoảng trống */}
+          <h1 id="hero-heading" className="tracking-tight min-h-[5.5rem] sm:min-h-[6rem] lg:min-h-[8.5rem]">
+            <span className="block text-[32px] sm:text-4xl lg:text-5xl font-semibold leading-tight"
               style={{ color: "var(--color-neutral-800)", animation: sloganPhase === "in" ? "heroSlideIn 0.55s cubic-bezier(0.22,1,0.36,1) forwards" : "heroSlideOut 0.4s ease-in forwards" }}>
               {slogan.line1}
             </span>
-            <span className="block text-4xl lg:text-5xl font-extrabold mt-1 leading-tight"
+            <span className="block text-[32px] sm:text-4xl lg:text-5xl font-semibold mt-1 leading-tight"
               style={{ color: "var(--color-dental-600)", opacity: 0, animation: sloganPhase === "in" ? "heroSlideIn 0.55s cubic-bezier(0.22,1,0.36,1) 0.1s forwards" : "heroSlideOut 0.4s ease-in forwards" }}>
               {slogan.line2}
             </span>
@@ -356,19 +419,19 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
               <i className="ph-bold ph-calendar-plus text-base" aria-hidden="true" />
               Đặt lịch khám ngay
             </button>
-            <a href="#bang-gia" className="btn btn-draw h-12 px-6 text-[15px]">
-              Xem bảng giá dịch vụ<span className="draw-sides" aria-hidden="true" />
+            <a href="#dich-vu" className="btn btn-draw h-12 px-6 text-[15px]">
+              Xem các dịch vụ<span className="draw-sides" aria-hidden="true" />
             </a>
           </div>
 
           <div className="mt-10">
             <div className="grid grid-cols-3 divide-x rounded-2xl overflow-hidden"
               style={{ background: "rgba(255,255,255,0.75)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", border: "1px solid rgba(2,132,199,0.15)", boxShadow: "0 2px 20px rgba(2,132,199,0.08), inset 0 1px 0 rgba(255,255,255,0.9)" }}>
-              {TRUST_STATS.map((stat, i) => (
+              {trustStats.map((stat) => (
                 <div key={stat.label} className="flex flex-col items-center gap-1 py-3 px-2">
-                  <i className={`${TRUST_ICONS[i]} text-lg`} style={{ color: "var(--color-dental-400)" }} aria-hidden="true" />
-                  <p className="text-base font-bold leading-none tracking-tight" style={{ color: "var(--color-dental-800)" }}>{stat.value}</p>
-                  <p className="text-[11px] leading-none text-center" style={{ color: "var(--color-neutral-500)" }}>{stat.label}</p>
+                  <i className={`${stat.icon} text-lg`} style={{ color: "var(--color-dental-400)" }} aria-hidden="true" />
+                  <p className="text-base font-semibold leading-none tracking-tight" style={{ color: "var(--color-dental-800)" }}>{stat.value}</p>
+                  <p className="text-xs leading-none text-center" style={{ color: "var(--color-neutral-500)" }}>{stat.label}</p>
                 </div>
               ))}
             </div>
@@ -385,7 +448,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
               // nên bỏ trần cứng 660px, dùng w-full để khung cha co giãn theo đúng
               // độ rộng thực tế của cột (khoảng 537px ở lg, ~687px từ xl trở lên).
               overflow: "visible",
-              ...(isDesktop ? { rotateX, rotateY, transformStyle: "preserve-3d" } : {}),
+              ...(parallaxOn ? { rotateX, rotateY, transformStyle: "preserve-3d" } : {}),
             }}
           >
             {/* Hình răng chính — giữ nguyên tỷ lệ gốc của ảnh (object-contain), không
@@ -394,7 +457,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
             <motion.div
               className="relative z-10 cursor-default w-full h-full flex items-center justify-center"
               style={{
-                ...(isDesktop ? { x: toothX, y: toothY } : {}),
+                ...(parallaxOn ? { x: toothX, y: toothY } : {}),
                 // isolation: isolate ép mix-blend-mode chỉ trộn với backgroundColor
                 // ngay bên dưới, không bị dính màu 2 khối gradient decor phía sau
                 // section (nguyên nhân khiến nền ảnh loang màu lệch tông trang)
@@ -426,12 +489,12 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
 
             {/* Bubble khoáng chất */}
             {MINERAL_BUBBLES.map((bubble) => (
-              <MineralBubble key={bubble.id} bubble={bubble} rawX={rawX} rawY={rawY} />
+              <MineralBubble key={bubble.id} bubble={bubble} rawX={rawX} rawY={rawY} ctrl={ctrlFor(bubble.id)} />
             ))}
 
             {/* Vệ tinh icon */}
             {SATELLITE_BUBBLES.map((bubble) => (
-              <SatelliteBubble key={bubble.id} bubble={bubble} rawX={rawX} rawY={rawY} />
+              <SatelliteBubble key={bubble.id} bubble={bubble} rawX={rawX} rawY={rawY} ctrl={ctrlFor(bubble.id)} />
             ))}
           </motion.div>
         </div>
@@ -440,7 +503,7 @@ export default function HeroSection({ slogan, sloganPhase }: HeroSectionProps) {
 
       {/* Scroll indicator */}
       <div className="hidden lg:flex absolute bottom-8 left-0 right-0 flex-col items-center gap-1 z-20" aria-hidden="true">
-        <span className="text-[10px] uppercase tracking-[0.2em] font-medium" style={{ color: "var(--color-neutral-400)" }}>Khám phá</span>
+        <span className="text-xs uppercase tracking-[0.2em] font-medium" style={{ color: "var(--color-neutral-400)" }}>Khám phá</span>
         <div className="flex flex-col items-center gap-0.5">
           <i className="hero-scroll-arrow ph-bold ph-caret-down text-sm" style={{ color: "var(--color-neutral-400)" }} />
           <i className="hero-scroll-arrow ph-bold ph-caret-down text-sm" style={{ color: "var(--color-neutral-400)" }} />

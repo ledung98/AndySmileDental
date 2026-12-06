@@ -80,7 +80,7 @@ export default function FloatingBookingButton() {
       {/* Label — nền dental-600 đậm, chữ trắng rõ */}
       <div className="mt-1.5">
         <span
-          className="text-white text-[10px] font-semibold tracking-wide leading-none whitespace-nowrap px-3 py-1.5 rounded-full shadow-md block"
+          className="text-white text-xs font-semibold tracking-wide leading-none whitespace-nowrap px-3 py-1.5 rounded-full shadow-md block"
           style={{ background: "var(--color-dental-600)" }}
         >
           Đặt lịch hẹn

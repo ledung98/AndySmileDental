@@ -22,13 +22,13 @@ export default function EntryDetailFields({
       <>
         {entry.procedureCode && (
           <p>
-            <span className="text-neutral-400">Mã thủ thuật: </span>
+            <span className="text-muted">Mã thủ thuật: </span>
             {entry.procedureCode}
           </p>
         )}
         {entry.procedureDetail && (
           <p>
-            <span className="text-neutral-400">Chi tiết thủ thuật: </span>
+            <span className="text-muted">Chi tiết thủ thuật: </span>
             {entry.procedureDetail}
           </p>
         )}
@@ -41,25 +41,25 @@ export default function EntryDetailFields({
       <>
         {entry.bracketType && (
           <p>
-            <span className="text-neutral-400">Loại mắc cài: </span>
+            <span className="text-muted">Loại mắc cài: </span>
             {entry.bracketType}
           </p>
         )}
         {entry.archWireSize && (
           <p>
-            <span className="text-neutral-400">Dây cung: </span>
+            <span className="text-muted">Dây cung: </span>
             {entry.archWireSize}
           </p>
         )}
         {entry.adjustmentNote && (
           <p>
-            <span className="text-neutral-400">Ghi chú chỉnh nha: </span>
+            <span className="text-muted">Ghi chú chỉnh nha: </span>
             {entry.adjustmentNote}
           </p>
         )}
         {(entry.overjetMm != null || entry.overbiteMm != null) && (
           <p>
-            <span className="text-neutral-400">Overjet/Overbite: </span>
+            <span className="text-muted">Overjet/Overbite: </span>
             {entry.overjetMm ?? "—"}mm / {entry.overbiteMm ?? "—"}mm
           </p>
         )}
@@ -72,31 +72,31 @@ export default function EntryDetailFields({
       <>
         {entry.stage != null && (
           <p>
-            <span className="text-neutral-400">Giai đoạn: </span>
+            <span className="text-muted">Giai đoạn: </span>
             {IMPLANT_STAGE_LABEL[entry.stage] ?? "—"}
           </p>
         )}
         {entry.implantBrand && (
           <p>
-            <span className="text-neutral-400">Hãng Implant: </span>
+            <span className="text-muted">Hãng Implant: </span>
             {entry.implantBrand}
           </p>
         )}
         {entry.implantSize && (
           <p>
-            <span className="text-neutral-400">Kích thước: </span>
+            <span className="text-muted">Kích thước: </span>
             {entry.implantSize}
           </p>
         )}
         {entry.torqueNcm != null && (
           <p>
-            <span className="text-neutral-400">Lực xoắn: </span>
+            <span className="text-muted">Lực xoắn: </span>
             {entry.torqueNcm} Ncm
           </p>
         )}
         {entry.boneGraftUsed != null && (
           <p>
-            <span className="text-neutral-400">Ghép xương: </span>
+            <span className="text-muted">Ghép xương: </span>
             {entry.boneGraftUsed ? "Có" : "Không"}
           </p>
         )}
