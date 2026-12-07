@@ -10,6 +10,10 @@ on:
     branches: [main, dev]
   workflow_dispatch: # cho phép bấm chạy tay trong tab Actions
 
+# Quyền tối thiểu cho GITHUB_TOKEN: CI chỉ cần đọc code, nên mã lạ lọt vào bước nào cũng không ghi được vào repo
+permissions:
+  contents: read
+
 # Push mới lên cùng nhánh thì hủy lần chạy cũ đang dở, đỡ tốn thời gian
 concurrency:
   group: ci-${{ github.ref }}
@@ -20,6 +24,8 @@ jobs:
   backend:
     name: Backend build và JUnit
     runs-on: ubuntu-latest
+    # Trần thời gian: job treo thì tự hủy, không chạy tới mức mặc định 6 giờ (bình thường khoảng 2 phút)
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: DentalCareAPI
@@ -59,10 +65,20 @@ jobs:
           path: DentalCareAPI/target/surefire-reports/
           if-no-files-found: ignore
 
+      # JaCoCo tạo báo cáo ở pha test (cấu hình trong pom.xml); tải về mở index.html để lấy số liệu coverage cho báo cáo
+      - name: Lưu báo cáo coverage
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: jacoco-report
+          path: DentalCareAPI/target/site/jacoco/
+          if-no-files-found: ignore
+
   # 2. Frontend: kiểm tra TypeScript và build bản chạy thật
   frontend:
     name: Frontend build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: dental-care-ui
@@ -83,11 +99,11 @@ jobs:
       - name: Build (tsc và vite)
         run: npm run build
 
-  # 3. Lint: chỉ báo cáo, chưa làm đỏ CI vì đang còn lỗi cũ.
-  # Khi sửa hết lỗi lint thì xóa dòng continue-on-error để bắt buộc.
+  # 3. Lint: bắt buộc, lint báo lỗi thì CI đỏ (đã sửa hết lỗi cũ, 0 lỗi ngày 07/12/2026).
   lint:
     name: Frontend lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     defaults:
       run:
         working-directory: dental-care-ui
@@ -106,13 +122,13 @@ jobs:
         run: npm ci
 
       - name: ESLint
-        continue-on-error: true
         run: npm run lint
 
   # 4. Quét bí mật bị commit nhầm (mật khẩu, khóa API) trong code và toàn bộ lịch sử Git.
   secret-scan:
     name: Quét mật khẩu pass
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Lấy code kèm toàn bộ lịch sử
         uses: actions/checkout@v5
