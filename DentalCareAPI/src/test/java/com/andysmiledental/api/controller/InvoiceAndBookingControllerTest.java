@@ -233,6 +233,13 @@ class InvoiceAndBookingControllerTest {
                 .andExpect(status().is(org.hamcrest.Matchers.not(403)));
     }
 
+    // Body hợp lệ đủ 5 trường bắt buộc: @Valid chạy trước @PreAuthorize nên body rỗng sẽ ra 400 chứ không phải 403.
+    // workDate lấy ngày mai vì DTO có @FutureOrPresent.
+    private static String validCreateScheduleBody() {
+        return "{\"serviceId\":1,\"workDate\":\"" + java.time.LocalDate.now().plusDays(1)
+                + "\",\"startTime\":\"09:00:00\",\"endTime\":\"09:30:00\",\"maxSlots\":1}";
+    }
+
     @Test
     @DisplayName("C4.2 — PATIENT POST /api/doctor/schedules → 403 Forbidden")
     void createSchedule_asPatient_forbidden() throws Exception {
@@ -241,7 +248,7 @@ class InvoiceAndBookingControllerTest {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/doctor/schedules")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+                        .content(validCreateScheduleBody()))
                 .andExpect(status().isForbidden());
     }
 
@@ -253,7 +260,7 @@ class InvoiceAndBookingControllerTest {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/doctor/schedules")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{}"))
+                        .content(validCreateScheduleBody()))
                 .andExpect(status().isForbidden());
     }
 }
