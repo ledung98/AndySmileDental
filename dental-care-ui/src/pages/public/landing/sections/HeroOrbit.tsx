@@ -1,6 +1,6 @@
 // Hero trang chủ v3: tiêu đề chạy liên tục bên trái, trái tim 3D với khoáng chất bay theo quỹ đạo bên phải,
 // dải tên dịch vụ chạy ngang ở đáy. Quỹ đạo tính bằng requestAnimationFrame, dừng khi hero khuất màn hình.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { HERO_SLOGANS } from "../constants";
 import { useMedia, useNarrow, useReducedMotion } from "../useMedia";
@@ -311,9 +311,11 @@ interface HeroOrbitProps {
   doctorCount: number | null;
   serviceCount: number | null;
   marquee: string[];
+  // Trang trí theo theme lễ hội (Admin chọn), null khi dùng giao diện mặc định
+  themeDecor?: ReactNode;
 }
 
-export default function HeroOrbit({ doctorCount, serviceCount, marquee }: HeroOrbitProps) {
+export default function HeroOrbit({ doctorCount, serviceCount, marquee, themeDecor }: HeroOrbitProps) {
   const reduced = useReducedMotion();
   const items = [...marquee, ...marquee];
   return (
@@ -345,6 +347,7 @@ export default function HeroOrbit({ doctorCount, serviceCount, marquee }: HeroOr
         </div>
         <OrbitStage reduced={reduced} />
       </div>
+      {themeDecor}
       {marquee.length > 0 && (
         <div className="marquee" aria-hidden>
           <div className="mq-track">

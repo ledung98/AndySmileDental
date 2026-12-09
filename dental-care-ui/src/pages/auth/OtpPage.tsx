@@ -4,13 +4,16 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { verifyOtp } from "../../api/authApi";
 import { getErrorMessage } from "../../utils/errorUtils";
+import { withRedirect } from "../../utils/authRedirect";
 import logo from "../../assets/logo.png";
 
 export default function OtpPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const phoneNumber =
-    (location.state as { phoneNumber?: string })?.phoneNumber || "";
+  const state = location.state as { phoneNumber?: string; redirect?: string | null } | null;
+  const phoneNumber = state?.phoneNumber || "";
+  // Trang cần quay lại sau khi đăng nhập, được RegisterPage chuyển tiếp qua
+  const loginPath = withRedirect("/login", state?.redirect);
 
   const [otp, setOtp] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -31,7 +34,7 @@ export default function OtpPage() {
     try {
       await verifyOtp({ phoneNumber, otp });
       toast.success("Xác thực thành công! Vui lòng đăng nhập.");
-      navigate("/login");
+      navigate(loginPath);
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, "OTP không đúng hoặc đã hết hạn"));
     } finally {
@@ -83,7 +86,7 @@ export default function OtpPage() {
             {submitting ? "Đang xác thực..." : "Xác nhận"}
           </button>
           <button
-            onClick={() => navigate("/login")}
+            onClick={() => navigate(loginPath)}
             className="w-full text-sm text-muted hover:text-muted transition-colors py-1"
           >
             Quay lại đăng nhập

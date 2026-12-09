@@ -8,6 +8,7 @@ import com.andysmiledental.api.repository.NationRepository;
 import com.andysmiledental.api.repository.PatientProfileRepository;
 import com.andysmiledental.api.repository.PatientRepository;
 import com.andysmiledental.api.repository.WardRepository;
+import com.andysmiledental.api.service.impl.shared.CodeGenerator;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -29,6 +30,7 @@ class PatientProfileServiceImplTest {
     @Mock NationRepository nationRepository;
     @Mock WardRepository wardRepository;
     @Mock PatientRepository patientRepository;
+    @Mock CodeGenerator codeGenerator;
     @InjectMocks PatientProfileServiceImpl service;
 
     /** CCCD rỗng hoặc chỉ có khoảng trắng phải được lưu là null để không đụng ràng buộc UNIQUE. */
@@ -53,6 +55,7 @@ class PatientProfileServiceImplTest {
                 .email("patient@example.com")
                 .build();
         when(accountRepository.findById("account-1")).thenReturn(Optional.of(account));
+        when(codeGenerator.nextPatientCode()).thenReturn("BN-20261208-0001");
 
         CreatePatientProfileRequest request = CreatePatientProfileRequest.builder()
                 .fullName("Bệnh nhân A")

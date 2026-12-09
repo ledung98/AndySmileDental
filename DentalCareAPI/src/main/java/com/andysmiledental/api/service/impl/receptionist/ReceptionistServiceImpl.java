@@ -26,18 +26,17 @@ import com.andysmiledental.api.repository.PatientProfileRepository;
 import com.andysmiledental.api.repository.PatientRepository;
 import com.andysmiledental.api.service.interfaces.receptionist.IReceptionistService;
 import com.andysmiledental.api.service.impl.shared.IdempotencyService;
+import com.andysmiledental.api.service.impl.shared.CodeGenerator;
 import com.andysmiledental.api.service.impl.shared.QueueCommandService;
 import com.andysmiledental.api.sse.BookingSsePublisher;
 import com.andysmiledental.api.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -48,6 +47,7 @@ import java.util.stream.Collectors;
 public class ReceptionistServiceImpl implements IReceptionistService {
 
     private final PatientRepository patientRepository;
+    private final CodeGenerator codeGenerator;
     private final PatientProfileRepository patientProfileRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
     private final BookingRepository bookingRepository;
@@ -87,11 +87,8 @@ public class ReceptionistServiceImpl implements IReceptionistService {
     @Override
     @Transactional
     public WalkInPatientSearchResult createWalkInPatient(WalkInPatientRequest request) {
-        // Sinh patient_code duy nhất theo ngày
-        String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        String codePrefix = "BN-" + dateStr + "-";
-        long count = patientRepository.countByPatientCodeStartingWith(codePrefix);
-        String patientCode = String.format("%s%04d", codePrefix, count + 1);
+        // Sinh patient_code duy nhất theo ngày (khóa xếp hàng, số lớn nhất cộng 1)
+        String patientCode = codeGenerator.nextPatientCode();
 
         Patient patient = Patient.builder()
                 .patientId(UUID.randomUUID().toString())
@@ -225,10 +222,8 @@ public class ReceptionistServiceImpl implements IReceptionistService {
             throw new BadRequestException("Slot đặt lịch này đã bị vô hiệu hoá");
         }
 
-        // Sinh booking_code
-        String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        String prefix = "AND-" + dateStr + "-";
-        String bookingCode = generateBookingCode(prefix);
+        // Sinh booking_code duy nhất (khóa xếp hàng, số lớn nhất cộng 1)
+        String bookingCode = codeGenerator.nextBookingCode();
 
         // Tạo booking với status CHECKED_IN(2) ngay, bỏ qua BOOKED vì bệnh nhân đang tại chỗ
         Booking booking = Booking.builder()
@@ -321,26 +316,6 @@ public class ReceptionistServiceImpl implements IReceptionistService {
     }
 
     // PRIVATE HELPERS
-
-    /**
-     * Sinh booking_code an toàn với thử lại khi trùng, cùng logic với PatientBookingServiceImpl.
-     */
-    private String generateBookingCode(String prefix) {
-        int maxRetry = 3;
-        for (int attempt = 1; attempt <= maxRetry; attempt++) {
-            long count = bookingRepository.countByBookingCodePrefix(prefix);
-            String code = String.format("%s%04d", prefix, count + attempt);
-            try {
-                return code;
-            } catch (DataIntegrityViolationException e) {
-                log.warn("Mã lịch hẹn bị trùng, thử lại lần {}/{}", attempt, maxRetry);
-                if (attempt == maxRetry) {
-                    throw new ConflictException("Không thể sinh mã lịch hẹn duy nhất, vui lòng thử lại");
-                }
-            }
-        }
-        throw new ConflictException("Không thể sinh mã lịch hẹn sau nhiều lần thử");
-    }
 
     /**
      * Map Patient sang WalkInPatientSearchResult.

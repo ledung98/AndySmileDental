@@ -14,6 +14,7 @@ import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.DoctorScheduleRepository;
 import com.andysmiledental.api.repository.PatientProfileRepository;
 import com.andysmiledental.api.repository.PatientRepository;
+import com.andysmiledental.api.service.impl.shared.CodeGenerator;
 import com.andysmiledental.api.service.impl.shared.IdempotencyService;
 import com.andysmiledental.api.service.impl.shared.QueueCommandService;
 import com.andysmiledental.api.sse.BookingSsePublisher;
@@ -45,6 +46,7 @@ class ReceptionistArrivalNoshowResetTest {
     @Mock IdempotencyService idempotencyService;
     @Mock QueueCommandService queueCommandService;
     @Mock BookingSsePublisher bookingSsePublisher;
+    @Mock CodeGenerator codeGenerator;
     @InjectMocks ReceptionistBookingServiceImpl bookingService;
     @InjectMocks ReceptionistServiceImpl receptionistService;
 
@@ -94,6 +96,7 @@ class ReceptionistArrivalNoshowResetTest {
         when(patientRepository.findByIdWithLock("patient-1")).thenReturn(Optional.of(profile.getPatient()));
         when(doctorScheduleRepository.findByIdWithLock("slot-1")).thenReturn(Optional.of(slot));
         when(accountRepository.findByStaff_StaffId("doctor-1")).thenReturn(Optional.empty());
+        when(codeGenerator.nextBookingCode()).thenReturn("AND-20261208-0001");
 
         var response = receptionistService.createWalkInBooking(request, "receptionist-1", "key-1");
 

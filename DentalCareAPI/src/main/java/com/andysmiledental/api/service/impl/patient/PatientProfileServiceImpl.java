@@ -13,6 +13,7 @@ import com.andysmiledental.api.repository.NationRepository;
 import com.andysmiledental.api.repository.WardRepository;
 import com.andysmiledental.api.repository.PatientRepository;
 import com.andysmiledental.api.service.interfaces.patient.IPatientProfileService;
+import com.andysmiledental.api.service.impl.shared.CodeGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +31,7 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
     private final NationRepository nationRepository;
     private final WardRepository wardRepository;
     private final PatientRepository patientRepository;
+    private final CodeGenerator codeGenerator;
 
     // Lấy danh sách profile chưa xoá của account đang đăng nhập
     @Override
@@ -86,7 +88,7 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
 
         Patient patient = Patient.builder()
                 .patientId(UUID.randomUUID().toString())
-                .patientCode(generatePatientCode())
+                .patientCode(codeGenerator.nextPatientCode())
                 .fullName(request.getFullName())
                 .phoneNumber(resolvedPhone)
                 .email(resolvedEmail)
@@ -238,13 +240,6 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
         patientProfileRepository.save(profile);
 
         return toResponse(profile);
-    }
-
-    // Sinh patient_code dạng BN-YYYYMMDD-XXXX tăng dần trong ngày
-    private String generatePatientCode() {
-        String datePart = LocalDate.now().toString().replace("-", "");
-        long count = patientRepository.countByPatientCodeStartingWith("BN-" + datePart);
-        return String.format("BN-%s-%04d", datePart, count + 1);
     }
 
     // Chuẩn hóa CCCD trước khi lưu: null, rỗng hoặc chỉ khoảng trắng thì trả về null

@@ -107,6 +107,11 @@ const navGroups: NavGroup[] = [
         label: "Cấu hình hệ thống",
         icon: "ph-gear",
       },
+      {
+        path: "/admin/landing-theme",
+        label: "Giao diện trang chủ",
+        icon: "ph-paint-brush-broad",
+      },
     ],
   },
 ];

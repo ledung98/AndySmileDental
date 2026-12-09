@@ -47,6 +47,7 @@ public class AuthServiceImpl implements IAuthService {
     private final AccountRepository accountRepository;
     private final RoleRepository roleRepository;
     private final PatientRepository patientRepository;
+    private final CodeGenerator codeGenerator;
     private final PatientProfileRepository patientProfileRepository;
     private final TemporaryUserRepository temporaryUserRepository;
     private final PasswordEncoder passwordEncoder;
@@ -118,7 +119,9 @@ public class AuthServiceImpl implements IAuthService {
                 .deleted(false)
                 .roles(Set.of(patientRole))
                 .build();
-        accountRepository.save(account);
+        // Dùng bản trả về của save: id tự gán nên Spring Data merge và bản gốc vẫn là transient,
+        // gắn bản gốc vào patient_profile sẽ gây TransientPropertyValueException khi commit
+        account = accountRepository.save(account);
 
         // Gắn hồ sơ walk-in cũ chỉ khi email hồ sơ trùng email vừa xác minh OTP
         claimExistingPatientProfiles(account, request.getPhoneNumber(), tempUser.getEmail());
@@ -446,10 +449,8 @@ public class AuthServiceImpl implements IAuthService {
             return;
         }
 
-        // Sinh patient_code theo định dạng BNyyyyMMdd-seq
-        String datePrefix = "BN" + java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd"));
-        long seq = patientRepository.countByPatientCodeStartingWith(datePrefix) + 1;
-        String patientCode = datePrefix + String.format("%03d", seq);
+        // Sinh patient_code theo định dạng BN-yyyyMMdd-NNNN, thống nhất với các luồng tạo bệnh nhân khác
+        String patientCode = codeGenerator.nextPatientCode();
 
         // Lấy tên hiển thị từ email (phần trước @) nếu không có tên đầy đủ
         String emailPrefix = account.getEmail() != null

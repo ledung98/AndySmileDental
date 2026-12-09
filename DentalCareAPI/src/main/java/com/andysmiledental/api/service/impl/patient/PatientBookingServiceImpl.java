@@ -19,13 +19,13 @@ import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.interfaces.patient.IPatientBookingService;
 import com.andysmiledental.api.service.impl.shared.IdempotencyService;
+import com.andysmiledental.api.service.impl.shared.CodeGenerator;
 import com.andysmiledental.api.sse.BookingSsePublisher;
 import com.andysmiledental.api.sse.NotificationSsePublisher;
 import com.andysmiledental.api.sse.SseEventType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -62,6 +62,7 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
     private final DentalServiceRepository dentalServiceRepository;
     private final DoctorScheduleRepository doctorScheduleRepository;
     private final BookingRepository bookingRepository;
+    private final CodeGenerator codeGenerator;
     private final PatientProfileRepository patientProfileRepository;
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final NotificationRepository notificationRepository;
@@ -365,28 +366,10 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
                 .bookedAt(LocalDateTime.now())
                 .build();
 
-        // 8. Vòng lặp Retry đồng bộ mã code duy nhất khi thao tác ghi nhận xuống DB
-        int maxRetry = 3;
-        boolean saveSuccess = false;
-        String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        String prefix = "AND-" + dateStr + "-";
-
-        for (int attempt = 1; attempt <= maxRetry; attempt++) {
-            try {
-                long currentCount = bookingRepository.countByBookingCodePrefix(prefix);
-                String generatedCode = formatBookingCode(prefix, currentCount + (attempt - 1));
-                booking.setBookingCode(generatedCode);
-
-                bookingRepository.save(booking);
-                saveSuccess = true;
-                break;
-            } catch (DataIntegrityViolationException e) {
-                log.warn("Mã lịch hẹn bị trùng lặp do xung đột race condition, đang thử lại lần {}/{}", attempt, maxRetry);
-                if (attempt == maxRetry) {
-                    throw new ConflictException("Hệ thống đang bận và không thể sinh mã lịch hẹn duy nhất, vui lòng thử lại sau ít phút");
-                }
-            }
-        }
+        // 8. Sinh mã booking duy nhất: khóa xếp hàng theo ngày rồi lấy số lớn nhất cộng 1 (CodeGenerator).
+        // Khóa giữ tới khi giao dịch commit nên hai người đặt hai khung khác nhau cũng không sinh trùng mã.
+        booking.setBookingCode(codeGenerator.nextBookingCode());
+        bookingRepository.save(booking);
 
         // 9. Cập nhật số lượng chỗ của Schedule
         schedule.setCurrentSlots(schedule.getCurrentSlots() + 1);
@@ -460,10 +443,6 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
     }
 
     // PRIVATE HELPERS
-
-    private String formatBookingCode(String prefix, long nextSequence) {
-        return String.format("%s%04d", prefix, nextSequence + 1);
-    }
 
     private DentalServiceResponse mapToServiceResponse(DentalService service) {
         return DentalServiceResponse.builder()

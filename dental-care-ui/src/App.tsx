@@ -11,7 +11,9 @@ import ReceptionistLayout from "./components/layout/ReceptionistLayout";
 import ProtectedRoute from "./components/shared/ProtectedRoute";
 
 // Auth Pages
-import LoginPage from "./pages/auth/LoginPage";
+import LoginEntry from "./components/auth/LoginEntry";
+import GuestOnly from "./components/auth/GuestOnly";
+import RegisterPage from "./pages/auth/RegisterPage";
 import OtpPage from "./pages/auth/OtpPage";
 import CompleteProfilePage from "./pages/auth/CompleteProfilePage";
 
@@ -43,6 +45,7 @@ import BookingManagementPage from "./pages/admin/operations/BookingManagementPag
 import CashierPage from "./pages/admin/operations/CashierPage";
 import ReportPage from "./pages/admin/operations/ReportPage";
 import SystemConfigPage from "./pages/admin/settings/SystemConfigPage";
+import LandingThemePage from "./pages/admin/settings/LandingThemePage";
 import AdminProfilePage from "./pages/admin/AdminProfilePage";
 
 // Doctor Pages
@@ -107,7 +110,8 @@ function App() {
         <Route path="/payment/result" element={<PaymentResultPage />} />
 
         {/* Auth */}
-        <Route path="/login" element={<LoginPage />} />
+        <Route path="/login" element={<LoginEntry />} />
+        <Route path="/register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
         <Route path="/register/verify" element={<OtpPage />} />
 
         {/* Admin routes — yêu cầu role ADMIN */}
@@ -137,6 +141,7 @@ function App() {
           <Route path="cashier" element={<CashierPage />} />
           <Route path="reports" element={<ReportPage />} />
           <Route path="system-config" element={<SystemConfigPage />} />
+          <Route path="landing-theme" element={<LandingThemePage />} />
           <Route path="articles" element={<ArticleListPage />} />
           <Route path="articles/new" element={<ArticleEditorPage />} />
           <Route path="articles/:articleId" element={<ArticleEditorPage />} />

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import logo from "../../../assets/logo.png";
 import useAuthStore from "../../../store/authStore";
@@ -15,6 +15,8 @@ interface PublicHeaderProps {
    * "plain"  — btn-secondary thường (dùng cho các trang còn lại)
    */
   buttonStyle?: "draw" | "plain";
+  // Trang trí theo theme lễ hội đặt cuối header (ví dụ dây đèn); header là sticky nên trang trí bám theo khi cuộn
+  decoration?: ReactNode;
 }
 
 // Map định tuyến theo Role người dùng
@@ -25,7 +27,7 @@ const ROLE_ROUTE: Record<string, string> = {
   PATIENT: "/patient/profiles",
 };
 
-export default function PublicHeader({ variant = "default", buttonStyle = "plain" }: PublicHeaderProps) {
+export default function PublicHeader({ variant = "default", buttonStyle = "plain", decoration }: PublicHeaderProps) {
   const navigate = useNavigate();
   const { isAuthenticated, role } = useAuthStore();
   const location = useLocation();
@@ -67,10 +69,10 @@ export default function PublicHeader({ variant = "default", buttonStyle = "plain
     navigate((role && ROLE_ROUTE[role]) || "/patient/profiles");
   }
 
-  // Mở trang đăng nhập ở tab đăng ký (cùng route /login, phân biệt bằng query tab)
+  // Mở trang đăng ký riêng
   function goToRegister() {
     setMobileOpen(false);
-    navigate("/login?tab=register");
+    navigate("/register");
   }
 
   return (
@@ -80,7 +82,7 @@ export default function PublicHeader({ variant = "default", buttonStyle = "plain
       }`}
     >
       <div className={`${variant === "landing" ? "max-w-400" : "max-w-7xl"} mx-auto px-5 h-18 flex items-center gap-6 justify-between`}>
-        <Link to="/" className="flex shrink-0 items-center gap-2.5">
+        <Link to="/" className="public-header-logo relative flex shrink-0 items-center gap-2.5">
           <img src={logo} alt="" className="w-10 h-10 object-contain" />
           <span className="text-lg font-semibold text-ink tracking-tight">AndySmile</span>
           <span className="sr-only">Dental, về trang chủ</span>
@@ -131,6 +133,7 @@ export default function PublicHeader({ variant = "default", buttonStyle = "plain
           onRegister={goToRegister}
         />
       )}
+      {decoration}
     </header>
   );
 }

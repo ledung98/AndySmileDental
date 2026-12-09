@@ -58,12 +58,6 @@ function buildSections(
     },
   ];
 
-  const countBySlug = new Map<string, number>();
-  articles.forEach((a) => {
-    const s = a.category?.slug;
-    if (s) countBySlug.set(s, (countBySlug.get(s) ?? 0) + 1);
-  });
-
   const roots = [...categories]
     .filter((c) => c.showInMenu !== false && c.active !== false)
     .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
@@ -78,10 +72,7 @@ function buildSections(
       sections.push({
         key: root.slug,
         label: root.name,
-        links: children.map((c) => {
-          const n = countBySlug.get(c.slug) ?? 0;
-          return { to: `/chuyen-muc/${c.slug}`, title: c.name, count: n ? `${n} bài` : undefined };
-        }),
+        links: children.map((c) => ({ to: `/chuyen-muc/${c.slug}`, title: c.name })),
         footer,
         featured: inRoot.find((a) => a.featured && a.coverImageUrl) ?? inRoot.find((a) => a.coverImageUrl),
       });

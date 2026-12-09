@@ -2,13 +2,14 @@
 // Có mục lục dựng từ tiêu đề, tác giả và bác sĩ thẩm định, khối đặt lịch cuối bài, 3 bài cùng chuyên mục,
 // thẻ SEO và dữ liệu cấu trúc schema.org Article (JSON-LD)
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import PublicHeader from "../../../components/layout/shared/PublicHeader";
 import Footer from "../../../components/layout/shared/Footer";
 import FloatingBookingButton from "../../../components/layout/shared/FloatingBookingButton";
 import { getPublicArticle, recordArticleView } from "../../../api/publicArticleApi";
 import type { Article, StaffBrief } from "../../../types/article";
 import { formatDate } from "../../../utils/articleContent";
+import { saveEarliestSlotDraft } from "../../patient/BookingFlowPage/earliestDoctorSlot";
 import ArticleContent from "./ArticleContent";
 import { buildHeadings, parseDoc, type TocItem } from "./articleDoc";
 import ArticleCard from "./ArticleCard";
@@ -20,6 +21,35 @@ const STAFF_TYPE_DOCTOR = 1;
 
 // Giờ trong DB là giờ Việt Nam không kèm múi giờ; JSON-LD cần ghi rõ +07:00
 const withVnZone = (value?: string) => (value ? `${value.slice(0, 19)}+07:00` : undefined);
+
+// Nút "Đặt lịch khám": bác sĩ thẩm định là bác sĩ thì chọn sẵn giờ gần nhất của bác sĩ đó rồi vào /booking ở bước xác nhận.
+// Bác sĩ hết giờ trống trong 7 ngày hoặc không tải được lịch thì vào /booking với bác sĩ chọn sẵn; không phải bác sĩ thì về /booking chung.
+function BookReviewerButton({ reviewer, className }: { reviewer?: StaffBrief | null; className: string }) {
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  if (!reviewer || reviewer.staffType !== STAFF_TYPE_DOCTOR) {
+    return <Link to="/booking" className={className}>Đặt lịch khám</Link>;
+  }
+
+  const handleClick = async () => {
+    if (busy) return;
+    setBusy(true);
+    let saved = false;
+    try {
+      saved = await saveEarliestSlotDraft(reviewer.staffId, reviewer.fullName);
+    } catch {
+      // Không tải được lịch thì vẫn cho đặt lịch bình thường
+    }
+    navigate(saved ? "/booking" : `/booking?doctorId=${encodeURIComponent(reviewer.staffId)}`);
+  };
+
+  return (
+    <button type="button" onClick={handleClick} disabled={busy} aria-busy={busy} className={className}>
+      {busy ? "Đang chọn giờ gần nhất..." : "Đặt lịch khám"}
+    </button>
+  );
+}
 
 // Tên nhân viên, là bác sĩ có hồ sơ công khai thì thành link tới hồ sơ
 function StaffName({ staff }: { staff: StaffBrief }) {
@@ -294,7 +324,7 @@ export default function PublicArticleDetailPage() {
                 Mỗi trường hợp răng miệng một khác. Đặt lịch để bác sĩ AndySmile khám và tư vấn phương án phù hợp.
               </p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <Link to="/booking" className="btn btn-primary">Đặt lịch khám</Link>
+                <BookReviewerButton reviewer={article.medicalReviewer} className="btn btn-primary" />
                 <Link to="/doctors" className="btn btn-secondary">Xem đội ngũ bác sĩ</Link>
               </div>
             </section>
@@ -321,7 +351,7 @@ export default function PublicArticleDetailPage() {
                       )}
                     </div>
                   </div>
-                  <Link to="/booking" className="btn btn-primary mt-4 w-full">Đặt lịch khám</Link>
+                  <BookReviewerButton reviewer={article.medicalReviewer} className="btn btn-primary mt-4 w-full" />
                 </div>
               )}
             </div>

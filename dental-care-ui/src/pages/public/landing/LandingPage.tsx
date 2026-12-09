@@ -4,6 +4,7 @@
 // Bản mẫu gốc: doc/ke-hoach/public-redesign/landing-v3/index.html
 
 import "./landingV3.css";
+import "./landingTheme.css";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import PublicHeader from "../../../components/layout/shared/PublicHeader";
@@ -22,6 +23,12 @@ import OfferTickets from "./sections/OfferTickets";
 import JourneySection from "./sections/JourneySection";
 import ArticlesMag from "./sections/ArticlesMag";
 import FinalCta from "./sections/FinalCta";
+import { useLandingTheme } from "./theme/useLandingTheme";
+import ThemeBanner from "./theme/ThemeBanner";
+import ThemeHeaderLights from "./theme/ThemeHeaderLights";
+import ThemeHeroDecor from "./theme/ThemeHeroDecor";
+import ThemeParticles from "./theme/ThemeParticles";
+import ThemeSantaFlight from "./theme/ThemeSantaFlight";
 
 const TITLE = "AndySmile Dental | Phòng khám nha khoa, đặt lịch khám online";
 const DESCRIPTION =
@@ -62,6 +69,8 @@ function buildJsonLd(info: ClinicInfo | null) {
 export default function LandingPage() {
   const data = useLandingData();
   const clinic = useClinicInfo();
+  // Theme lễ hội do Admin chọn; khách chỉ xem. Lỗi hoặc chưa tải xong thì giao diện mặc định
+  const theme = useLandingTheme();
   const rootRef = useRef<HTMLDivElement>(null);
   const { hash } = useLocation();
   useOffscreenPause(rootRef);
@@ -77,7 +86,11 @@ export default function LandingPage() {
   const names = [...new Set(data.services.map((s) => s.serviceName))].slice(0, MARQUEE_MAX);
 
   return (
-    <div className="landing-root min-h-screen bg-surface">
+    <div
+      className="landing-root min-h-screen bg-surface"
+      data-landing-theme={theme.theme}
+      data-landing-deco={String(theme.deco)}
+    >
       {/* Thẻ head của React 19: tự đưa lên <head>, tự gỡ khi rời trang */}
       <title>{TITLE}</title>
       <meta name="description" content={DESCRIPTION} />
@@ -88,13 +101,21 @@ export default function LandingPage() {
       <script type="application/ld+json">{buildJsonLd(clinic)}</script>
 
       {/* Header và footer nằm ngoài .lp để style của trang chủ không đè lên nút dùng chung */}
-      <PublicHeader variant="landing" buttonStyle="draw" />
+      <ThemeBanner theme={theme.theme} />
+      <PublicHeader
+        variant="landing"
+        buttonStyle="draw"
+        decoration={theme.deco && theme.theme === "christmas" ? <ThemeHeaderLights /> : undefined}
+      />
+      <ThemeParticles theme={theme.theme} fall={theme.fall} density={theme.density} fireworks={theme.deco && theme.theme === "tet"} />
+      {theme.deco && theme.theme === "christmas" && <ThemeSantaFlight />}
 
       <main id="main-content" ref={rootRef} className="lp">
         <HeroOrbit
           doctorCount={data.loadingDoctors ? null : data.doctors.length}
           serviceCount={data.loadingServices ? null : data.services.length}
           marquee={names.length ? names : MARQUEE_FALLBACK}
+          themeDecor={theme.deco ? <ThemeHeroDecor theme={theme.theme} /> : null}
         />
         <SlotBoard rows={data.board} loading={data.loadingBoard} departments={data.departments} onPick={data.pickSlot} />
         <StoryFilm />

@@ -41,6 +41,7 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
     private final TreatmentSessionRepository treatmentSessionRepository;
     private final PaymentScheduleRepository paymentScheduleRepository;
     private final BookingRepository bookingRepository;
+    private final CodeGenerator codeGenerator;
     private final MedicalRecordRepository medicalRecordRepository;
     private final AccountRepository accountRepository;
     private final StaffRepository staffRepository;
@@ -507,11 +508,8 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
             }
         }
 
-        // Sinh booking_code
-        String dateStr = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd").format(LocalDate.now());
-        String prefix = "AND-" + dateStr + "-";
-        long count = bookingRepository.countByBookingCodePrefix(prefix);
-        String bookingCode = prefix + String.format("%03d", count + 1);
+        // Sinh booking_code duy nhất (khóa xếp hàng, số lớn nhất cộng 1), thống nhất 4 chữ số với các luồng khác
+        String bookingCode = codeGenerator.nextBookingCode();
 
         // Nếu không tìm được slot: tạo booking PENDING_SLOT_SELECTION (status=8) không gắn slot
         // Booking này để bệnh nhân tự chọn sau
@@ -605,11 +603,8 @@ public class TreatmentPlanServiceImpl implements ITreatmentPlanService {
         // Tính ngày dự kiến = ngày hôm nay + số tháng follow-up
         LocalDate suggestedDate = LocalDate.now().plusMonths(request.getFollowUpIntervalMonths());
 
-        // Sinh booking_code
-        String dateStr = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd").format(LocalDate.now());
-        String prefix = "AND-" + dateStr + "-";
-        long count = bookingRepository.countByBookingCodePrefix(prefix);
-        String bookingCode = prefix + String.format("%03d", count + 1);
+        // Sinh booking_code duy nhất (khóa xếp hàng, số lớn nhất cộng 1), thống nhất 4 chữ số với các luồng khác
+        String bookingCode = codeGenerator.nextBookingCode();
 
         // Tạo booking FOLLOW_UP không gắn slot — bệnh nhân sẽ chọn lịch sau
         Booking followUp = Booking.builder()

@@ -98,6 +98,8 @@ class AuthServiceImplClaimTest {
         Patient patient = givenWalkInPatient("owner@example.com");
         PatientProfile profile = PatientProfile.builder().patientProfileId("profile-1").patient(patient).build();
         when(patientProfileRepository.findByPatientAndAccountIsNull(patient)).thenReturn(List.of(profile));
+        // Code dùng bản trả về của save (Spring Data có thể merge), nên mock phải trả lại chính đối số
+        when(accountRepository.save(any(Account.class))).thenAnswer(inv -> inv.getArgument(0));
 
         service.verifyOtp(request);
 

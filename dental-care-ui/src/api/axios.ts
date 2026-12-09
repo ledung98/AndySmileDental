@@ -1,6 +1,7 @@
 import axios from 'axios'
 import { toast } from 'sonner'
 import useAuthStore from '../store/authStore'
+import { withRedirect } from '../utils/authRedirect'
 
 // Instance Axios dùng chung toàn app, base URL trỏ về BE Spring Boot
 const axiosInstance = axios.create({
@@ -36,7 +37,9 @@ axiosInstance.interceptors.response.use(
           sessionExpiredHandled = false
         }, 3000)
       }
-      window.location.href = '/login'
+      // Mang theo trang đang xem để đăng nhập lại xong quay về đúng chỗ (bỏ qua nếu đang ở trang xác thực)
+      const { pathname, search } = window.location
+      window.location.href = withRedirect('/login', `${pathname}${search}`)
       return Promise.reject(error)
     }
 
