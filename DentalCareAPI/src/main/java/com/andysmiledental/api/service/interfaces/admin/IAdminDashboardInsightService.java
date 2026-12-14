@@ -1,6 +1,9 @@
 package com.andysmiledental.api.service.interfaces.admin;
 
 import com.andysmiledental.api.dto.response.admin.AdminActionItemsResponse;
+import com.andysmiledental.api.dto.response.admin.AdminDoctorProductivityResponse;
+import com.andysmiledental.api.dto.response.admin.AdminForwardCapacityResponse;
+import com.andysmiledental.api.dto.response.admin.AdminQualitySummaryResponse;
 import com.andysmiledental.api.dto.response.admin.AdminOperationsTodayResponse;
 import com.andysmiledental.api.dto.response.admin.AdminOverviewResponse;
 import com.andysmiledental.api.dto.response.admin.AdminPeakHoursResponse;
@@ -29,6 +32,15 @@ public interface IAdminDashboardInsightService {
     // Lấy các đầu việc Admin cần xử lý ngay.
     AdminActionItemsResponse getActionItems();
 
-    // Lấy tổng quan bốn chỉ số của kỳ [from, to] so với kỳ trước cùng số ngày, kèm xu hướng theo ngày.
+    // Lấy mức lấp đầy lịch của số ngày sắp tới, bắt đầu từ ngày mai.
+    AdminForwardCapacityResponse getForwardCapacity(int days);
+
+    // Năng suất từng bác sĩ trong kỳ: số ca, thời gian khám, tỉ lệ vắng và hủy, điểm đánh giá
+    AdminDoctorProductivityResponse getDoctorProductivity(LocalDate from, LocalDate to);
+
+    // Chất lượng và thanh toán của kỳ: hồ sơ chưa hoàn tất, đánh giá thấp, cơ cấu phương thức thanh toán
+    AdminQualitySummaryResponse getQualitySummary(LocalDate from, LocalDate to);
+
+    // Lấy tổng quan các chỉ số của kỳ [from, to] so với kỳ trước cùng số ngày, kèm xu hướng theo ngày.
     AdminOverviewResponse getOverview(LocalDate from, LocalDate to);
 }

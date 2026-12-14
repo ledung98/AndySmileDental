@@ -41,6 +41,21 @@ class AdminOverviewCalculatorTest {
         assertEquals(-25.0, AdminOverviewCalculator.percentChange(75, 100));
     }
 
+    // Số phút trung bình làm tròn một chữ số, chưa có dữ liệu thì trả null
+    @Test
+    void roundOneDecimalHandlesNullAndRounds() {
+        assertNull(AdminOverviewCalculator.roundOneDecimal(null));
+        assertEquals(12.3, AdminOverviewCalculator.roundOneDecimal(12.34));
+        assertEquals(12.4, AdminOverviewCalculator.roundOneDecimal(12.36));
+    }
+
+    // Mức lấp đầy: 31 trên 36 chỗ, và ngày chưa mở lịch (capacity 0) trả 0 thay vì chia cho 0
+    @Test
+    void fillRateUsesRateWithZeroCapacityGuard() {
+        assertEquals(86.1, AdminOverviewCalculator.rate(31, 36));
+        assertEquals(0.0, AdminOverviewCalculator.rate(0, 0));
+    }
+
     // Tỉ lệ làm tròn một chữ số, mẫu số 0 trả 0
     @Test
     void rateRoundsToOneDecimalAndHandlesZeroTotal() {

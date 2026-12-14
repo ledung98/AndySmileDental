@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -21,6 +22,9 @@ public class AdminTreatmentSummaryResponse {
     private long activeOther;
     private long dueNext7Days;
     private long overdue;
+    // Số kế hoạch ACTIVE còn tiền chưa thu và tổng số tiền còn lại (tổng tiền trừ đã thu), gồm cả các đợt chưa đến hạn
+    private long outstandingPlans;
+    private BigDecimal outstandingAmount;
     private List<UpcomingSession> sessions;
 
     @Getter
@@ -38,5 +42,7 @@ public class AdminTreatmentSummaryResponse {
         private Integer totalSessions;
         private LocalDate plannedDate;
         private boolean overdue;
+        private BigDecimal totalAmount;
+        private BigDecimal amountPaid;
     }
 }

@@ -1,5 +1,5 @@
 import axiosInstance from './axios'
-import type { AdminOverview, PatientDashboardInsights, DoctorInsights, ReceptionistHourlyCapacity, AdminActionItems, AdminOperationsToday, AdminPeakHours, AdminPendingSummary, AdminServiceRevenue, AdminTreatmentSummary, AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, PatientActivePlans, PatientNextBookingSummary, PatientRecentHistory, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
+import type { AdminDoctorProductivity, AdminForwardCapacity,AdminQualitySummary,AdminOverview,PatientDashboardInsights, DoctorInsights, ReceptionistHourlyCapacity, AdminActionItems, AdminOperationsToday, AdminPeakHours, AdminPendingSummary, AdminServiceRevenue, AdminTreatmentSummary, AdminBookingTrend, AdminBookingTypeDistribution, AdminCompletionRate, AdminPatientSummary, AdminPendingInvoices, AdminRecentActivity, AdminRevenueByMonth, AdminRevenueSummary, AdminTodaySummary, AdminTopDoctors, AdminTopServices, DoctorServiceDistribution, DoctorTodayPatients, DoctorTodayStats, DoctorTreatmentSummary, DoctorUpcomingSessions, DoctorWeeklyStats, PatientActivePlans, PatientNextBookingSummary, PatientRecentHistory, ReceptionistCashierSummary, ReceptionistCheckinQueue, ReceptionistPeakHours, ReceptionistPendingInvoices, ReceptionistTodayTimeline, ReceptionistWeeklyTrend } from '../types/dashboard'
 
 interface ApiResponse<T> { success: boolean; message: string; data: T }
 
@@ -17,6 +17,18 @@ export const getAdminOperations = () => Promise.all([
 // Lấy heatmap giờ cao điểm theo số tuần gần nhất.
 export const getAdminPeakHours = (weeks = 4) =>
   getData<AdminPeakHours>('/admin/dashboard/peak-hours', { weeks })
+
+// Lấy năng suất từng bác sĩ trong khoảng ngày: số ca, thời gian khám, tỉ lệ vắng và hủy, đánh giá.
+export const getAdminDoctorProductivity = (from: string, to: string) =>
+  getData<AdminDoctorProductivity>('/admin/dashboard/doctor-productivity', { from, to })
+
+// Lấy hồ sơ chưa hoàn tất, đánh giá thấp và cơ cấu phương thức thanh toán trong khoảng ngày.
+export const getAdminQualitySummary = (from: string, to: string) =>
+  getData<AdminQualitySummary>('/admin/dashboard/quality-summary', { from, to })
+
+// Lấy mức lấp đầy lịch của các ngày sắp tới, bắt đầu từ ngày mai.
+export const getAdminForwardCapacity = (days = 7) =>
+  getData<AdminForwardCapacity>('/admin/dashboard/forward-capacity', { days })
 
 // Lấy doanh thu đã thu theo dịch vụ trong tháng hiện tại.
 export const getAdminServiceRevenue = (limit = 6) =>

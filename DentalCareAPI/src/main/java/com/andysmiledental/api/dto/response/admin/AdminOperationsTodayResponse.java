@@ -24,4 +24,11 @@ public class AdminOperationsTodayResponse {
     private long cancelled;
     private List<String> roomsInUse;
     private long activeRooms;
+    // Thời gian chờ trung bình từ check-in đến vào ghế của các ca hôm nay, tính bằng phút, null khi chưa có ca nào
+    private Double avgWaitMinutes;
+    // Thời gian khám trung bình từ vào ghế đến khi bác sĩ chốt chuyên môn của các ca hôm nay, null khi chưa có ca nào
+    private Double avgExamMinutes;
+    // Số bệnh nhân đang ở trạng thái đã check-in mà chờ quá ngưỡng phút
+    private long longWaitCount;
+    private int longWaitThresholdMinutes;
 }

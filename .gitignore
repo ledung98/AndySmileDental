@@ -42,3 +42,5 @@ DentalCareAPI/.m2/
 tests/
 **/__pycache__/
 *.pyc
+
+automation-test/test-results/

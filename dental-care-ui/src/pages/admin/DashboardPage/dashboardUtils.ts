@@ -1,4 +1,6 @@
-export const formatCurrency = (value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value)
+// Mục tiêu tỉ lệ vắng và huỷ của phòng khám, tính theo phần trăm. Tạm đặt ở đây, sẽ đọc từ cấu hình Backend khi có endpoint
+export const LOST_RATE_TARGET = 15
+export const formatCurrency =(value: number) => new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 }).format(value)
 export const formatCompactCurrency = (value: number) => `${(value / 1_000_000).toLocaleString('vi-VN')} tr`
 export const percentChange = (current: number, previous: number) => previous === 0 ? (current > 0 ? 100 : 0) : Math.round(((current - previous) / previous) * 100)
 export const relativeTime = (value: string, now = Date.now()) => {

@@ -33,6 +33,14 @@ final class AdminOverviewCalculator {
         return Math.round(value * 10D) / 10D;
     }
 
+    /* Làm tròn một chữ số thập phân, dùng cho số phút trung bình; null khi chưa có dữ liệu. */
+    static Double roundOneDecimal(Number value) {
+        if (value == null) {
+            return null;
+        }
+        return Math.round(value.doubleValue() * 10D) / 10D;
+    }
+
     /* Tỉ lệ phần trăm part/total, làm tròn một chữ số thập phân; 0 khi total bằng 0. */
     static double rate(long part, long total) {
         if (total == 0) {

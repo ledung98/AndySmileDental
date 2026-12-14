@@ -18,17 +18,28 @@ export interface AdminPendingInvoices { invoices: PendingInvoice[] }
 export interface AdminRecentActivity { activities: DashboardActivity[] }
 
 // Dashboard Admin v2: vận hành hôm nay, hoá đơn chờ thu, giờ cao điểm, doanh thu dịch vụ, điều trị dài hạn, việc cần xử lý
-export interface AdminOperationsToday { totalAppointments: number; arrived: number; inProgress: number; waitingPayment: number; noShow: number; cancelled: number; roomsInUse: string[]; activeRooms: number }
+// avgWaitMinutes và avgExamMinutes là null khi hôm nay chưa có ca nào đủ mốc thời gian
+export interface AdminOperationsToday { totalAppointments: number; arrived: number; inProgress: number; waitingPayment: number; noShow: number; cancelled: number; roomsInUse: string[]; activeRooms: number; avgWaitMinutes: number | null; avgExamMinutes: number | null; longWaitCount: number; longWaitThresholdMinutes: number }
+// Năng suất từng bác sĩ trong kỳ, không có doanh thu. avgExamMinutes và averageRating là null khi chưa có dữ liệu
+export interface DoctorProductivity { staffId: string; fullName: string; avatarUrl: string | null; completed: number; lost: number; lostRate: number; avgExamMinutes: number | null; averageRating: number | null; ratingCount: number }
+export interface AdminDoctorProductivity { doctors: DoctorProductivity[] }
+// Chất lượng và thanh toán của kỳ. method: 0 OFFLINE, 1 VNPAY. averageRating là null khi kỳ chưa có đánh giá
+export interface PaymentMethodShare { method: number; invoiceCount: number; amount: number }
+export interface AdminQualitySummary { finishedBookings: number; incompleteRecords: number; totalRatings: number; averageRating: number | null; lowRatings: number; lowRatingMaxScore: number; paymentMethods: PaymentMethodShare[] }
+// Mức lấp đầy lịch các ngày sắp tới, capacity bằng 0 là ngày chưa có bác sĩ nào mở lịch
+export interface ForwardCapacityDay { date: string; booked: number; capacity: number; fillRate: number }
+export interface AdminForwardCapacity { days: ForwardCapacityDay[] }
 export interface AdminPendingSummary { pendingCount: number; pendingAmount: number; overdueCount: number; overdueThresholdHours: number }
 export interface PeakHourCell { dayOfWeek: number; hour: number; total: number; average: number }
 export interface AdminPeakHours { weeks: number; startDate: string; endDate: string; cells: PeakHourCell[] }
 export interface ServiceRevenue { serviceName: string; revenue: number; bookingCount: number }
 export interface AdminServiceRevenue { month: number; year: number; services: ServiceRevenue[] }
-export interface UpcomingTreatmentSession { treatmentPlanId: string; patientCode: string; planType: number | null; planTitle: string | null; completedSessions: number | null; totalSessions: number | null; plannedDate: string; overdue: boolean }
-export interface AdminTreatmentSummary { activeBraces: number; activeImplant: number; activeOther: number; dueNext7Days: number; overdue: number; sessions: UpcomingTreatmentSession[] }
+export interface UpcomingTreatmentSession { treatmentPlanId: string; patientCode: string; planType: number | null; planTitle: string | null; completedSessions: number | null; totalSessions: number | null; plannedDate: string; overdue: boolean; totalAmount: number; amountPaid: number }
+// outstandingAmount là tổng tiền còn lại của các kế hoạch đang điều trị, gồm cả các đợt chưa đến hạn
+export interface AdminTreatmentSummary { activeBraces: number; activeImplant: number; activeOther: number; dueNext7Days: number; overdue: number; outstandingPlans: number; outstandingAmount: number; sessions: UpcomingTreatmentSession[] }
 // Tổng quan theo kỳ: bốn chỉ số kỳ này và kỳ trước, phần trăm thay đổi (null khi kỳ trước bằng 0), xu hướng theo ngày
-export interface OverviewPeriod { revenue: number; completedVisits: number; finalizedBookings: number; completionRate: number; lostRate: number }
-export interface OverviewChange { revenue: number | null; completedVisits: number | null; completionRate: number | null; lostRate: number | null }
+export interface OverviewPeriod { revenue: number; completedVisits: number; finalizedBookings: number; completionRate: number; lostRate: number; newPatients: number }
+export interface OverviewChange { revenue: number | null; completedVisits: number | null; completionRate: number | null; lostRate: number | null; newPatients: number | null }
 export interface OverviewDailyPoint { date: string; revenue: number; completedVisits: number }
 export interface AdminOverview { from: string; to: string; previousFrom: string; previousTo: string; current: OverviewPeriod; previous: OverviewPeriod; change: OverviewChange; trend: OverviewDailyPoint[] }
 export interface AdminActionItems { pendingScheduleApprovals: number; noShowToday: number; overdueFollowUps: number; overduePendingInvoices: number }

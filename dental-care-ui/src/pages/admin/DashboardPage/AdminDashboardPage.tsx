@@ -1,4 +1,4 @@
-// Dashboard Admin v2: vận hành hôm nay, chỉ số tháng, xu hướng, giờ cao điểm, dịch vụ, điều trị dài hạn, bác sĩ, việc cần xử lý
+// Dashboard Admin v2: nhịp hôm nay, chỉ số và xu hướng theo kỳ, giờ cao điểm, dịch vụ, điều trị dài hạn, bác sĩ, rồi việc cần xử lý ở cuối trang
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { RefreshCw } from 'lucide-react'
@@ -6,32 +6,35 @@ import {
   getAdminActionItems,
   getAdminBookingTrendInRange,
   getAdminOperations,
+  getAdminForwardCapacity,
   getAdminOverview,
+  getAdminQualitySummary,
   getAdminPeakHours,
-  getAdminPatientSummary,
   getAdminPendingInvoices,
   getAdminRevenueByMonth,
   getAdminServiceRevenue,
-  getAdminTopDoctors,
+  getAdminDoctorProductivity,
   getAdminTreatmentSummary,
 } from '../../../api/dashboardApi'
 import type {
   AdminActionItems,
   AdminBookingTrend,
+  AdminForwardCapacity,
   AdminOperationsToday,
   AdminOverview,
-  AdminPatientSummary,
   AdminPeakHours,
+  AdminQualitySummary,
   AdminPendingInvoices,
   AdminPendingSummary,
   AdminRevenueByMonth,
   AdminServiceRevenue,
-  AdminTopDoctors,
+  AdminDoctorProductivity,
   AdminTreatmentSummary,
 } from '../../../types/dashboard'
 import DashboardActionItems from './DashboardActionItems'
+import DashboardCapacity from './DashboardCapacity'
+import DashboardQuality from './DashboardQuality'
 import DashboardDoctors from './DashboardDoctors'
-import DashboardKpiCards from './DashboardKpiCards'
 import DashboardOutcomeChart from './DashboardOutcomeChart'
 import DashboardOverview from './DashboardOverview'
 import { currentMonthValue, RANGE_OPTIONS, resolveRange } from './dashboardRange'
@@ -44,23 +47,22 @@ import DashboardTodayStrip from './DashboardTodayStrip'
 import DashboardTreatment from './DashboardTreatment'
 import './adminDashboard.css'
 
-type KpiData = AdminPatientSummary
-
 interface DashboardData {
   overview: AdminOverview
   operations: [AdminOperationsToday, AdminPendingSummary]
-  kpis: KpiData
+  capacity: AdminForwardCapacity
+  quality: AdminQualitySummary
   revenue: [AdminRevenueByMonth, AdminRevenueByMonth]
   trend: AdminBookingTrend
   peak: AdminPeakHours
   services: AdminServiceRevenue
   treatment: AdminTreatmentSummary
-  doctors: AdminTopDoctors
+  doctors: AdminDoctorProductivity
   actions: [AdminActionItems, AdminPendingInvoices]
 }
 
 type Section = keyof DashboardData
-const SECTIONS: Section[] = ['overview', 'operations', 'kpis', 'revenue', 'trend', 'peak', 'services', 'treatment', 'doctors', 'actions']
+const SECTIONS: Section[] = ['overview', 'operations', 'capacity', 'quality', 'revenue', 'trend', 'peak', 'services', 'treatment', 'doctors', 'actions']
 
 export default function AdminDashboardPage() {
   const [data, setData] = useState<Partial<DashboardData>>({})
@@ -81,13 +83,14 @@ export default function AdminDashboardPage() {
     switch (section) {
       case 'overview': return getAdminOverview(rangeFrom, rangeTo)
       case 'operations': return getAdminOperations()
-      case 'kpis': return getAdminPatientSummary()
+      case 'capacity': return getAdminForwardCapacity(7)
+      case 'quality': return getAdminQualitySummary(rangeFrom, rangeTo)
       case 'revenue': return Promise.all([getAdminRevenueByMonth(revenueYear), getAdminRevenueByMonth(revenueYear - 1)])
       case 'trend': return getAdminBookingTrendInRange(rangeFrom, rangeTo)
       case 'peak': return getAdminPeakHours(4)
       case 'services': return getAdminServiceRevenue(6)
       case 'treatment': return getAdminTreatmentSummary(3)
-      case 'doctors': return getAdminTopDoctors(5, { from: rangeFrom, to: rangeTo })
+      case 'doctors': return getAdminDoctorProductivity(rangeFrom, rangeTo)
       case 'actions': return Promise.all([getAdminActionItems(), getAdminPendingInvoices(10)])
     }
   }, [revenueYear, rangeFrom, rangeTo])
@@ -124,6 +127,7 @@ export default function AdminDashboardPage() {
     void loadSection('overview')
     void loadSection('trend')
     void loadSection('doctors')
+    void loadSection('quality')
   }, [rangeFrom, rangeTo]) // eslint-disable-line react-hooks/exhaustive-deps
   const revenueReadyRef = useRef(false)
   useEffect(() => {
@@ -141,7 +145,6 @@ export default function AdminDashboardPage() {
   }
 
   const operations = data.operations
-  const kpis = data.kpis
 
   return (
     <div className="adm-dash space-y-6 animate-fadeIn">
@@ -198,12 +201,6 @@ export default function AdminDashboardPage() {
 
       {renderSection('overview', 'h-96', 'Không thể tải tổng quan theo kỳ.', () => data.overview && <DashboardOverview data={data.overview} periodLabel={range.label} />)}
 
-      {errors.includes('kpis')
-        ? <ErrorWidget message="Không thể tải chỉ số tháng." onRetry={() => void loadSection('kpis')} />
-        : kpis && (operations || errors.includes('operations'))
-          ? <DashboardKpiCards patients={kpis} pending={operations?.[1] ?? null} />
-          : <div className="grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4">{Array.from({ length: 2 },(_, index) => <WidgetSkeleton key={index} height="h-36" />)}</div>}
-
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         {renderSection('revenue', 'h-80', 'Không thể tải biểu đồ doanh thu.', () => data.revenue && <DashboardRevenueChart current={data.revenue[0]} previous={data.revenue[1]} />)}
         {renderSection('trend', 'h-80', 'Không thể tải kết quả lịch hẹn.', () => data.trend && <DashboardOutcomeChart trend={data.trend} />)}
@@ -211,16 +208,20 @@ export default function AdminDashboardPage() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         {renderSection('peak', 'h-80', 'Không thể tải giờ cao điểm.', () => data.peak && <DashboardPeakHours data={data.peak} />)}
-        {renderSection('services', 'h-80', 'Không thể tải doanh thu theo dịch vụ.', () => data.services && <DashboardServiceRevenue data={data.services} />)}
+        {renderSection('capacity', 'h-80', 'Không thể tải mức lấp đầy lịch sắp tới.', () => data.capacity && <DashboardCapacity data={data.capacity} />)}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        {renderSection('services', 'h-80', 'Không thể tải doanh thu theo dịch vụ.', () => data.services && <DashboardServiceRevenue data={data.services} />)}
         {renderSection('treatment', 'h-80', 'Không thể tải điều trị dài hạn.', () => data.treatment && <DashboardTreatment data={data.treatment} />)}
         {renderSection('doctors', 'h-80', 'Không thể tải danh sách bác sĩ.', () => data.doctors && <DashboardDoctors data={data.doctors} />)}
-        {renderSection('actions', 'h-80', 'Không thể tải việc cần xử lý.', () => data.actions && (
-          <DashboardActionItems items={data.actions[0]} invoices={data.actions[1]} overdueHours={operations?.[1].overdueThresholdHours ?? 2} />
-        ))}
       </div>
+
+      {renderSection('quality', 'h-64', 'Không thể tải chất lượng và thanh toán.', () => data.quality && <DashboardQuality data={data.quality} periodLabel={range.label} />)}
+
+      {renderSection('actions', 'h-48', 'Không thể tải việc cần xử lý.', () => data.actions && (
+        <DashboardActionItems items={data.actions[0]} invoices={data.actions[1]} overdueHours={operations?.[1].overdueThresholdHours ?? 2} />
+      ))}
     </div>
   )
 }

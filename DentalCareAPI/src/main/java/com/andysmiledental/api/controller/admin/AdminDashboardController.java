@@ -15,9 +15,12 @@ import com.andysmiledental.api.dto.response.admin.AdminTopDoctorsResponse;
 import com.andysmiledental.api.dto.response.admin.AdminPendingInvoicesResponse;
 import com.andysmiledental.api.dto.response.admin.AdminRecentActivityResponse;
 import com.andysmiledental.api.dto.response.admin.AdminActionItemsResponse;
+import com.andysmiledental.api.dto.response.admin.AdminDoctorProductivityResponse;
+import com.andysmiledental.api.dto.response.admin.AdminForwardCapacityResponse;
 import com.andysmiledental.api.dto.response.admin.AdminOperationsTodayResponse;
 import com.andysmiledental.api.dto.response.admin.AdminOverviewResponse;
 import com.andysmiledental.api.dto.response.admin.AdminPeakHoursResponse;
+import com.andysmiledental.api.dto.response.admin.AdminQualitySummaryResponse;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalDate;
 import com.andysmiledental.api.dto.response.admin.AdminPendingSummaryResponse;
@@ -152,6 +155,24 @@ public class AdminDashboardController {
                 insightService.getOverview(from, to)));
     }
 
+    // Lấy năng suất từng bác sĩ trong kỳ, không kèm doanh thu.
+    @GetMapping("/doctor-productivity")
+    public ResponseEntity<ApiResponse<AdminDoctorProductivityResponse>> getDoctorProductivity(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy năng suất bác sĩ theo kỳ thành công",
+                insightService.getDoctorProductivity(from, to)));
+    }
+
+    // Lấy chất lượng và thanh toán của kỳ: hồ sơ chưa hoàn tất, đánh giá thấp, phương thức thanh toán.
+    @GetMapping("/quality-summary")
+    public ResponseEntity<ApiResponse<AdminQualitySummaryResponse>> getQualitySummary(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy chất lượng và thanh toán theo kỳ thành công",
+                insightService.getQualitySummary(from, to)));
+    }
+
     // Lấy invoice PENDING gần nhất để Admin theo dõi công nợ đang chờ thu.
     @GetMapping("/pending-invoices")
     public ResponseEntity<ApiResponse<AdminPendingInvoicesResponse>> getPendingInvoices(
@@ -196,6 +217,14 @@ public class AdminDashboardController {
             @RequestParam(defaultValue = "6") @Min(1) @Max(20) int limit) {
         return ResponseEntity.ok(ApiResponse.success("Lấy doanh thu theo dịch vụ thành công",
                 insightService.getServiceRevenue(limit)));
+    }
+
+    // Lấy mức lấp đầy lịch của các ngày sắp tới, bắt đầu từ ngày mai.
+    @GetMapping("/forward-capacity")
+    public ResponseEntity<ApiResponse<AdminForwardCapacityResponse>> getForwardCapacity(
+            @RequestParam(defaultValue = "7") @Min(1) @Max(14) int days) {
+        return ResponseEntity.ok(ApiResponse.success("Lấy mức lấp đầy lịch sắp tới thành công",
+                insightService.getForwardCapacity(days)));
     }
 
     // Lấy tổng quan kế hoạch điều trị dài hạn và các buổi tái khám sắp tới.

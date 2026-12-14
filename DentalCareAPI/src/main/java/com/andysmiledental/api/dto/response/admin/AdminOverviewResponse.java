@@ -39,6 +39,8 @@ public class AdminOverviewResponse {
         private long finalizedBookings;
         private double completionRate;
         private double lostRate;
+        // Số hồ sơ bệnh nhân mới tạo trong kỳ
+        private long newPatients;
     }
 
     /* Phần trăm thay đổi tương đối so với kỳ trước, null khi kỳ trước bằng 0. */
@@ -52,6 +54,7 @@ public class AdminOverviewResponse {
         private Double completedVisits;
         private Double completionRate;
         private Double lostRate;
+        private Double newPatients;
     }
 
     /* Một điểm trên biểu đồ đường: doanh thu thu được và số lượt khám hoàn tất của một ngày. */

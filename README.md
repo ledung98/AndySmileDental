@@ -10,7 +10,7 @@ Hệ thống đặt lịch và quản lý phòng khám nha khoa.
 
 Giảng viên hướng dẫn: ThS. Đoàn Minh Trí
 
-Trường Đại học Công nghệ TP.HCM
+Trường Đại học Công nghệ Kỹ thuật TP.HCM
 
 ---
 
