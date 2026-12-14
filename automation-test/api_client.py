@@ -13,7 +13,7 @@ import json
 import random
 import sys
 import time
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from uuid import uuid4
 
 import requests
@@ -201,6 +201,15 @@ def future_date(min_days=10, max_days=120):
     return (date.today() + timedelta(days=random.randint(min_days, max_days))).isoformat()
 
 
+# Luồng thu mặc định khi chốt hóa đơn: khám xong mới thu tiền
+DEFAULT_COLLECTION_FLOW = "POST_EXAM"
+
+
+def confirm_invoice_body(flow=DEFAULT_COLLECTION_FLOW):
+    """Thân bắt buộc của POST /doctor/bookings/{id}/confirm-invoice (ConfirmInvoiceRequest)."""
+    return {"collectionFlow": flow}
+
+
 # Chuẩn bị lịch khám
 
 def doctor_profile(doctor):
@@ -208,8 +217,8 @@ def doctor_profile(doctor):
     return require(send(doctor, "GET", "/doctor/profile"), "Lấy hồ sơ bác sĩ")
 
 
-def find_room(doctor):
-    """Chọn phòng đang hoạt động thuộc khoa của bác sĩ."""
+def find_rooms(doctor):
+    """Danh sách phòng đang hoạt động thuộc khoa của bác sĩ."""
     profile = doctor_profile(doctor)
     page = require(send(doctor, "GET", "/admin/rooms",
                         params={"departmentId": profile.get("departmentId"), "active": "true",
@@ -217,7 +226,12 @@ def find_room(doctor):
     rooms = (page or {}).get("content") or []
     if not rooms:
         raise ScenarioError("Khoa của bác sĩ chưa có phòng đang hoạt động")
-    return rooms[0]
+    return rooms
+
+
+def find_room(doctor):
+    """Chọn phòng đầu tiên đang hoạt động thuộc khoa của bác sĩ."""
+    return find_rooms(doctor)[0]
 
 
 def schedule_payload(room, work_date, start, end, max_slots, service_id=None):
@@ -235,17 +249,26 @@ def schedule_payload(room, work_date, start, end, max_slots, service_id=None):
 def create_free_slot(doctor, work_date=None, max_slots=2):
     """Thử lần lượt các khung 30 phút từ 06:00 đến 22:00 cho tới khi tạo được ca không trùng."""
     work_date = work_date or date.today().isoformat()
-    room = find_room(doctor)
+    rooms = find_rooms(doctor)
+    # Với ngày hôm nay chỉ thử các khung chưa bắt đầu, nếu không bệnh nhân đặt lịch sẽ nhận
+    # "Khung giờ này đã qua". Chừa thêm 10 phút để khung không trôi qua trong lúc script chạy.
+    earliest = None
+    if work_date == date.today().isoformat():
+        earliest = (datetime.now() + timedelta(minutes=10)).strftime("%H:%M")
     for hour in range(6, 22):
         for minute in (0, 30):
+            if earliest and f"{hour:02d}:{minute:02d}" < earliest:
+                continue
             start = f"{hour:02d}:{minute:02d}:00"
             end = f"{hour + (minute // 30):02d}:{(minute + 30) % 60:02d}:00"
-            response = send(doctor, "POST", "/doctor/schedules",
-                            json=schedule_payload(room, work_date, start, end, max_slots))
-            if response.status_code == 200:
-                return data(response)
-            if response.status_code != 409:
-                raise ScenarioError(f"Tạo ca khám: HTTP {response.status_code}, {message(response)}")
+            # Bác sĩ chỉ có một ca tại một giờ, nên thử lần lượt từng phòng của khoa cho cùng khung
+            for room in rooms:
+                response = send(doctor, "POST", "/doctor/schedules",
+                                json=schedule_payload(room, work_date, start, end, max_slots))
+                if response.status_code == 200:
+                    return data(response)
+                if response.status_code != 409:
+                    raise ScenarioError(f"Tạo ca khám: HTTP {response.status_code}, {message(response)}")
     raise ScenarioError(f"Ngày {work_date} không còn khung 30 phút trống cho bác sĩ")
 
 
@@ -346,18 +369,34 @@ def doctor_booking(doctor, booking_id):
     return require(send(doctor, "GET", f"/doctor/bookings/{booking_id}"), "Đọc booking")
 
 
-def charge_invoice(doctor, booking_id, amount=150000, flow=None):
-    """Bác sĩ lập hóa đơn một dòng và chốt sang PENDING, trả invoice và key chốt."""
+def charge_invoice(doctor, booking_id, amount=150000, flow=DEFAULT_COLLECTION_FLOW, finish_visit=False):
+    """Bác sĩ lập hóa đơn một dòng và chốt sang PENDING, trả invoice và key chốt.
+
+    confirm-invoice bắt buộc thân có collectionFlow (POST_EXAM, PRE_PROCEDURE, SCHEDULE_ONLY),
+    nên luôn gửi thân, mặc định luồng thu sau khám.
+
+    Luồng POST_EXAM: sau khi chốt, booking vẫn IN_PROGRESS cho tới khi bác sĩ gọi complete-visit
+    (khi đó mới sang WAITING_PAYMENT). Truyền finish_visit=True để helper gọi luôn bước này,
+    yêu cầu phiếu khám đã hợp lệ (add_valid_clinical_record).
+    """
     invoice = require(send(doctor, "POST", f"/doctor/invoices/booking/{booking_id}/draft"),
                       "Tạo hóa đơn nháp")
     require(send(doctor, "POST", f"/doctor/invoices/{invoice['invoiceId']}/items", json={
         "description": "Dịch vụ kiểm thử tự động", "unitPrice": amount, "quantity": 1}),
         "Thêm dòng hóa đơn")
     key = new_key()
-    body = {"collectionFlow": flow} if flow else None
     pending = require(send(doctor, "POST", f"/doctor/bookings/{booking_id}/confirm-invoice",
-                           json=body, headers={"Idempotency-Key": key}), "Chốt hóa đơn")
+                           json=confirm_invoice_body(flow), headers={"Idempotency-Key": key}),
+                      "Chốt hóa đơn")
+    if finish_visit and flow == "POST_EXAM":
+        complete_visit(doctor, booking_id)
     return pending, key
+
+
+def complete_visit(doctor, booking_id):
+    """Bác sĩ hoàn thành chuyên môn: POST_EXAM chuyển booking sang WAITING_PAYMENT."""
+    return require(send(doctor, "POST", f"/doctor/bookings/{booking_id}/complete-visit",
+                        headers={"Idempotency-Key": new_key()}), "Hoàn thành chuyên môn")
 
 
 def mark_paid(session, invoice_id, key=None):

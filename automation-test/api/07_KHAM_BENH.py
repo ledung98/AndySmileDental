@@ -87,7 +87,8 @@ def body(r):
     r.case("Có mốc hoàn thành completedAt", bool(final.get("completedAt")), str(final.get("completedAt")))
     r.expect_status("Ca đã hoàn tất không lập hóa đơn thu được nữa",
                     ac.send(doctor_a, "POST", f"/doctor/bookings/{booking_id}/confirm-invoice",
-                            headers={"Idempotency-Key": ac.new_key()}), (400, 404, 409))
+                            json=ac.confirm_invoice_body(), headers={"Idempotency-Key": ac.new_key()}),
+                    (400, 404, 409))
 
     r.info(f"SELECT booking_id, booking_status, no_charge_reason, completed_at FROM booking WHERE booking_id = '{booking_id}';")
     r.info(f"SELECT tooth_number, condition, notes FROM tooth_record WHERE medical_record_id = '{record_id}';")

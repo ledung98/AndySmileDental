@@ -89,7 +89,7 @@ def body(r):
     step(r, "Lưu phiếu khám và sơ đồ răng", chart.status_code == 200, f"medicalRecordId={record_id}")
 
     r.section("Bước 7: bác sĩ lập hóa đơn")
-    invoice, confirm_key = ac.charge_invoice(doctor, booking_id, amount=150000)
+    invoice, confirm_key = ac.charge_invoice(doctor, booking_id, amount=150000, finish_visit=True)
     invoice_id = invoice["invoiceId"]
     r.info(f"invoiceId={invoice_id}, Idempotency-Key chốt={confirm_key}")
     step(r, "Hóa đơn PENDING 150.000 đồng",

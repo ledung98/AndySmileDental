@@ -41,12 +41,21 @@ MATRIX = [
     ("GET", "/patient/bookings", None, None, {"PATIENT"}),
     ("GET", "/patient/notifications", None, None, {"PATIENT"}),
     # Lệnh ghi quan trọng: chỉ đúng vai trò mới qua được lớp phân quyền
-    ("POST", "/admin/services", None, {}, {"ADMIN"}),
+    ("POST", "/admin/services", None, {}, {"ADMIN"}),  # ADMIN gửi thân rỗng nên không tạo dữ liệu
     ("PATCH", f"/admin/cashier/invoices/{FAKE_ID}/mark-paid", {"paymentMethod": 0}, None, {"ADMIN", "RECEPTIONIST"}),
     ("PATCH", f"/admin/schedules/{FAKE_ID}/approve", None, None, {"ADMIN"}),
-    ("POST", f"/doctor/bookings/{FAKE_ID}/confirm-invoice", None, None, {"DOCTOR"}),
+    ("POST", f"/doctor/bookings/{FAKE_ID}/confirm-invoice", None, ac.confirm_invoice_body(), {"DOCTOR"}),
     ("POST", f"/receptionist/bookings/{FAKE_ID}/check-in", None, None, {"ADMIN", "RECEPTIONIST"}),
 ]
+
+# Thân hợp lệ gửi cho vai trò bị chặn. Spring kiểm tra dữ liệu trước @PreAuthorize nên thân thiếu trường
+# sẽ nhận 400 thay vì 403. Vai trò được phép vẫn gửi thân gốc để không tạo dữ liệu thật.
+DENIED_PAYLOAD = {
+    ("POST", "/admin/services"): {
+        "departmentId": 1, "serviceName": "AUTO phân quyền", "description": "Kiểm thử",
+        "serviceType": 0, "price": 100000, "durationMinutes": 30,
+    },
+}
 
 PUBLIC = [
     "/public/health",
@@ -79,7 +88,8 @@ def body(r):
         r.section(f"{method} {path} (cho phép: {', '.join(sorted(allowed))})")
         r.expect_status("Chưa đăng nhập", call(anonymous, method, path, params, payload), 401)
         for role, session in sessions.items():
-            response = call(session, method, path, params, payload)
+            sent = payload if role in allowed else DENIED_PAYLOAD.get((method, path), payload)
+            response = call(session, method, path, params, sent)
             if role in allowed:
                 # Lệnh ghi dùng ID giả: qua được phân quyền thì nhận 400, 404 hoặc 409, không phải 403
                 ok = response.status_code == 200 if method == "GET" else response.status_code not in (401, 403)

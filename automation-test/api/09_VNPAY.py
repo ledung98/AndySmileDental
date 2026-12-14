@@ -44,7 +44,13 @@ def body(r):
     r.expect_status("IPN thiếu chữ ký vẫn trả HTTP 200 theo giao thức VNPay", response, 200)
     r.expect_equal("IPN thiếu chữ ký bị từ chối với RspCode 97", rsp_code(response), "97")
     response = ipn({**fake, "vnp_SecureHash": "0" * 128})
-    r.expect_equal("IPN chữ ký giả bị từ chối với RspCode 97", rsp_code(response), "97")
+    if os.environ.get("VNPAY_TEST") == "1":
+        r.expect_equal("IPN chữ ký giả bị từ chối với RspCode 97", rsp_code(response), "97")
+    else:
+        # Backend chưa có VNPAY_HASH_SECRET thì không tính được chữ ký để so sánh và trả 99.
+        # Cả 97 và 99 đều là từ chối, điều quan trọng là IPN giả không bao giờ được xác nhận (00).
+        r.case("IPN chữ ký giả không được chấp nhận (RspCode 97 hoặc 99, không phải 00)",
+               rsp_code(response) in ("97", "99"), f"RspCode={rsp_code(response)}")
 
     if os.environ.get("VNPAY_TEST") != "1":
         r.skip("Tạo giao dịch VNPay và chặn thu trùng",
@@ -60,7 +66,7 @@ def body(r):
     booking, _ = ac.in_progress_walkin(doctor, admin, receptionist, "VNPAY")
     booking_id = booking["bookingId"]
     ac.add_valid_clinical_record(doctor, booking_id)
-    pending, _ = ac.charge_invoice(doctor, booking_id)
+    pending, _ = ac.charge_invoice(doctor, booking_id, finish_visit=True)
     invoice_id = pending["invoiceId"]
     r.info(f"bookingId={booking_id}, invoiceId={invoice_id}")
 

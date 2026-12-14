@@ -31,14 +31,14 @@ def post_exam(r, doctor, admin, receptionist, patient):
     booking, _ = ac.in_progress_walkin(doctor, admin, receptionist, "POST_EXAM")
     booking_id = booking["bookingId"]
     ac.add_valid_clinical_record(doctor, booking_id)
-    pending, confirm_key = ac.charge_invoice(doctor, booking_id)
+    pending, confirm_key = ac.charge_invoice(doctor, booking_id, finish_visit=True)
     invoice_id = pending["invoiceId"]
     r.info(f"bookingId={booking_id}, invoiceId={invoice_id}, key chốt={confirm_key}")
     r.expect_equal("Hóa đơn sau khi chốt ở trạng thái PENDING", pending.get("status"), INV["PENDING"])
     r.expect_equal("Booking chuyển WAITING_PAYMENT", ac.doctor_booking(doctor, booking_id).get("bookingStatus"),
                    BS["WAITING_PAYMENT"])
     replay = ac.send(doctor, "POST", f"/doctor/bookings/{booking_id}/confirm-invoice",
-                     headers={"Idempotency-Key": confirm_key})
+                     json=ac.confirm_invoice_body(), headers={"Idempotency-Key": confirm_key})
     r.case("Gửi lại cùng key chốt hóa đơn trả cùng hóa đơn",
            replay.status_code == 200 and (ac.data(replay) or {}).get("invoiceId") == invoice_id,
            f"HTTP {replay.status_code}")
@@ -57,7 +57,15 @@ def post_exam(r, doctor, admin, receptionist, patient):
     r.case("Gửi lại cùng key thu tiền trả cùng kết quả, không thu thêm",
            replay_paid.status_code == 200 and (ac.data(replay_paid) or {}).get("status") == INV["PAID"],
            f"HTTP {replay_paid.status_code}")
-    r.expect_status("Thu lần hai bằng key mới bị chặn", ac.mark_paid(admin, invoice_id), (400, 409))
+    # Dịch vụ thu tiền coi hóa đơn đã PAID là đã hoàn tất: trả lại hóa đơn cũ, không ghi nhận thêm lần thu.
+    before = invoice_of(admin, booking_id)
+    second = ac.mark_paid(admin, invoice_id)
+    after = invoice_of(admin, booking_id)
+    r.case("Thu lần hai bằng key mới không ghi nhận thêm lần thu",
+           second.status_code in (400, 409) or (second.status_code == 200
+                                                 and after.get("status") == INV["PAID"]
+                                                 and after.get("paidAt") == before.get("paidAt")),
+           f"HTTP {second.status_code}, status={after.get('status')}, paidAt không đổi={after.get('paidAt') == before.get('paidAt')}")
     final = ac.doctor_booking(doctor, booking_id)
     r.expect_equal("Booking chuyển DONE sau khi thu", final.get("bookingStatus"), BS["DONE"])
     r.expect_equal("Booking ghi nhận đã thanh toán", final.get("paymentStatus"), 1)
