@@ -124,9 +124,10 @@ jobs:
       - name: ESLint
         run: npm run lint
 
-  # 4. Quét bí mật bị commit nhầm (mật khẩu, khóa API) trong code và toàn bộ lịch sử Git.
+  # 4. Quét xem có lỡ đưa key, tài khoản, mật khẩu cấu hình riêng (không public) lên Git không,
+  #    kiểm tra cả code hiện tại lẫn các commit cũ.
   secret-scan:
-    name: Quét mật khẩu pass
+    name: Quét key và mật khẩu
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -155,3 +156,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITLEAKS_CONFIG: ${{ runner.temp }}/gitleaks.toml
+
+  # 5. Đóng gói: build thử image Docker của backend bằng đúng Dockerfile mà Render dùng.
+  #    Chỉ build để kiểm tra, không đẩy image đi đâu và không cần secret.
+  docker:
+    name: Đóng gói Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Lấy code
+        uses: actions/checkout@v5
+
+      - name: Build image backend
+        run: docker build -t andysmiledental-api:${{ github.sha }} DentalCareAPI
