@@ -14,29 +14,29 @@ export default function DashboardTreatment({ data }: Props) {
     <article aria-labelledby="treatment-title" className="card flex flex-col gap-4 p-5 md:p-6">
       <div>
         <h2 id="treatment-title" className="text-base font-medium text-ink">Điều trị dài hạn</h2>
-        <p className="mt-1 text-sm text-muted">{data.activeBraces} niềng răng, {data.activeImplant} implant đang theo dõi</p>
+        <p className="mt-1 text-sm text-muted">{data.activeBraces} ca niềng răng · {data.activeImplant} ca implant</p>
       </div>
       <div className="grid grid-cols-3 gap-2.5">
         <div className="rounded-xl bg-surface-subtle p-3">
           <span className="adm-num block text-xl font-medium text-ink">{active}</span>
-          <span className="text-xs text-muted">đang điều trị</span>
+          <span className="text-xs text-muted">ca điều trị</span>
         </div>
         <div className="rounded-xl bg-surface-subtle p-3">
           <span className="adm-num block text-xl font-medium text-ink">{data.dueNext7Days}</span>
-          <span className="text-xs text-muted">tái khám 7 ngày tới</span>
+          <span className="text-xs text-muted">lịch tái khám 7 ngày tới</span>
         </div>
         <div className={`rounded-xl p-3 ${data.overdue > 0 ? 'bg-danger-soft' : 'bg-surface-subtle'}`}>
           <span className={`adm-num block text-xl font-medium ${data.overdue > 0 ? 'text-danger' : 'text-ink'}`}>{data.overdue}</span>
-          <span className={`text-xs ${data.overdue > 0 ? 'text-danger' : 'text-muted'}`}>quá hạn tái khám</span>
+          <span className={`text-xs ${data.overdue > 0 ? 'text-danger' : 'text-muted'}`}>lịch tái khám quá hạn</span>
         </div>
       </div>
       <div className="flex items-baseline justify-between gap-3 rounded-xl bg-warning-soft px-3 py-2.5">
-        <span className="text-sm text-warning">Còn phải thu theo kế hoạch điều trị</span>
+        <span className="text-sm text-warning">Phần còn thu theo kế hoạch điều trị</span>
         <span className="adm-num shrink-0 text-right text-sm font-medium text-warning">
           {formatMillions(data.outstandingAmount)} tr · {data.outstandingPlans} kế hoạch
         </span>
       </div>
-      {data.sessions.length === 0 ? <EmptyWidget message="Chưa có buổi điều trị nào được lên lịch" /> : (
+      {data.sessions.length === 0 ? <EmptyWidget message="Buổi điều trị theo lịch: trống" /> : (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {data.sessions.map(session => {
             const done = session.completedSessions ?? 0
@@ -58,9 +58,9 @@ export default function DashboardTreatment({ data }: Props) {
                 )}
                 <div className="flex justify-between gap-2 text-xs">
                   <span className={session.overdue ? 'font-medium text-danger' : 'text-muted'}>
-                    {session.overdue ? `Quá hạn, dự kiến ${formatDayMonth(session.plannedDate)}` : `Tái khám dự kiến ${formatDayMonth(session.plannedDate)}`}
+                    {session.overdue ? `Quá hạn · dự kiến ${formatDayMonth(session.plannedDate)}` : `Dự kiến ${formatDayMonth(session.plannedDate)}`}
                   </span>
-                  <span className="adm-num shrink-0 text-muted">đã thu {formatMillions(session.amountPaid)}/{formatMillions(session.totalAmount)} tr</span>
+                  <span className="adm-num shrink-0 text-muted">Đã thu {formatMillions(session.amountPaid)}/{formatMillions(session.totalAmount)} tr</span>
                 </div>
               </li>
             )

@@ -11,10 +11,10 @@ export default function DashboardServiceRevenue({ data }: Props) {
   return (
     <article aria-labelledby="svc-rev-title" className="card flex flex-col gap-4 p-5 md:p-6">
       <div>
-        <h2 id="svc-rev-title" className="text-base font-medium text-ink">Dịch vụ mang lại doanh thu</h2>
-        <p className="mt-1 text-[13px] text-muted">Tháng {data.month}/{data.year}, xếp theo doanh thu đã thu</p>
+        <h2 id="svc-rev-title" className="text-base font-medium text-ink">Doanh thu theo dịch vụ</h2>
+        <p className="mt-1 text-[13px] text-muted">Tháng {data.month}/{data.year}; thứ tự theo doanh thu đã thu</p>
       </div>
-      {data.services.length === 0 ? <EmptyWidget message="Chưa có hoá đơn nào được thu trong tháng" /> : (
+      {data.services.length === 0 ? <EmptyWidget message="Hoá đơn đã thu trong tháng: trống" /> : (
         <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
           {data.services.map(service => (
             <li key={service.serviceName} className="flex flex-col gap-1.5">

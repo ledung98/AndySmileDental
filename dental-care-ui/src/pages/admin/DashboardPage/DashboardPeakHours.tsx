@@ -41,7 +41,7 @@ export default function DashboardPeakHours({ data }: Props) {
         </div>
         {peak && <span className="self-start text-[13px] text-muted">Đông nhất: <span className="font-medium text-ink">{peakLabel}</span></span>}
       </div>
-      {max === 0 ? <EmptyWidget message={`Chưa có lịch hẹn trong ${data.weeks} tuần qua`} /> : (
+      {max === 0 ? <EmptyWidget message={`Lịch hẹn trong ${data.weeks} tuần qua: trống`} /> : (
         <>
           <div className="overflow-x-auto">
             <div role="grid" aria-label="Số lịch hẹn trung bình theo thứ và giờ" className="grid min-w-[520px] grid-cols-[44px_repeat(12,minmax(0,1fr))] gap-[3px] text-[11px] text-muted">

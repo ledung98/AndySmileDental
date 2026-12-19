@@ -12,8 +12,8 @@ export default function DashboardTodayStrip({ operations, pending }: Props) {
   const hasOverdue = pending.overdueCount > 0
 
   // Chi tiết ca vắng và huỷ chỉ hiện khi có, để dòng phụ ngắn gọn ngày yên
-  const appointmentNotes = [`${operations.arrived} đã đến phòng khám`]
-  if (operations.noShow > 0) appointmentNotes.push(`${operations.noShow} không đến`)
+  const appointmentNotes = [`${operations.arrived} lượt đến`]
+  if (operations.noShow > 0) appointmentNotes.push(`${operations.noShow} vắng`)
   if (operations.cancelled > 0) appointmentNotes.push(`${operations.cancelled} huỷ`)
 
   return (
@@ -26,16 +26,16 @@ export default function DashboardTodayStrip({ operations, pending }: Props) {
         <div className="flex flex-col gap-1.5 rounded-xl bg-surface-subtle px-4 py-3.5">
           <span className="flex items-center justify-between gap-2 text-sm font-medium text-muted">
             Lịch hẹn hôm nay
-            {arrivedPercent !== null && <span className="badge badge-neutral adm-num">{arrivedPercent}% đã đến</span>}
+            {arrivedPercent !== null && <span className="badge badge-neutral adm-num">Đến: {arrivedPercent}%</span>}
           </span>
           <span className="adm-num text-2xl font-medium leading-tight text-ink">{operations.totalAppointments}</span>
           <span className="text-sm text-muted">{appointmentNotes.join(' · ')}</span>
         </div>
 
         <div className="flex flex-col gap-1.5 rounded-xl bg-surface-subtle px-4 py-3.5">
-          <span className="text-sm font-medium text-muted">Phòng đang dùng</span>
+          <span className="text-sm font-medium text-muted">Mức sử dụng phòng</span>
           <span className="adm-num text-2xl font-medium leading-tight text-ink">{operations.roomsInUse.length}/{operations.activeRooms}</span>
-          <span className="text-sm text-muted">{operations.inProgress} ca đang khám · {freeRooms} phòng trống</span>
+          <span className="text-sm text-muted">{operations.inProgress} ca khám · {freeRooms} phòng trống</span>
           {operations.roomsInUse.length > 0 && (
             <span className="truncate text-xs text-muted" title={operations.roomsInUse.join(', ')}>{operations.roomsInUse.join(', ')}</span>
           )}
@@ -43,16 +43,16 @@ export default function DashboardTodayStrip({ operations, pending }: Props) {
 
         <div className="flex flex-col gap-1.5 rounded-xl bg-surface-subtle px-4 py-3.5">
           <span className="flex items-center justify-between gap-2 text-sm font-medium text-muted">
-            Chờ khám trung bình
+            Thời gian chờ trung bình
             <span className={`badge adm-num ${operations.longWaitCount > 0 ? 'badge-warning' : 'badge-success'}`}>
               {operations.longWaitCount > 0 ? `${operations.longWaitCount} ca quá ${operations.longWaitThresholdMinutes} phút` : `Dưới ${operations.longWaitThresholdMinutes} phút`}
             </span>
           </span>
           <span className="adm-num text-2xl font-medium leading-tight text-ink">
-            {operations.avgWaitMinutes === null ? 'Chưa có' : <>{operations.avgWaitMinutes.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}<span className="ml-1 text-base text-muted">phút</span></>}
+            {operations.avgWaitMinutes === null ? 'Trống' : <>{operations.avgWaitMinutes.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}<span className="ml-1 text-base text-muted">phút</span></>}
           </span>
           <span className="text-sm text-muted">
-            {operations.avgExamMinutes === null ? 'Chưa có ca khám xong hôm nay' : `Khám trung bình ${operations.avgExamMinutes.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} phút`}
+            {operations.avgExamMinutes === null ? 'Ca khám hoàn tất hôm nay: trống' : `Thời lượng khám trung bình ${operations.avgExamMinutes.toLocaleString('vi-VN', { maximumFractionDigits: 1 })} phút`}
           </span>
         </div>
 

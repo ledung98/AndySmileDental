@@ -20,8 +20,8 @@ const formatPercent = (value: number) => `${value.toLocaleString('vi-VN', { maxi
 
 // Chip so sánh: mũi tên kèm chữ, không chỉ dựa vào màu. lowerIsBetter đảo màu cho chỉ số xấu như tỉ lệ vắng và hủy
 function ChangeChip({ change, lowerIsBetter = false }: { change: number | null; lowerIsBetter?: boolean }) {
-  if (change === null) return <span className={`${TONE_CLASS.neutral} adm-num`}>Chưa có kỳ trước</span>
-  if (change === 0) return <span className={`${TONE_CLASS.neutral} adm-num`}><Minus size={12} aria-hidden="true" /> Không đổi</span>
+  if (change === null) return <span className={`${TONE_CLASS.neutral} adm-num`}>Số liệu kỳ trước: trống</span>
+  if (change === 0) return <span className={`${TONE_CLASS.neutral} adm-num`}><Minus size={12} aria-hidden="true" /> Ngang kỳ trước</span>
   const up = change > 0
   const good = lowerIsBetter ? !up : up
   const Icon = up ? ArrowUp : ArrowDown
@@ -71,9 +71,9 @@ export default function DashboardOverview({ data, periodLabel }: Props) {
   // Tỉ lệ hoàn tất và tỉ lệ vắng hủy cùng chia cho số lịch đã chốt nên bù nhau, chỉ giữ tỉ lệ vắng hủy
   const cards: { label: string; group: string; value: string; unit: string; note: string; chip: ReactNode; spark?: number[]; extra?: string }[] = [
     {
-      label: 'Doanh thu đã thu', group: 'Tài chính', value: formatMillions(current.revenue), unit: 'tr', note: `kỳ trước ${formatMillions(previous.revenue)} tr`,
+      label: 'Doanh thu đã thu', group: 'Doanh thu', value: formatMillions(current.revenue), unit: 'tr', note: `kỳ trước ${formatMillions(previous.revenue)} tr`,
       chip: <ChangeChip change={change.revenue} />, spark: revenueSeries,
-      extra: current.completedVisits > 0 ? `Trung bình ${formatMillions(current.revenue / current.completedVisits)} tr mỗi lượt khám` : undefined,
+      extra: current.completedVisits > 0 ? `Bình quân ${formatMillions(current.revenue / current.completedVisits)} tr mỗi lượt khám` : undefined,
     },
     { label: 'Lượt khám hoàn tất', group: 'Lâm sàng', value: String(current.completedVisits), unit: 'ca', note: `kỳ trước ${previous.completedVisits}`, chip: <ChangeChip change={change.completedVisits} />, spark: visitSeries },
     { label: 'Tỉ lệ vắng và hủy', group: 'Lâm sàng', value: current.lostRate.toLocaleString('vi-VN', { maximumFractionDigits: 1 }), unit: '%', note: `kỳ trước ${formatPercent(previous.lostRate)}`, chip: <ChangeChip change={change.lostRate} lowerIsBetter /> },
@@ -92,7 +92,7 @@ export default function DashboardOverview({ data, periodLabel }: Props) {
   return (
     <section aria-labelledby="overview-title" className="flex flex-col gap-4">
       <div>
-        <h2 id="overview-title" className="text-lg font-medium text-ink">Kỳ này phòng khám làm ăn thế nào?</h2>
+        <h2 id="overview-title" className="text-lg font-medium text-ink">Chỉ số chính trong kỳ</h2>
         <p className="mt-1 text-sm text-muted">
           {periodLabel}, so với {formatDayMonth(data.previousFrom)} đến {formatDayMonth(data.previousTo)} (cùng số ngày, ngay trước kỳ này)
         </p>
@@ -124,9 +124,9 @@ export default function DashboardOverview({ data, periodLabel }: Props) {
       <article aria-labelledby="overview-chart-title" className="card flex flex-col gap-4 p-5 md:p-6">
         <div>
           <h3 id="overview-chart-title" className="text-base font-medium text-ink">Doanh thu theo ngày</h3>
-          <p className="mt-1 text-sm text-muted">Theo ngày thu tiền, đơn vị {revenueUnit}. Rê chuột vào từng ngày để xem số lượt khám</p>
+          <p className="mt-1 text-sm text-muted">Theo ngày thu tiền, đơn vị {revenueUnit}; chú thích kèm số lượt khám hoàn tất</p>
         </div>
-        {!hasData ? <EmptyWidget message="Chưa có doanh thu hay lượt khám hoàn tất trong kỳ này" /> : (
+        {!hasData ? <EmptyWidget message="Doanh thu và lượt khám hoàn tất trong kỳ: trống" /> : (
           <div role="img" aria-label={`Doanh thu theo ngày, ${periodLabel}`}>
             <ResponsiveContainer width="100%" height={260}>
               <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>

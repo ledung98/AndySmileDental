@@ -23,24 +23,24 @@ export default function DashboardQuality({ data, periodLabel }: Props) {
           <span className={`adm-num block text-xl font-medium ${hasIncomplete ? 'text-warning' : 'text-ink'}`}>
             {data.incompleteRecords}<span className="text-sm font-normal text-muted"> / {data.finishedBookings} ca</span>
           </span>
-          <span className={`text-xs ${hasIncomplete ? 'text-warning' : 'text-muted'}`}>hồ sơ bệnh án chưa có chẩn đoán cuối</span>
+          <span className={`text-xs ${hasIncomplete ? 'text-warning' : 'text-muted'}`}>hồ sơ bệnh án thiếu chẩn đoán cuối</span>
         </div>
         <div className="rounded-xl bg-surface-subtle p-3">
           <span className="adm-num block text-xl font-medium text-ink">
-            {data.averageRating === null ? 'Chưa có' : <>{data.averageRating.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}<span className="text-sm font-normal text-muted"> / 5 sao</span></>}
+            {data.averageRating === null ? 'Trống' : <>{data.averageRating.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}<span className="text-sm font-normal text-muted"> / 5 sao</span></>}
           </span>
           <span className="text-xs text-muted">điểm đánh giá trung bình ({data.totalRatings} lượt)</span>
         </div>
         <div className={`rounded-xl p-3 ${hasLow ? 'bg-danger-soft' : 'bg-surface-subtle'}`}>
           <span className={`adm-num block text-xl font-medium ${hasLow ? 'text-danger' : 'text-ink'}`}>{data.lowRatings}</span>
-          <span className={`text-xs ${hasLow ? 'text-danger' : 'text-muted'}`}>đánh giá từ {data.lowRatingMaxScore} sao trở xuống</span>
+          <span className={`text-xs ${hasLow ? 'text-danger' : 'text-muted'}`}>đánh giá thấp, tối đa {data.lowRatingMaxScore} sao</span>
         </div>
       </div>
 
       <div className="flex flex-col gap-2.5">
         <h3 className="text-sm font-medium text-ink">Hoá đơn đã thu theo phương thức</h3>
         {data.paymentMethods.length === 0 || totalAmount <= 0 ? (
-          <p className="text-sm text-muted">Chưa có hoá đơn nào được thu trong kỳ này</p>
+          <p className="text-sm text-muted">Hoá đơn đã thu trong kỳ: trống</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {data.paymentMethods.map(item => {

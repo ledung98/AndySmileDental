@@ -36,7 +36,7 @@ export default function DashboardDoctors({ data }: Props) {
             Năng suất bác sĩ
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Theo kỳ đang chọn, không xếp hạng
+            Theo kỳ đã chọn, không xếp hạng
           </p>
         </div>
         <Link
@@ -47,7 +47,7 @@ export default function DashboardDoctors({ data }: Props) {
         </Link>
       </div>
       {data.doctors.length === 0 ? (
-        <EmptyWidget message="Chưa có bác sĩ nào có ca khám đã chốt trong kỳ này" />
+        <EmptyWidget message="Ca khám đã chốt của bác sĩ trong kỳ: trống" />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-96 border-collapse text-sm">
@@ -86,7 +86,7 @@ export default function DashboardDoctors({ data }: Props) {
                       {doctor.completed}
                     </td>
                     <td className="adm-num whitespace-nowrap border-b border-line px-2 py-2.5 text-right text-muted">
-                      {doctor.avgExamMinutes == null ? "Chưa có" : formatNumber(doctor.avgExamMinutes)}
+                      {doctor.avgExamMinutes == null ? "Trống" : formatNumber(doctor.avgExamMinutes)}
                     </td>
                     <td className="border-b border-line px-2 py-2.5 text-right">
                       <span className={`adm-num whitespace-nowrap ${overTarget ? "font-medium text-danger" : "text-muted"}`}>
@@ -94,7 +94,7 @@ export default function DashboardDoctors({ data }: Props) {
                       </span>
                     </td>
                     <td className="adm-num whitespace-nowrap border-b border-line py-2.5 text-right text-muted">
-                      {doctor.averageRating == null ? "Chưa có" : formatNumber(doctor.averageRating)}
+                      {doctor.averageRating == null ? "Trống" : formatNumber(doctor.averageRating)}
                     </td>
                   </tr>
                 );

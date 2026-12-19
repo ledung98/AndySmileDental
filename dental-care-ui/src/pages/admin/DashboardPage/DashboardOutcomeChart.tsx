@@ -18,11 +18,11 @@ function RateTooltip({ active, payload }: { active?: boolean; payload?: { payloa
   return (
     <div style={chartTooltipStyle} className="px-3 py-2">
       <p className="font-medium">{point.label}</p>
-      {point.rate === null ? <p>Chưa có lịch chốt kết quả</p> : (
+      {point.rate === null ? <p>Lịch chốt kết quả: trống</p> : (
         <>
           <p>Vắng và huỷ: {formatRate(point.rate)}</p>
           <p>Huỷ {point.cancelled} · Không đến {point.noShow}</p>
-          {point.rate > LOST_RATE_TARGET && <p>Vượt mục tiêu {LOST_RATE_TARGET}%</p>}
+          {point.rate > LOST_RATE_TARGET && <p>Mức vượt mục tiêu {LOST_RATE_TARGET}%</p>}
         </>
       )}
     </div>
@@ -41,7 +41,7 @@ export default function DashboardOutcomeChart({ trend }: Props) {
   const overDays = counted.filter(point => (point.rate as number) > LOST_RATE_TARGET).length
   const maxRate = counted.reduce((max, point) => Math.max(max, point.rate as number), 0)
   const yMax = Math.max(25, Math.ceil(maxRate / 5) * 5 + 5)
-  const summary = counted.length === 0 ? '' : `${overDays} trên ${counted.length} ngày vượt mục tiêu ${LOST_RATE_TARGET}%`
+  const summary = counted.length === 0 ? '' : `Ngày vượt mục tiêu ${LOST_RATE_TARGET}%: ${overDays} trên ${counted.length}`
 
   return (
     <article aria-labelledby="outcome-title" className="card flex flex-col gap-4 p-5 md:p-6">
@@ -56,7 +56,7 @@ export default function DashboardOutcomeChart({ trend }: Props) {
           <li className="flex items-center gap-1.5"><span aria-hidden="true" className="h-2.5 w-2.5 rounded-full bg-[var(--ad-noshow)]" />Ngày vượt</li>
         </ul>
       </div>
-      {counted.length === 0 ? <EmptyWidget message="Chưa có lịch hẹn chốt kết quả trong kỳ này" /> : (
+      {counted.length === 0 ? <EmptyWidget message="Lịch hẹn chốt kết quả trong kỳ: trống" /> : (
         <div role="img" aria-label={`Tỉ lệ vắng và huỷ theo ngày trong kỳ ${trend.days} ngày. ${summary}`}>
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
