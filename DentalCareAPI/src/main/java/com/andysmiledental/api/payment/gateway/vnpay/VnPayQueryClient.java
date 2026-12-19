@@ -5,6 +5,7 @@ import com.andysmiledental.api.exception.BadRequestException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class VnPayQueryClient {
@@ -85,7 +87,9 @@ public class VnPayQueryClient {
         } catch (BadRequestException exception) {
             throw exception;
         } catch (Exception exception) {
-            throw new BadRequestException("Chưa thể kết nối VNPay để đối soát");
+            // Ghi exception gốc để xem trong log Render; thông báo gửi cho thu ngân không kèm chi tiết kỹ thuật.
+            log.warn("Đối soát VNPay lỗi cho giao dịch {}", attempt.getRequestReference(), exception);
+            throw new BadRequestException("Chưa đối soát được với VNPay. Hóa đơn vẫn chờ, có thể đối chiếu trên cổng VNPay hoặc thu tiền mặt.");
         }
     }
 
