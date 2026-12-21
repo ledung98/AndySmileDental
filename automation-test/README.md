@@ -30,6 +30,37 @@ python .\automation-test\run_all.py --ui --concurrency
 python .\automation-test\api\08_THANHTOAN_OFFLINE.py
 ```
 
+## Script nghiệp vụ (thư mục `nghiep_vu`)
+
+Các script kiểm tra luồng nghiệp vụ và xử lý đồng thời, chuyển từ `doc/tests` sang để được git theo dõi. Chúng import lẫn nhau (`prepare_queue_bookings.py` là file dùng chung) nên để chung một thư mục, chia nhóm trong `run_all.py`. Mục lục chi tiết ở `nghiep_vu/SCRIPT_INDEX.md` (một số dòng cũ còn nhắc file không còn tồn tại).
+
+| Nhóm (`--nhom`) | File |
+|---|---|
+| `dat_lich` | booking_canvas_backend, booking_code_race, patient_booking_race, h9_follow_up_slot, cancel_plan_follow_up, follow_up_cancel_and_walkin |
+| `hang_doi` | walk_in_idempotency, transfer_doctor, be10_remaining_races (chạy tự động); cancel_after_checkin, queue_idempotency, queue_priority, late_arrival_queue, late_reschedule (cần chuẩn bị tay) |
+| `thanh_toan` | booking_completion_branches, cashier_invoice_authorization |
+| `kham_benh` | clinical_workspace_amendment, c7_ownership, prescription |
+| `bao_mat` | security_p0, patient_status_privacy, bu_quyen_endpoint |
+| `bai_viet` | article_module |
+| `thoi_gian_thuc` | sse_007ab |
+| `khac` | file mới chưa xếp nhóm |
+
+File `prepare_*.py` và `seed_*.py` chỉ chuẩn bị hoặc nạp dữ liệu, không chạy trong `run_all`. File cần chuẩn bị tay được ghi vào `summary.md` ở dạng SKIP kèm lý do, chạy bằng `--include-manual` khi đã chuẩn bị.
+
+```powershell
+python .\automation-test\run_all.py --danh-sach
+```
+
+```powershell
+python .\automation-test\run_all.py --nhom hang_doi thanh_toan
+```
+
+```powershell
+python .\automation-test\run_all.py --tat-ca
+```
+
+Ghi chú khi chạy: mỗi script nghiệp vụ tạo walk-in và khung khám hôm nay của một bác sĩ; bác sĩ mặc định (`DOC_TESTS_DOCTOR_PHONE`, mặc định 0911111333) nhanh kín khung 08:00 đến 17:00 và còn bệnh nhân trong hàng đợi, khi đó việc tiếp nhận không đúng thứ tự bị chặn do quy tắc lý do. Đổi bác sĩ bằng biến môi trường (`DOC_TESTS_DOCTOR_PHONE`, `DOC_TESTS_TARGET_DOCTOR_PHONE` cho script chuyển bác sĩ). Giới hạn 100 request mỗi phút khiến chạy liền nhiều script dễ bị 429; hook `_runner_hook` chờ `Retry-After`, nhưng vẫn nên chạy từng nhóm.
+
 Tùy chọn của `run_all.py`:
 
 | Tùy chọn | Ý nghĩa |
@@ -39,7 +70,12 @@ Tùy chọn của `run_all.py`:
 | `--base-url URL` | Chạy với bản deploy, ví dụ staging |
 | `--fe-url URL` | Địa chỉ Frontend cho script giao diện |
 | `--ui` | Chạy thêm 3 script Selenium |
-| `--concurrency` | Chạy thêm 3 script đồng thời trong `doc/tests` |
+| `--concurrency` | Chạy thêm 3 script đồng thời trong `nghiep_vu` |
+| `--nghiep-vu` | Chạy thêm các script nghiệp vụ trong `nghiep_vu` (trừ file cần chuẩn bị tay) |
+| `--nhom a b` | Chỉ chạy các nhóm này của `nghiep_vu` |
+| `--include-manual` | Chạy cả file cần chuẩn bị tay |
+| `--tat-ca` | Chạy api, ui và nghiep_vu |
+| `--danh-sach` | Liệt kê file theo nhóm rồi thoát |
 
 Kết quả lưu ở `automation-test/test-results/<thời điểm>/`: log từng script, `summary.md` (đưa vào báo cáo kiểm thử) và `summary.json`.
 Exit code bằng số script có testcase FAIL.

@@ -1,0 +1,1558 @@
+[
+ {
+  "controller": "AuthController",
+  "method": "POST",
+  "path": "/api/auth/google-login",
+  "auth": "isAuthenticated()",
+  "allowed_roles": [],
+  "mode": "authenticated"
+ },
+ {
+  "controller": "AuthController",
+  "method": "PATCH",
+  "path": "/api/auth/complete-profile",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminArticleController",
+  "method": "PUT",
+  "path": "/api/admin/article-categories/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminBookingController",
+  "method": "GET",
+  "path": "/api/admin/bookings",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminBookingController",
+  "method": "PATCH",
+  "path": "/api/admin/bookings/*/cancel",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminBookingController",
+  "method": "GET",
+  "path": "/api/admin/bookings/*/medical-record",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminBookingController",
+  "method": "GET",
+  "path": "/api/admin/bookings/patient/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminBookingController",
+  "method": "GET",
+  "path": "/api/admin/bookings/doctor/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/today-summary",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/revenue-summary",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/patient-summary",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/completion-rate",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/booking-trend",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/top-services",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/booking-type-distribution",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/top-doctors",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/overview",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/doctor-productivity",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/quality-summary",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/pending-invoices",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/recent-activity",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/operations-today",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/pending-summary",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/peak-hours",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/service-revenue",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/forward-capacity",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/treatment-summary",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDashboardController",
+  "method": "GET",
+  "path": "/api/admin/dashboard/action-items",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDentalServiceController",
+  "method": "GET",
+  "path": "/api/admin/services/*",
+  "auth": "hasAnyRole('ADMIN', 'DOCTOR')",
+  "allowed_roles": [
+   "ADMIN",
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDepartmentController",
+  "method": "GET",
+  "path": "/api/admin/departments",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDepartmentController",
+  "method": "GET",
+  "path": "/api/admin/departments/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDepartmentController",
+  "method": "POST",
+  "path": "/api/admin/departments",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDepartmentController",
+  "method": "PUT",
+  "path": "/api/admin/departments/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDepartmentController",
+  "method": "DELETE",
+  "path": "/api/admin/departments/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDepartmentController",
+  "method": "PATCH",
+  "path": "/api/admin/departments/*/toggle-active",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDepartmentController",
+  "method": "PATCH",
+  "path": "/api/admin/departments/*/head/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminDepartmentController",
+  "method": "DELETE",
+  "path": "/api/admin/departments/*/head",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminInvoiceController",
+  "method": "GET",
+  "path": "/api/admin/cashier/invoices/paid",
+  "auth": "hasAnyRole('ADMIN','RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminInvoiceController",
+  "method": "POST",
+  "path": "/api/admin/cashier/invoices/from-service-order",
+  "auth": "hasAnyRole('ADMIN','RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminInvoiceController",
+  "method": "GET",
+  "path": "/api/admin/cashier/treatment-plans",
+  "auth": "hasAnyRole('ADMIN','RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminInvoiceController",
+  "method": "POST",
+  "path": "/api/admin/cashier/invoices/from-payment-schedule",
+  "auth": "hasAnyRole('ADMIN','RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminInvoiceController",
+  "method": "GET",
+  "path": "/api/admin/cashier/invoices/*/export",
+  "auth": "hasAnyRole('ADMIN','RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminLandingThemeController",
+  "method": "GET",
+  "path": "/api/admin/landing-theme",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminLandingThemeController",
+  "method": "PUT",
+  "path": "/api/admin/landing-theme",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminPatientController",
+  "method": "GET",
+  "path": "/api/admin/patients/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminPatientController",
+  "method": "GET",
+  "path": "/api/admin/patients/*/detail",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminPatientController",
+  "method": "PATCH",
+  "path": "/api/admin/patients/*/lock",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminPatientController",
+  "method": "PATCH",
+  "path": "/api/admin/patients/*/unlock",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminPatientController",
+  "method": "POST",
+  "path": "/api/admin/patients/merge",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminPatientController",
+  "method": "PATCH",
+  "path": "/api/admin/patients/*/release-phone",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminRoomController",
+  "method": "GET",
+  "path": "/api/admin/rooms/*",
+  "auth": "hasAnyRole('ADMIN', 'DOCTOR')",
+  "allowed_roles": [
+   "ADMIN",
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminRoomController",
+  "method": "PUT",
+  "path": "/api/admin/rooms/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminScheduleController",
+  "method": "PATCH",
+  "path": "/api/admin/schedules/bulk-reject",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminScheduleController",
+  "method": "GET",
+  "path": "/api/admin/schedules/doctor/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminScheduleController",
+  "method": "GET",
+  "path": "/api/admin/schedules/*/with-bookings",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminScheduleController",
+  "method": "GET",
+  "path": "/api/admin/schedules/doctor/*/stats",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminServiceOrderController",
+  "method": "GET",
+  "path": "/api/admin/service-orders",
+  "auth": "hasAnyRole('ADMIN', 'RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminStaffController",
+  "method": "GET",
+  "path": "/api/admin/staffs/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminStaffController",
+  "method": "PUT",
+  "path": "/api/admin/staffs/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminStaffController",
+  "method": "DELETE",
+  "path": "/api/admin/staffs/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminStaffController",
+  "method": "POST",
+  "path": "/api/admin/staffs/*/avatar",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminSystemConfigController",
+  "method": "GET",
+  "path": "/api/admin/system-configs/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "AdminSystemConfigController",
+  "method": "PUT",
+  "path": "/api/admin/system-configs/*",
+  "auth": "hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorBookingController",
+  "method": "POST",
+  "path": "/api/doctor/bookings/*/classify-pending-invoice",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorDashboardController",
+  "method": "GET",
+  "path": "/api/doctor/dashboard/today-patients",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorDashboardController",
+  "method": "GET",
+  "path": "/api/doctor/dashboard/treatment-summary",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorDashboardController",
+  "method": "GET",
+  "path": "/api/doctor/dashboard/weekly-stats",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorDashboardController",
+  "method": "GET",
+  "path": "/api/doctor/dashboard/service-distribution",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorDashboardController",
+  "method": "GET",
+  "path": "/api/doctor/dashboard/upcoming-sessions",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorDashboardController",
+  "method": "GET",
+  "path": "/api/doctor/dashboard/insights",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorInvoiceController",
+  "method": "DELETE",
+  "path": "/api/doctor/invoices/*/items/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorInvoiceController",
+  "method": "GET",
+  "path": "/api/doctor/invoices/booking/*/export/medical-record",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorInvoiceController",
+  "method": "GET",
+  "path": "/api/doctor/invoices/*/export/invoice",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorMedicalRecordController",
+  "method": "PUT",
+  "path": "/api/doctor/record-entries/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorMedicalRecordController",
+  "method": "GET",
+  "path": "/api/doctor/patients/*/medical-history",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorPrescriptionController",
+  "method": "GET",
+  "path": "/api/doctor/bookings/*/prescription",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorPrescriptionController",
+  "method": "PUT",
+  "path": "/api/doctor/bookings/*/prescription",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorPrescriptionController",
+  "method": "DELETE",
+  "path": "/api/doctor/bookings/*/prescription",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorPrescriptionController",
+  "method": "GET",
+  "path": "/api/doctor/prescriptions/medicine-names",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorPrescriptionController",
+  "method": "GET",
+  "path": "/api/doctor/prescriptions/recent",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorProfileController",
+  "method": "PATCH",
+  "path": "/api/doctor/profile",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorProfileController",
+  "method": "POST",
+  "path": "/api/doctor/profile/avatar",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorProfileController",
+  "method": "POST",
+  "path": "/api/doctor/profile/cover",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorProfileController",
+  "method": "POST",
+  "path": "/api/doctor/profile/certificate-images",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorProfileController",
+  "method": "DELETE",
+  "path": "/api/doctor/profile/certificate-images/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorQueueController",
+  "method": "GET",
+  "path": "/api/doctor/queue/availability-signal",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorQueueController",
+  "method": "PUT",
+  "path": "/api/doctor/queue/availability-signal",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorQueueController",
+  "method": "DELETE",
+  "path": "/api/doctor/queue/availability-signal",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorScheduleController",
+  "method": "PUT",
+  "path": "/api/doctor/schedules/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorScheduleController",
+  "method": "DELETE",
+  "path": "/api/doctor/schedules/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorScheduleController",
+  "method": "PATCH",
+  "path": "/api/doctor/schedules/*/lock",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorServiceOrderController",
+  "method": "GET",
+  "path": "/api/doctor/service-orders/booking/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorServiceOrderController",
+  "method": "POST",
+  "path": "/api/doctor/service-orders",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorServiceOrderController",
+  "method": "POST",
+  "path": "/api/doctor/service-orders/*/items",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorServiceOrderController",
+  "method": "DELETE",
+  "path": "/api/doctor/service-orders/*/items/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorServiceOrderController",
+  "method": "POST",
+  "path": "/api/doctor/service-orders/*/send",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorServiceOrderController",
+  "method": "POST",
+  "path": "/api/doctor/service-orders/*/cancel",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorTreatmentPlanController",
+  "method": "GET",
+  "path": "/api/doctor/treatment-plans",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorTreatmentPlanController",
+  "method": "GET",
+  "path": "/api/doctor/treatment-plans/by-profile/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorTreatmentPlanController",
+  "method": "GET",
+  "path": "/api/doctor/treatment-plans/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorTreatmentPlanController",
+  "method": "PATCH",
+  "path": "/api/doctor/treatment-plans/*/sessions/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorTreatmentPlanController",
+  "method": "POST",
+  "path": "/api/doctor/treatment-plans/*/schedule-followup",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "DoctorXRayController",
+  "method": "DELETE",
+  "path": "/api/doctor/xray/*",
+  "auth": "hasRole('DOCTOR')",
+  "allowed_roles": [
+   "DOCTOR"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientBookingController",
+  "method": "GET",
+  "path": "/api/patient/booking/doctors",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientDashboardController",
+  "method": "GET",
+  "path": "/api/patient/dashboard/next-booking",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientDashboardController",
+  "method": "GET",
+  "path": "/api/patient/dashboard/active-plans",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientDashboardController",
+  "method": "GET",
+  "path": "/api/patient/dashboard/recent-history",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientDashboardController",
+  "method": "GET",
+  "path": "/api/patient/dashboard/insights",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientNotificationController",
+  "method": "GET",
+  "path": "/api/patient/notifications/unread-count",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientNotificationController",
+  "method": "PATCH",
+  "path": "/api/patient/notifications/*/read",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientNotificationController",
+  "method": "PATCH",
+  "path": "/api/patient/notifications/read-all",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientPrescriptionController",
+  "method": "GET",
+  "path": "/api/patient/bookings/*/prescription",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientPrescriptionController",
+  "method": "GET",
+  "path": "/api/patient/bookings/*/prescription/pdf",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientProfileController",
+  "method": "PATCH",
+  "path": "/api/patient/profiles/*/restore",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientTreatmentPlanController",
+  "method": "GET",
+  "path": "/api/patient/treatment-plans",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientTreatmentPlanController",
+  "method": "GET",
+  "path": "/api/patient/treatment-plans/*",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "HealthController",
+  "method": "GET",
+  "path": "/api/public/health",
+  "auth": "permitAll()",
+  "allowed_roles": [],
+  "mode": "public"
+ },
+ {
+  "controller": "PublicArticleController",
+  "method": "GET",
+  "path": "/api/public/article-categories/*",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "PublicBookingController",
+  "method": "GET",
+  "path": "/api/public/booking/doctors",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "PublicBookingController",
+  "method": "GET",
+  "path": "/api/public/booking/slots",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "PublicBookingController",
+  "method": "GET",
+  "path": "/api/public/booking/availability",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "PublicBookingController",
+  "method": "GET",
+  "path": "/api/public/booking/doctors/*/upcoming-slots",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "PublicClinicController",
+  "method": "GET",
+  "path": "/api/public/clinic/doctors",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "PublicClinicController",
+  "method": "GET",
+  "path": "/api/public/clinic/doctors/*",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "PublicClinicController",
+  "method": "GET",
+  "path": "/api/public/clinic/info",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "PublicLandingThemeController",
+  "method": "GET",
+  "path": "/api/public/landing-theme",
+  "auth": "không có @PreAuthorize",
+  "allowed_roles": [],
+  "mode": "none"
+ },
+ {
+  "controller": "ReceptionistBookingController",
+  "method": "GET",
+  "path": "/api/receptionist/bookings/*/available-slots-today",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistBookingController",
+  "method": "PATCH",
+  "path": "/api/receptionist/bookings/*/emergency-reschedule",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistController",
+  "method": "GET",
+  "path": "/api/receptionist/patients/search",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistController",
+  "method": "GET",
+  "path": "/api/receptionist/slots",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistController",
+  "method": "POST",
+  "path": "/api/receptionist/accounts/*/unlock",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistDashboardController",
+  "method": "GET",
+  "path": "/api/receptionist/dashboard/cashier-summary",
+  "auth": "hasRole('RECEPTIONIST')",
+  "allowed_roles": [
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistDashboardController",
+  "method": "GET",
+  "path": "/api/receptionist/dashboard/today-timeline",
+  "auth": "hasRole('RECEPTIONIST')",
+  "allowed_roles": [
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistDashboardController",
+  "method": "GET",
+  "path": "/api/receptionist/dashboard/weekly-trend",
+  "auth": "hasRole('RECEPTIONIST')",
+  "allowed_roles": [
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistDashboardController",
+  "method": "GET",
+  "path": "/api/receptionist/dashboard/peak-hours",
+  "auth": "hasRole('RECEPTIONIST')",
+  "allowed_roles": [
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistDashboardController",
+  "method": "GET",
+  "path": "/api/receptionist/dashboard/pending-invoices",
+  "auth": "hasRole('RECEPTIONIST')",
+  "allowed_roles": [
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistDashboardController",
+  "method": "GET",
+  "path": "/api/receptionist/dashboard/hourly-capacity",
+  "auth": "hasRole('RECEPTIONIST')",
+  "allowed_roles": [
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPatientController",
+  "method": "GET",
+  "path": "/api/receptionist/patient-management",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPatientController",
+  "method": "GET",
+  "path": "/api/receptionist/patient-management/*/detail",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPatientController",
+  "method": "PATCH",
+  "path": "/api/receptionist/patient-management/*/lock",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPatientController",
+  "method": "PATCH",
+  "path": "/api/receptionist/patient-management/*/unlock",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPatientController",
+  "method": "GET",
+  "path": "/api/receptionist/patient-management/*/bookings",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPatientController",
+  "method": "GET",
+  "path": "/api/receptionist/patient-management/bookings/*/medical-record",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPatientController",
+  "method": "GET",
+  "path": "/api/receptionist/patient-management/bookings/*/invoice",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPrescriptionController",
+  "method": "GET",
+  "path": "/api/receptionist/bookings/*/prescription",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistPrescriptionController",
+  "method": "GET",
+  "path": "/api/receptionist/bookings/*/prescription/pdf",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistQueueController",
+  "method": "GET",
+  "path": "/api/receptionist/queue/availability-signals",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistQueueController",
+  "method": "DELETE",
+  "path": "/api/receptionist/queue/availability-signals/*",
+  "auth": "hasAnyRole('RECEPTIONIST', 'ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "ReceptionistTreatmentPlanController",
+  "method": "GET",
+  "path": "/api/receptionist/treatment-plans/active-this-month",
+  "auth": "hasRole('RECEPTIONIST') or hasRole('ADMIN')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "CashierPaymentController",
+  "method": "POST",
+  "path": "/api/admin/cashier/payments/vnpay/invoices/*",
+  "auth": "hasAnyRole('ADMIN','RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "CashierPaymentController",
+  "method": "GET",
+  "path": "/api/admin/cashier/payments/vnpay/*",
+  "auth": "hasAnyRole('ADMIN','RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "CashierPaymentController",
+  "method": "POST",
+  "path": "/api/admin/cashier/payments/vnpay/*/reconcile",
+  "auth": "hasAnyRole('ADMIN','RECEPTIONIST')",
+  "allowed_roles": [
+   "ADMIN",
+   "RECEPTIONIST"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientPaymentController",
+  "method": "POST",
+  "path": "/api/patient/payments/vnpay/invoices/*",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ },
+ {
+  "controller": "PatientPaymentController",
+  "method": "GET",
+  "path": "/api/patient/payments/vnpay/*",
+  "auth": "hasRole('PATIENT')",
+  "allowed_roles": [
+   "PATIENT"
+  ],
+  "mode": "roles"
+ }
+]
