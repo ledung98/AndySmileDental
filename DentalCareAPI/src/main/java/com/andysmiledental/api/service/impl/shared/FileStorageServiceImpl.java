@@ -70,6 +70,12 @@ public class FileStorageServiceImpl implements IFileStorageService {
         } catch (IOException e) {
             log.error("Loi khi upload anh len Cloudinary", e);
             throw new BadRequestException("Khong the upload anh, vui long thu lai");
+        } catch (BadRequestException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // Cloudinary tu choi tep (vd. khong phai anh that du doi .jpg) thi bao 400 thay vi 500 (DEF-12)
+            log.warn("Cloudinary tu choi tep tai len: {}", e.getMessage());
+            throw new BadRequestException("Tep tai len khong phai anh hop le");
         }
     }
 

@@ -30,6 +30,7 @@ import com.andysmiledental.api.constant.QueueEntryStatus;
 import com.andysmiledental.api.service.interfaces.doctor.IDoctorBookingService;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.impl.shared.QueueCommandService;
+import com.andysmiledental.api.service.interfaces.shared.IQueueQueryService;
 import com.andysmiledental.api.service.impl.shared.IdempotencyService;
 import com.andysmiledental.api.service.impl.shared.ClinicalCompletionValidator;
 import com.andysmiledental.api.constant.BookingStatus;
@@ -62,6 +63,7 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
     private final InvoiceRepository invoiceRepository;
     private final ServiceOrderRepository serviceOrderRepository;
     private final QueueCommandService queueCommandService;
+    private final IQueueQueryService queueQueryService;
     private final IdempotencyService idempotencyService;
     private final QueueEntryRepository queueEntryRepository;
     private final ClinicalCompletionValidator clinicalCompletionValidator;
@@ -121,7 +123,7 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
      */
     @Override
     @Transactional
-    public BookingDetailResponse acceptBooking(String bookingId, String staffId, String idempotencyKey) {
+    public BookingDetailResponse acceptBooking(String bookingId, String staffId, String idempotencyKey, String reason) {
         // Khóa Booking trước để hai request cùng Booking được tuần tự hóa trước idempotency lookup.
         Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
@@ -145,9 +147,16 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
         var doctor = staffRepository.findById(staffId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy bác sĩ"));
 
+        // BR-16: người không đứng đầu hàng chờ chỉ được tiếp nhận khi có lý do.
+        boolean outOfOrder = isOutOfOrder(booking, staffId);
+        String trimmedReason = reason == null ? "" : reason.trim();
+        if (outOfOrder && trimmedReason.isEmpty()) {
+            throw new BadRequestException("Tiếp nhận sai thứ tự hàng chờ, vui lòng nhập lý do");
+        }
+
         // Chuyển sang IN_PROGRESS(3), ghi thời gian bắt đầu khám
         LocalDateTime now = LocalDateTime.now();
-        queueCommandService.markAccepted(booking, doctor, now);
+        queueCommandService.markAccepted(booking, doctor, now, outOfOrder, trimmedReason);
         booking.setBookingStatus(3);
         booking.setInProgressAt(now);
         booking.setAcceptedBy(doctor);
@@ -163,6 +172,14 @@ public class DoctorBookingServiceImpl implements IDoctorBookingService {
                 BookingStatus.values()[booking.getBookingStatus()].name(), null, true, true, staffId);
 
         return mapToDetailResponse(booking);
+    }
+
+    /** Bệnh nhân này không phải người tiếp theo của hàng chờ bác sĩ (theo đúng thứ tự phục vụ). */
+    private boolean isOutOfOrder(Booking booking, String staffId) {
+        if (booking.getDoctorSchedule() == null) return false;
+        var next = queueQueryService.getDoctorQueue(staffId, booking.getDoctorSchedule().getWorkDate())
+                .getNextPatient();
+        return next != null && !booking.getBookingId().equals(next.getBookingId());
     }
 
     /** Ghi mốc hoàn thành chuyên môn và chỉ chuyển DONE khi Invoice đã PAID. */

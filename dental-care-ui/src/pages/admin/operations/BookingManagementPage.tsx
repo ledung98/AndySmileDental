@@ -60,9 +60,11 @@ export default function BookingManagementPage() {
 
         if (isMounted) {
           const page = res.data.data;
+          // API trả tổng số trang trong data.page (dạng PagedModel), các API khác trả phẳng trong data
+          const meta = (page as unknown as { page?: { totalElements: number; totalPages: number } }).page ?? page;
           setBookings(page.content);
-          setTotalElements(page.totalElements);
-          setTotalPages(page.totalPages);
+          setTotalElements(meta.totalElements);
+          setTotalPages(meta.totalPages);
           setIsInitialLoad(false);
         }
       } catch (err) {

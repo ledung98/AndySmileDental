@@ -1,6 +1,7 @@
 package com.andysmiledental.api.service.impl.patient;
 
 import com.andysmiledental.api.constant.BookingStatus;
+import org.hibernate.Hibernate;
 import com.andysmiledental.api.dto.request.booking.CreateBookingRequest;
 import com.andysmiledental.api.dto.request.booking.RescheduleBookingRequest;
 import com.andysmiledental.api.dto.response.admin.DentalServiceResponse;
@@ -42,6 +43,9 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class PatientBookingServiceImpl implements IPatientBookingService {
+
+    // Bệnh nhân phải huỷ lịch trước giờ hẹn ít nhất số giờ này (CR-10, BR-06)
+    static final int MIN_CANCEL_HOURS_BEFORE_SLOT = 2;
 
     // Múi giờ phòng khám, dùng để so giờ bắt đầu slot với giờ hiện tại
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
@@ -325,9 +329,9 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             schedule = doctorScheduleRepository.findByIdWithLock(request.getDoctorScheduleId())
                     .orElseThrow(() -> new NotFoundException("Không tìm thấy thông tin slot khám được yêu cầu"));
             // Trigger lazy load doctor/service/room trong cùng transaction đang giữ lock
-            schedule.getDoctor().getStaffId();
-            schedule.getService().getServiceId();
-            if (schedule.getRoom() != null) schedule.getRoom().getRoomName();
+            Hibernate.initialize(schedule.getDoctor());
+            Hibernate.initialize(schedule.getService());
+            if (schedule.getRoom() != null) Hibernate.initialize(schedule.getRoom());
             // Khung phải thuộc đúng dịch vụ bệnh nhân đã chọn ở bước 1
             if (request.getServiceId() != null
                     && !request.getServiceId().equals(schedule.getService().getServiceId())) {
@@ -568,6 +572,17 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
             throw new BadRequestException("Chỉ có thể huỷ lịch đang chờ, đã đặt hoặc đang chờ chọn giờ tái khám");
         }
 
+        // CR-10 (BR-06): lịch đã gắn khung giờ phải huỷ trước giờ hẹn ít nhất 2 giờ.
+        // Chỉ áp dụng khi bệnh nhân tự huỷ; lễ tân và admin huỷ qua luồng riêng, không bị giới hạn này.
+        DoctorSchedule bookedSlot = booking.getDoctorSchedule();
+        if (bookedSlot != null) {
+            LocalDateTime slotStart = LocalDateTime.of(bookedSlot.getWorkDate(), bookedSlot.getStartTime());
+            if (LocalDateTime.now().isAfter(slotStart.minusHours(MIN_CANCEL_HOURS_BEFORE_SLOT))) {
+                throw new BadRequestException("Chỉ có thể huỷ lịch trước giờ hẹn ít nhất "
+                        + MIN_CANCEL_HOURS_BEFORE_SLOT + " giờ. Vui lòng liên hệ phòng khám để được hỗ trợ.");
+            }
+        }
+
         // Tìm account để tăng cancel_count nếu cần
         Account account = accountRepository.findById(accountId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản"));
@@ -717,6 +732,12 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         DoctorSchedule newSlot = firstLockedSlot.getDoctorScheduleId().equals(newSlotId)
                 ? firstLockedSlot : secondLockedSlot;
 
+        // Chỉ nhận slot của bác sĩ phụ trách kế hoạch điều trị (CR-07), giống nhánh chọn giờ lần đầu
+        String planDoctorId = resolvePlanDoctorId(booking);
+        if (planDoctorId != null && !planDoctorId.equals(newSlot.getDoctor().getStaffId())) {
+            throw new BadRequestException("Khung giờ được chọn không thuộc bác sĩ phụ trách kế hoạch điều trị");
+        }
+
         // Validate ngày slot mới nằm trong suggested_date +/- 7 ngày
         LocalDate suggested = booking.getSuggestedDate();
         LocalDate newDate = newSlot.getWorkDate();
@@ -739,7 +760,8 @@ public class PatientBookingServiceImpl implements IPatientBookingService {
         }
 
         // Giảm current_slots của slot cũ nếu có
-        if (oldSlot != null && oldSlot.getCurrentSlots() > 0) {
+        // oldSlot luôn khác null vì được chọn từ hai slot đã khóa ở trên
+        if (oldSlot.getCurrentSlots() > 0) {
             oldSlot.setCurrentSlots(oldSlot.getCurrentSlots() - 1);
             if (oldSlot.getStatus() == 1) {
                 oldSlot.setStatus(0); // AVAILABLE trở lại

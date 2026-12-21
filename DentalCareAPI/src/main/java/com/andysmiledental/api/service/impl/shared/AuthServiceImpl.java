@@ -14,6 +14,7 @@ import com.andysmiledental.api.entity.Role;
 import com.andysmiledental.api.exception.BadRequestException;
 import com.andysmiledental.api.exception.ConflictException;
 import com.andysmiledental.api.exception.NotFoundException;
+import com.andysmiledental.api.exception.OtpRejectedException;
 import com.andysmiledental.api.repository.*;
 import com.andysmiledental.api.security.JwtTokenProvider;
 import com.andysmiledental.api.service.interfaces.shared.IAuthService;
@@ -87,9 +88,10 @@ public class AuthServiceImpl implements IAuthService {
         otpService.sendOtp(request.getPhoneNumber(), request.getEmail(), passwordHash);
     }
 
-    // Bước 2: xác thực OTP, tạo account với role PATIENT, tự động claim patient nếu có
+    // Bước 2: xác thực OTP, tạo account với role PATIENT, tự động claim patient nếu có.
+    // noRollbackFor: OTP sai thì chưa tạo gì, chỉ commit số lần sai do OtpServiceImpl ghi (DEF-01)
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = OtpRejectedException.class)
     public void verifyOtp(VerifyOtpRequest request) {
         // Lấy thông tin phiên đăng ký
         var tempUser = temporaryUserRepository

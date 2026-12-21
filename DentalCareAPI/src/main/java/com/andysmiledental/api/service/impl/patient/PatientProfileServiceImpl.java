@@ -94,7 +94,7 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
                 .email(resolvedEmail)
                 .identityNumber(normalizeIdentityNumber(request.getIdentityNumber()))
                 .gender(request.getGender())
-                .dateOfBirth(LocalDate.parse(request.getDateOfBirth()))
+                .dateOfBirth(parseDateOfBirth(request.getDateOfBirth()))
                 .bloodType(request.getBloodType())
                 .allergyNote(request.getAllergyNote())
                 .medicalHistory(request.getMedicalHistory())
@@ -158,7 +158,7 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
         // Cập nhật thông tin Patient
         Patient patient = profile.getPatient();
         patient.setFullName(request.getFullName());
-        patient.setDateOfBirth(LocalDate.parse(request.getDateOfBirth()));
+        patient.setDateOfBirth(parseDateOfBirth(request.getDateOfBirth()));
         patient.setGender(request.getGender());
         patient.setPhoneNumber(request.getPhoneNumber());
         patient.setEmail(request.getEmail());
@@ -286,5 +286,14 @@ public class PatientProfileServiceImpl implements IPatientProfileService {
                 .createdAt(p.getCreatedAt())
                 .updatedAt(p.getUpdatedAt())
                 .build();
+    }
+
+    // Ngày sinh không được ở tương lai (DEF-10)
+    private LocalDate parseDateOfBirth(String value) {
+        LocalDate date = LocalDate.parse(value);
+        if (date.isAfter(LocalDate.now())) {
+            throw new BadRequestException("Ngày sinh không được ở tương lai");
+        }
+        return date;
     }
 }

@@ -105,13 +105,18 @@ export const getDoctorTaskList = (
 };
 
 // Bác sĩ tiếp nhận bệnh nhân: CHECKED_IN chuyển sang IN_PROGRESS
+// Tiếp nhận người không đứng đầu hàng chờ thì BE yêu cầu reason (BR-16)
 export const acceptBooking = (
   bookingId: string,
   idempotencyKey: string,
+  reason?: string,
 ): Promise<AxiosResponse<ApiResponse<BookingDetailResponse>>> =>
-  axiosInstance.post(`/doctor/bookings/${bookingId}/accept`, undefined, {
+  axiosInstance.post(`/doctor/bookings/${bookingId}/accept`, reason ? { reason } : undefined, {
     headers: { "Idempotency-Key": idempotencyKey },
   });
+
+// BE báo thiếu lý do khi tiếp nhận sai thứ tự hàng chờ
+export const isOutOfOrderReasonRequired = (message: string) => message.includes("sai thứ tự");
 
 export type NoChargeReason =
   | "CONSULTATION_ONLY"

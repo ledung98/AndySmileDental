@@ -69,12 +69,12 @@ export default function OtpPage() {
             </label>
             <input
               type="text"
-              maxLength={6}
               inputMode="numeric"
               className="w-full bg-surface-raised border border-line rounded-xl px-4 py-3 text-center text-xl tracking-[0.5em] text-ink outline-none focus:border-brand transition-colors"
               placeholder="------"
               value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+              // Lọc chữ số trước rồi mới cắt 6 ký tự (maxLength sẽ cắt chuỗi dán trước khi lọc)
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
               onKeyDown={(e) => e.key === "Enter" && handleVerify()}
             />
           </div>

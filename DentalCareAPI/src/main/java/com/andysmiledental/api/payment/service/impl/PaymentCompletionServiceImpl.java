@@ -26,6 +26,7 @@ import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.service.impl.shared.QueueCommandService;
 import com.andysmiledental.api.sse.BookingSsePublisher;
 import com.andysmiledental.api.sse.SseEventType;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -47,6 +48,7 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
     private final BookingStatusHistoryRepository bookingStatusHistoryRepository;
     private final QueueCommandService queueCommandService;
     private final BookingSsePublisher bookingSsePublisher;
+    private final EntityManager entityManager;
 
     // Hoàn tất thanh toán OFFLINE và ghi nhận tài khoản nhân viên đã thu tiền.
     @Override
@@ -74,6 +76,9 @@ public class PaymentCompletionServiceImpl implements PaymentCompletionService {
         }
         Invoice invoice = invoiceRepository.findByIdForPaymentCompletion(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hóa đơn: " + invoiceId));
+        // invoiceSnapshot đã nạp hóa đơn trước khi chờ khóa, query khóa trả lại bản cũ đó.
+        // Đọc lại từ DB để kiểm trạng thái đã commit, tránh hoàn tất lần hai hoặc báo lỗi sai (DEF-02).
+        entityManager.refresh(invoice);
 
         if (invoice.getStatus() == 2) {
             return invoice;

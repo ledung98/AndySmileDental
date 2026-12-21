@@ -18,6 +18,7 @@ import com.andysmiledental.api.service.interfaces.shared.IInvoiceService;
 import com.andysmiledental.api.service.interfaces.shared.INotificationService;
 import com.andysmiledental.api.payment.service.PaymentCompletionService;
 import com.andysmiledental.api.sse.BookingSsePublisher;
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -64,6 +65,7 @@ public class InvoiceServiceImpl implements IInvoiceService {
     private final QueueCommandService queueCommandService;
     private final IdempotencyService idempotencyService;
     private final BookingSsePublisher bookingSsePublisher;
+    private final EntityManager entityManager;
 
     // ── Lấy invoice duy nhất của booking, kiểm tra quyền truy cập theo role
     @Override
@@ -349,6 +351,9 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking của hóa đơn"));
         Invoice lockedInvoice = invoiceRepository.findByIdForPaymentCompletion(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hóa đơn: " + invoiceId));
+        // Hóa đơn đã nạp ở findById trước khi chờ khóa; query khóa trả lại đúng bản đó trong
+        // persistence context. Đọc lại từ DB để replay trả trạng thái đã commit (DEF-02).
+        entityManager.refresh(lockedInvoice);
         var idempotency = idempotencyService.begin(
                 cashierAccountId,
                 "CASHIER_MARK_PAID_OFFLINE",
@@ -373,6 +378,8 @@ public class InvoiceServiceImpl implements IInvoiceService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking của hóa đơn"));
         Invoice invoice = invoiceRepository.findByIdForPaymentCompletion(invoiceId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hóa đơn: " + invoiceId));
+        // Đọc lại sau khi khóa, cùng lý do với markPaid (DEF-02)
+        entityManager.refresh(invoice);
         var idempotency = idempotencyService.begin(
                 cashierAccountId,
                 "CASHIER_CANCEL_PENDING_INVOICE",

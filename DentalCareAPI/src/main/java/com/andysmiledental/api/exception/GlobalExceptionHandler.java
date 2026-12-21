@@ -8,11 +8,21 @@ import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.ServletRequestBindingException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.sql.SQLException;
 import java.util.Objects;
@@ -33,6 +43,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleNotFound(NotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(ApiResponse.fail(ex.getMessage()));
+    }
+
+    // Đường dẫn không khớp endpoint nào: Spring ném NoResourceFoundException.
+    // Trả 404 thay cho 500 của handler chung (DEF-03); không đưa đường dẫn vào message.
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNoResource(NoResourceFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.fail("Không tìm thấy đường dẫn yêu cầu."));
     }
 
     @ExceptionHandler(ConflictException.class)
@@ -84,6 +102,68 @@ public class GlobalExceptionHandler {
                 .collect(Collectors.joining(", "));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiResponse.fail(message.isBlank() ? "Tham số không hợp lệ" : message));
+    }
+
+    // Các lỗi dưới đây do request sai (thiếu tham số, sai kiểu, sai media type, body không đọc được).
+    // Spring ném chúng trước khi gọi method controller, tức trước @PreAuthorize. Nếu không bắt riêng,
+    // chúng rơi vào handleGeneral() và bị trả 500, trong khi đây là lỗi phía client.
+
+    // Thiếu @RequestParam bắt buộc
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingParam(MissingServletRequestParameterException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.fail("Thiếu tham số bắt buộc: " + ex.getParameterName()));
+    }
+
+    // Thiếu header bắt buộc (ví dụ Idempotency-Key), cookie hoặc giá trị binding khác của request
+    @ExceptionHandler(ServletRequestBindingException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBinding(ServletRequestBindingException ex) {
+        String message = ex instanceof MissingRequestHeaderException header
+                ? "Thiếu header bắt buộc: " + header.getHeaderName()
+                : "Request thiếu thông tin bắt buộc";
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.fail(message));
+    }
+
+    // Tham số sai kiểu, ví dụ ngày không đúng định dạng yyyy-MM-dd hoặc chữ ở chỗ cần số
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.fail("Tham số không đúng định dạng: " + ex.getName()));
+    }
+
+    // Thiếu phần file trong request multipart/form-data
+    @ExceptionHandler(MissingServletRequestPartException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMissingPart(MissingServletRequestPartException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.fail("Thiếu tệp bắt buộc: " + ex.getRequestPartName()));
+    }
+
+    // Request multipart hỏng hoặc không phải multipart khi endpoint cần
+    @ExceptionHandler(MultipartException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMultipart(MultipartException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.fail("Dữ liệu tải lên không hợp lệ"));
+    }
+
+    // Body JSON thiếu hoặc sai cú pháp, không chuyển được sang DTO
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNotReadable(HttpMessageNotReadableException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.fail("Nội dung request không hợp lệ"));
+    }
+
+    // Gửi sai Content-Type, ví dụ JSON vào endpoint chỉ nhận multipart/form-data
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMediaType(HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(ApiResponse.fail("Kiểu dữ liệu gửi lên không được hỗ trợ"));
+    }
+
+    // Gọi sai HTTP method, ví dụ GET vào endpoint chỉ nhận POST
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(ApiResponse.fail("Phương thức " + ex.getMethod() + " không được hỗ trợ"));
     }
 
     // SQLState của PostgreSQL cho vi phạm ràng buộc duy nhất (unique_violation)

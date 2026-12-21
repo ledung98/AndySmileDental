@@ -2,6 +2,7 @@ package com.andysmiledental.api.service.impl.shared;
 
 import com.andysmiledental.api.entity.TemporaryUser;
 import com.andysmiledental.api.exception.BadRequestException;
+import com.andysmiledental.api.exception.OtpRejectedException;
 import com.andysmiledental.api.repository.TemporaryUserRepository;
 import com.andysmiledental.api.service.interfaces.shared.IOtpService;
 import lombok.RequiredArgsConstructor;
@@ -62,13 +63,19 @@ public class OtpServiceImpl implements IOtpService {
         mailSender.send(message);
     }
 
-    // Xác thực OTP: kiểm tra hết hạn, số lần nhập sai, so khớp hash
+    // Xác thực OTP: kiểm tra hết hạn, số lần nhập sai, so khớp hash.
+    // noRollbackFor để lần nhập sai vừa ghi được commit dù method ném lỗi (DEF-01)
     @Override
-    @Transactional
+    @Transactional(noRollbackFor = OtpRejectedException.class)
     public boolean verifyOtp(String phoneNumber, String otp) {
         TemporaryUser tempUser = temporaryUserRepository
                 .findTopByPhoneNumberAndUsedFalseOrderByCreatedAtDesc(phoneNumber)
                 .orElseThrow(() -> new BadRequestException("Không tìm thấy phiên đăng ký. Vui lòng thử lại."));
+        // Khóa dòng và đọc lại số lần sai mới nhất trước khi kiểm tra
+        otpAttemptService.lockForVerification(tempUser);
+        if (tempUser.isUsed()) {
+            throw new BadRequestException("Phiên đăng ký đã được xác thực. Vui lòng đăng nhập.");
+        }
         // Đã sai đủ số lần thì OTP này bị vô hiệu, kể cả khi lần này nhập đúng
         if (tempUser.getOtpAttemptCount() >= OtpAttemptService.MAX_OTP_ATTEMPTS) {
             throw new BadRequestException("Đã nhập sai OTP quá " + OtpAttemptService.MAX_OTP_ATTEMPTS
@@ -80,14 +87,14 @@ public class OtpServiceImpl implements IOtpService {
         }
         // So khớp OTP
         if (!passwordEncoder.matches(otp, tempUser.getOtpHash())) {
-            // Ghi nhận lần sai qua bean riêng (REQUIRES_NEW) để không bị rollback cùng exception bên dưới
-            int attempts = otpAttemptService.recordFailure(tempUser.getTemporaryUserId());
+            // Ghi nhận lần sai trong transaction hiện tại; OtpRejectedException không gây rollback
+            int attempts = otpAttemptService.recordFailure(tempUser);
             int remaining = OtpAttemptService.MAX_OTP_ATTEMPTS - attempts;
             if (remaining <= 0) {
-                throw new BadRequestException("Đã nhập sai OTP quá " + OtpAttemptService.MAX_OTP_ATTEMPTS
+                throw new OtpRejectedException("Đã nhập sai OTP quá " + OtpAttemptService.MAX_OTP_ATTEMPTS
                         + " lần. Vui lòng yêu cầu mã OTP mới.");
             }
-            throw new BadRequestException("OTP không đúng. Còn " + remaining + " lần thử.");
+            throw new OtpRejectedException("OTP không đúng. Còn " + remaining + " lần thử.");
         }
         // Đánh dấu đã dùng
         tempUser.setUsed(true);

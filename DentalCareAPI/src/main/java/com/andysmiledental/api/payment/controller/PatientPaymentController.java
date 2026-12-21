@@ -1,5 +1,6 @@
 package com.andysmiledental.api.payment.controller;
 
+import com.andysmiledental.api.constant.VnPayChannel;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import com.andysmiledental.api.payment.dto.response.PaymentStartResponse;
 import com.andysmiledental.api.payment.dto.response.PaymentStatusResponse;
@@ -27,7 +28,8 @@ public class PatientPaymentController {
             @AuthenticationPrincipal CustomUserDetails user,
             HttpServletRequest request) {
         return ResponseEntity.ok(ApiResponse.success("Đã tạo yêu cầu thanh toán VNPay",
-                paymentService.start(invoiceId, user.getAccountId(), false, clientIp(request))));
+                paymentService.start(invoiceId, user.getAccountId(), false, clientIp(request),
+                        VnPayChannel.LINK, false)));
     }
 
     // Bệnh nhân đọc kết quả đã được backend ghi nhận sau IPN.

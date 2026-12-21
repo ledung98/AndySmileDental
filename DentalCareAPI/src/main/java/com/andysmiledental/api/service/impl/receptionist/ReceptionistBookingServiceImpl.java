@@ -21,6 +21,7 @@ import com.andysmiledental.api.exception.NotFoundException;
 import com.andysmiledental.api.repository.BookingRepository;
 import com.andysmiledental.api.repository.BookingStatusHistoryRepository;
 import com.andysmiledental.api.repository.DoctorScheduleRepository;
+import com.andysmiledental.api.repository.MedicalRecordRepository;
 import com.andysmiledental.api.repository.AccountRepository;
 import com.andysmiledental.api.repository.QueueEntryRepository;
 import com.andysmiledental.api.constant.QueueEntryStatus;
@@ -59,6 +60,7 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
     private final DoctorScheduleRepository doctorScheduleRepository;
     private final AccountRepository accountRepository;
     private final QueueCommandService queueCommandService;
+    private final MedicalRecordRepository medicalRecordRepository;
     private final QueueEntryRepository queueEntryRepository;
     private final IdempotencyService idempotencyService;
     private final BookingSsePublisher bookingSsePublisher;
@@ -637,6 +639,7 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
 
     /**
      * Dời lịch khẩn cấp: chuyển booking sang slot mới cùng ngày cùng bác sĩ.
+     * Booking đang khám (chưa có phiếu khám) được trả về CHECKED_IN, hàng đợi quay lại WAITING.
      * Bước 1: giảm current_slots slot cũ.
      * Bước 2: kiểm tra slot mới còn chỗ (pessimistic lock).
      * Bước 3: tăng current_slots slot mới, gán booking sang slot mới.
@@ -652,11 +655,16 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         Booking booking = bookingRepository.findByIdWithLock(bookingId)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy booking: " + bookingId));
 
-        // Chỉ cho phép chuyển slot trước khi Bác sĩ tiếp nhận
+        // Cho dời khi bệnh nhân đã check-in (2) hoặc bác sĩ vừa tiếp nhận (3) mà chưa lập phiếu khám.
         int currentStatus = booking.getBookingStatus();
-        if (currentStatus != 2) {
+        if (currentStatus != 2 && currentStatus != 3) {
             throw new BadRequestException(
-                    "Chỉ có thể dời lịch khẩn cấp cho booking đang CHECKED_IN."
+                    "Chỉ có thể dời lịch khẩn cấp cho booking đang CHECKED_IN hoặc IN_PROGRESS."
+            );
+        }
+        if (currentStatus == 3 && medicalRecordRepository.existsByBookingBookingId(bookingId)) {
+            throw new BadRequestException(
+                    "Bác sĩ đã bắt đầu lập phiếu khám cho ca này, không thể dời lịch khẩn cấp."
             );
         }
 
@@ -718,6 +726,17 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
         booking.setDoctorSchedule(newSchedule);
         bookingRepository.save(booking);
 
+        // Ca đang khám được trả về trạng thái chờ ở khung mới, bác sĩ không phải hoàn thành ca.
+        int newStatus = currentStatus;
+        if (currentStatus == 3) {
+            newStatus = 2;
+            booking.setBookingStatus(newStatus);
+            booking.setInProgressAt(null);
+            booking.setAcceptedBy(null);
+            bookingRepository.save(booking);
+            queueCommandService.returnToWaiting(booking, LocalDateTime.now());
+        }
+
         // BR-007: tính lại phút trễ theo giờ bắt đầu của slot mới để hàng đợi xếp đúng khung mới
         queueCommandService.recomputeLateness(booking, LocalDateTime.now());
 
@@ -726,7 +745,7 @@ public class ReceptionistBookingServiceImpl implements IReceptionistBookingServi
                 .id(UUID.randomUUID().toString())
                 .booking(booking)
                 .oldStatus(currentStatus)
-                .newStatus(currentStatus)
+                .newStatus(newStatus)
                 .note("Lễ tân dời lịch khẩn cấp từ slot " + oldSchedule.getStartTime()
                         + " sang " + newSchedule.getStartTime()
                         + ". Lý do: " + request.getReason()

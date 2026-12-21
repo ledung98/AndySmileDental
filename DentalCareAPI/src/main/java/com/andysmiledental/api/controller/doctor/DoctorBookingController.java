@@ -8,6 +8,7 @@ import com.andysmiledental.api.dto.response.booking.BookingDetailResponse;
 import com.andysmiledental.api.dto.response.doctor.BookingTaskResponse;
 import com.andysmiledental.api.dto.response.invoice.InvoiceResponse;
 import com.andysmiledental.api.dto.request.invoice.ConfirmInvoiceRequest;
+import com.andysmiledental.api.dto.request.doctor.AcceptBookingRequest;
 import com.andysmiledental.api.dto.request.doctor.CompleteWithoutChargeRequest;
 import com.andysmiledental.api.exception.AccessDeniedException;
 import com.andysmiledental.api.security.CustomUserDetails;
@@ -80,6 +81,7 @@ public class DoctorBookingController {
 
     /**
      * Tiếp nhận bệnh nhân: chỉ chuyển booking từ CHECKED_IN sang IN_PROGRESS.
+     * Tiếp nhận người không đứng đầu hàng chờ thì phải gửi lý do trong body (BR-16).
      *
      * POST /api/doctor/bookings/{bookingId}/accept
      */
@@ -88,11 +90,12 @@ public class DoctorBookingController {
     public ResponseEntity<ApiResponse<BookingDetailResponse>> acceptBooking(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @PathVariable String bookingId,
-            @RequestHeader("Idempotency-Key") String idempotencyKey
+            @RequestHeader("Idempotency-Key") String idempotencyKey,
+            @RequestBody(required = false) @Valid AcceptBookingRequest request
     ) {
         String staffId = resolveStaffId(userDetails);
         BookingDetailResponse result = doctorBookingService.acceptBooking(
-                bookingId, staffId, idempotencyKey);
+                bookingId, staffId, idempotencyKey, request != null ? request.getReason() : null);
         return ResponseEntity.ok(
                 ApiResponse.success("Tiếp nhận bệnh nhân thành công", result)
         );

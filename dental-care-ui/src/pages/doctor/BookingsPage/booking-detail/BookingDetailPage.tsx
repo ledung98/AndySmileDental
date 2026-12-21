@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { Check } from "lucide-react";
 import { createIdempotencyKey } from "../../../../utils/idempotency";
 import {
-  getBookingDetail, acceptBooking, completeVisit,
+  getBookingDetail, acceptBooking, completeVisit, isOutOfOrderReasonRequired,
   type BookingDetailResponse,
 } from "../../../../api/doctorBookingApi";
 import { getMedicalRecordByBooking, type MedicalRecordResponse } from "../../../../api/medicalRecordApi";
@@ -240,7 +240,17 @@ export default function BookingDetailPage() {
   const handleAccept = async () => {
     if (!bookingId || actionLoading) return;
     setActionLoading(true);
-    const ok = await runCommand(acceptKey, (key) => acceptBooking(bookingId, key), "Chưa tiếp nhận được. Vui lòng thử lại.");
+    const ok = await runCommand(acceptKey, async (key) => {
+      try {
+        await acceptBooking(bookingId, key);
+      } catch (err) {
+        if (!isOutOfOrderReasonRequired(getErrorMessage(err))) throw err;
+        // Người này không đứng đầu hàng chờ: hỏi lý do rồi gửi lại cùng khóa
+        const reason = window.prompt("Bệnh nhân này chưa đến lượt. Nhập lý do tiếp nhận sai thứ tự:")?.trim();
+        if (!reason) throw new Error("Cần nhập lý do để tiếp nhận sai thứ tự.");
+        await acceptBooking(bookingId, key, reason);
+      }
+    }, "Chưa tiếp nhận được. Vui lòng thử lại.");
     if (ok) toast.success("Đã tiếp nhận bệnh nhân.");
     await loadAll(true);
     setActionLoading(false);

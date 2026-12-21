@@ -45,6 +45,13 @@ public class ToothRecordServiceImpl implements IToothRecordService {
 
         // Danh sách rỗng nghĩa là bác sĩ đã đưa mọi răng về bình thường, sơ đồ được xoá trắng
         List<ToothRecordRequest.ToothEntry> teeth = request.getTeeth() == null ? List.of() : request.getTeeth();
+        // Kiểm số răng trước mọi thao tác ghi để request sai không xoá sơ đồ cũ (DEF-07)
+        for (ToothRecordRequest.ToothEntry entry : teeth) {
+            if (!isPermanentFdiTooth(entry.getToothNumber())) {
+                throw new BadRequestException("Số răng không hợp lệ theo FDI: " + entry.getToothNumber()
+                        + ". Chỉ nhận 11 đến 18, 21 đến 28, 31 đến 38, 41 đến 48.");
+            }
+        }
         // Ca đã hoàn thành chuyên môn: chỉ bổ sung trong ngày, có lý do và lưu lịch sử
         editPolicy.checkAndRecord(record, request.getReason(), "Sơ đồ răng");
 
@@ -71,6 +78,17 @@ public class ToothRecordServiceImpl implements IToothRecordService {
 
         List<ToothRecord> saved = toothRecordRepository.saveAll(newRecords);
         return buildChart(medicalRecordId, saved);
+    }
+
+    /* Răng vĩnh viễn theo FDI: chữ số đầu là cung hàm 1 đến 4, chữ số sau là vị trí 1 đến 8.
+       Khớp 32 răng giao diện đang vẽ (DentalChart UPPER_ROW, LOWER_ROW) */
+    static boolean isPermanentFdiTooth(Short toothNumber) {
+        if (toothNumber == null) {
+            return false;
+        }
+        int quadrant = toothNumber / 10;
+        int position = toothNumber % 10;
+        return quadrant >= 1 && quadrant <= 4 && position >= 1 && position <= 8;
     }
 
     /* Lấy sơ đồ răng hiện tại của 1 phiếu khám */

@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "sonner";
 import { RefreshCw, Loader2 } from "lucide-react";
-import { acceptBooking, getDoctorTaskList } from "../../../api/doctorBookingApi";
+import { acceptBooking, getDoctorTaskList, isOutOfOrderReasonRequired } from "../../../api/doctorBookingApi";
 import { createIdempotencyKey } from "../../../utils/idempotency";
 import {
   clearDoctorAvailabilitySignal,
@@ -198,7 +198,18 @@ export default function BookingsPage() {
     acceptKeys.current[bookingId] ??= createIdempotencyKey();
     setAcceptingId(bookingId);
     try {
-      await acceptBooking(bookingId, acceptKeys.current[bookingId]);
+      try {
+        await acceptBooking(bookingId, acceptKeys.current[bookingId]);
+      } catch (firstErr) {
+        if (!isOutOfOrderReasonRequired(getErrorMessage(firstErr))) throw firstErr;
+        // Người này không đứng đầu hàng chờ: hỏi lý do rồi gửi lại cùng khóa
+        const reason = window.prompt("Bệnh nhân này chưa đến lượt. Nhập lý do tiếp nhận sai thứ tự:")?.trim();
+        if (!reason) {
+          toast.error("Cần nhập lý do để tiếp nhận sai thứ tự.");
+          return;
+        }
+        await acceptBooking(bookingId, acceptKeys.current[bookingId], reason);
+      }
       delete acceptKeys.current[bookingId];
       toast.success("Đã tiếp nhận bệnh nhân.");
       navigate(`/doctor/bookings/${bookingId}`);

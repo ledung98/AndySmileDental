@@ -5,12 +5,8 @@ import com.andysmiledental.api.payment.dto.response.PaymentStartResponse;
 import com.andysmiledental.api.payment.dto.response.PaymentStatusResponse;
 
 public interface PaymentApplicationService {
-    // Tạo hoặc dùng lại lần thử VNPay còn hiệu lực, kênh mặc định để khách tự chọn phương thức.
-    default PaymentStartResponse start(String invoiceId, String accountId, boolean cashier, String clientIp) {
-        return start(invoiceId, accountId, cashier, clientIp, VnPayChannel.LINK, false);
-    }
-
-    // Tạo giao dịch theo kênh thu; renew bỏ giao dịch đang chờ để tạo mã mới khi thu ngân đổi kênh.
+    // Tạo hoặc dùng lại lần thử VNPay còn hiệu lực; renew bỏ giao dịch đang chờ để tạo mã mới khi thu ngân đổi kênh.
+    // Không đặt overload default gọi qua this ở đây: lời gọi nội bộ bỏ qua proxy nên mất @Transactional (DEF-09).
     PaymentStartResponse start(String invoiceId, String accountId, boolean cashier, String clientIp,
                                VnPayChannel channel, boolean renew);
 

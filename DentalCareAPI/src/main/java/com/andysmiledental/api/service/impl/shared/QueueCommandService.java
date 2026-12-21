@@ -188,7 +188,8 @@ public class QueueCommandService {
     }
 
     /** Chuyển QueueEntry của Booking sang đang khám và ghi audit bác sĩ tiếp nhận. */
-    public void markAccepted(Booking booking, Staff actor, LocalDateTime now) {
+    public void markAccepted(Booking booking, Staff actor, LocalDateTime now,
+                             boolean outOfOrder, String reason) {
         QueueEntry entry = queueEntryRepository
                 .findActiveByBookingIdWithLock(booking.getBookingId(), ACTIVE_STATUSES)
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy hàng đợi đang hoạt động của booking"));
@@ -198,8 +199,28 @@ public class QueueCommandService {
 
         entry.setStatus(QueueEntryStatus.IN_PROGRESS);
         entry.setUpdatedAt(now);
+        if (outOfOrder) {
+            // Ràng buộc ck_queue_entry_coordination_reason: cờ sai thứ tự luôn đi kèm lý do không rỗng.
+            entry.setAcceptedOutOfOrder(true);
+            entry.setCoordinationReason(reason);
+        }
         queueEntryRepository.save(entry);
-        saveAudit(entry, QueueAuditEventType.ACCEPTED, null, actor, "WAITING", "IN_PROGRESS", null, now);
+        saveAudit(entry, outOfOrder ? QueueAuditEventType.ACCEPTED_OUT_OF_ORDER : QueueAuditEventType.ACCEPTED,
+                null, actor, "WAITING", "IN_PROGRESS", outOfOrder ? reason : null, now);
+    }
+
+    /** Đưa lượt đang khám trở lại hàng chờ khi lễ tân dời lịch khẩn cấp trước khi có phiếu khám. */
+    public void returnToWaiting(Booking booking, LocalDateTime now) {
+        QueueEntry entry = queueEntryRepository
+                .findActiveByBookingIdWithLock(booking.getBookingId(), ACTIVE_STATUSES)
+                .orElseThrow(() -> new ConflictException("Không tìm thấy hàng đợi đang hoạt động của booking"));
+        if (entry.getStatus() == QueueEntryStatus.IN_PROGRESS) {
+            entry.setStatus(QueueEntryStatus.WAITING);
+            entry.setAcceptedOutOfOrder(false);
+            entry.setCoordinationReason(null);
+            entry.setUpdatedAt(now);
+            queueEntryRepository.save(entry);
+        }
     }
 
     /** Đóng QueueEntry khi Booking hoàn tất mà không thu tiền. */

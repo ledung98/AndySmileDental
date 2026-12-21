@@ -34,7 +34,7 @@ public interface IDoctorBookingService {
      * Tiếp nhận bệnh nhân: chuyển booking từ BOOKED hoặc CHECKED_IN sang IN_PROGRESS.
      * Bác sĩ chỉ được tiếp nhận booking thuộc lịch của chính mình.
      */
-    BookingDetailResponse acceptBooking(String bookingId, String staffId, String idempotencyKey);
+    BookingDetailResponse acceptBooking(String bookingId, String staffId, String idempotencyKey, String reason);
 
     /** Bác sĩ xác nhận hoàn thành chuyên môn, sau đó chờ thu hoặc kết thúc ca đã thu. */
     BookingDetailResponse completeVisit(String bookingId, String staffId, String idempotencyKey);
