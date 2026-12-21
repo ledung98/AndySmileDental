@@ -139,7 +139,7 @@ jobs:
           fetch-depth: 0
 
       # Tạo cấu hình Gitleaks tạm trên máy GitHub: giữ bộ luật mặc định,
-      # chỉ bỏ qua chuỗi giữ chỗ trong cấu hình test (đã kiểm tra tay, không phải bí mật).
+      # chỉ bỏ qua chuỗi giữ chỗ trong cấu hình test và file mẫu .example (đã kiểm tra tay, không phải bí mật).
       # Muốn bỏ qua thêm chuỗi nào thì thêm một dòng vào danh sách regexes.
       - name: Tạo cấu hình bỏ qua
         run: |
@@ -150,6 +150,10 @@ jobs:
           [allowlist]
           regexes = [
             '''TEST_SECRET_KEY_32CHARS_PLACEHOLDER_XYZ''',
+          ]
+          # File mẫu cấu hình chỉ chứa giá trị giữ chỗ (jwt.secret=thay-...), không phải bí mật thật
+          paths = [
+            '''application-local\.properties\.example$''',
           ]
           EOF
 
