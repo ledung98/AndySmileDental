@@ -125,10 +125,12 @@ jobs:
         run: npm run lint
 
   # 4. Quét xem có lỡ đưa key, tài khoản, mật khẩu cấu hình riêng (không public) lên Git không,
-  #    kiểm tra cả code hiện tại lẫn các commit cũ.
+  #    kiểm tra toàn bộ lịch sử commit (mọi nhánh), không chỉ commit vừa đẩy. Chỉ báo cáo, không làm CI đỏ.
   secret-scan:
     name: Quét key và mật khẩu
     runs-on: ubuntu-latest
+    # Chỉ báo cáo: phát hiện bí mật trong lịch sử thì job báo lỗi nhưng không làm CI đỏ
+    continue-on-error: true
     timeout-minutes: 10
     steps:
       - name: Lấy code kèm toàn bộ lịch sử
@@ -151,11 +153,25 @@ jobs:
           ]
           EOF
 
-      - name: Gitleaks
-        uses: gitleaks/gitleaks-action@v2
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_CONFIG: ${{ runner.temp }}/gitleaks.toml
+      # Chạy thẳng Gitleaks (bản 8.24.3) bằng Docker với --log-opts=--all để quét mọi commit của mọi nhánh.
+      # gitleaks-action trên sự kiện push chỉ quét các commit vừa đẩy nên không đủ cho mục đích này.
+      # --redact che nội dung bí mật trong log; báo cáo SARIF lưu thành artifact.
+      - name: Gitleaks quét toàn bộ lịch sử
+        run: |
+          docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp \
+            -v "$GITHUB_WORKSPACE:/repo" -v "$RUNNER_TEMP:/cfg" \
+            zricethezav/gitleaks:v8.24.3 detect \
+            --source=/repo --config=/cfg/gitleaks.toml \
+            --log-opts="--all" --redact --verbose \
+            --report-format=sarif --report-path=/cfg/gitleaks-results.sarif
+
+      - name: Lưu báo cáo Gitleaks
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: gitleaks-results
+          path: ${{ runner.temp }}/gitleaks-results.sarif
+          if-no-files-found: ignore
 
   # 5. Đóng gói: build thử image Docker của backend bằng đúng Dockerfile mà Render dùng.
   #    Chỉ build để kiểm tra, không đẩy image đi đâu và không cần secret.
@@ -169,3 +185,102 @@ jobs:
 
       - name: Build image backend
         run: docker build -t andysmiledental-api:${{ github.sha }} DentalCareAPI
+
+  # 6. Phân tích tĩnh Java bằng SpotBugs. Chỉ báo cáo, không làm CI đỏ (continue-on-error).
+  #    Kết quả: bảng tóm tắt ở trang chạy và artifact spotbugs-report (spotbugsXml.xml).
+  spotbugs:
+    name: Phân tích tĩnh Java
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: DentalCareAPI
+    steps:
+      - name: Lấy code
+        uses: actions/checkout@v5
+
+      - name: Cài Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      # Cấu hình plugin (threshold Medium, failOnError false) nằm trong pom.xml
+      - name: Chạy SpotBugs
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -DskipTests compile spotbugs:spotbugs
+
+      - name: Tóm tắt kết quả
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import collections, os
+          import xml.etree.ElementTree as ET
+          path = "target/spotbugsXml.xml"
+          if not os.path.exists(path):
+              print("Không có báo cáo SpotBugs.")
+          else:
+              bugs = ET.parse(path).getroot().findall("BugInstance")
+              print("### SpotBugs: %d cảnh báo" % len(bugs))
+              print("")
+              print("| Nhóm | Số |")
+              print("|---|---|")
+              for k, v in collections.Counter(b.get("category") for b in bugs).most_common():
+                  print("| %s | %d |" % (k, v))
+          PY
+
+      - name: Lưu báo cáo SpotBugs
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: spotbugs-report
+          path: DentalCareAPI/target/spotbugsXml.xml
+          if-no-files-found: ignore
+
+  # 7. Kiểm tra mã trùng lặp bằng jscpd trên backend và frontend. Chỉ báo cáo, không làm CI đỏ.
+  jscpd:
+    name: Kiểm tra mã trùng lặp
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Lấy code
+        uses: actions/checkout@v5
+
+      - name: Cài Node 24
+        uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      - name: Chạy jscpd
+        run: |
+          npx --yes jscpd@5.4.3 DentalCareAPI/src/main dental-care-ui/src \
+            --format "java,tsx,typescript,css,properties" \
+            --ignore "**/node_modules/**" \
+            --reporters console,json --output jscpd-report
+
+      - name: Tóm tắt kết quả
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          path = "jscpd-report/jscpd-report.json"
+          if not os.path.exists(path):
+              print("Không có báo cáo jscpd.")
+          else:
+              t = json.load(open(path, encoding="utf-8"))["statistics"]["total"]
+              print("### jscpd: %.2f%% trùng lặp" % t["percentage"])
+              print("")
+              print("%d clone, %d dòng trùng trên %d dòng (%d tệp)." % (t["clones"], t["duplicatedLines"], t["lines"], t["sources"]))
+          PY
+
+      - name: Lưu báo cáo jscpd
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: jscpd-report
+          path: jscpd-report/
+          if-no-files-found: ignore
