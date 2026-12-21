@@ -1,5 +1,6 @@
 package com.andysmiledental.api.payment.service;
 
+import jakarta.persistence.EntityManager;
 import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.entity.Account;
 import com.andysmiledental.api.entity.Booking;
@@ -35,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -53,6 +55,9 @@ class PaymentCompletionServiceTest {
     @Mock BookingStatusHistoryRepository bookingStatusHistoryRepository;
     @Mock QueueCommandService queueCommandService;
     @Mock BookingSsePublisher bookingSsePublisher;
+
+    // Service đọc lại hóa đơn sau khi khóa (DEF-02)
+    @Mock EntityManager entityManager;
 
     @InjectMocks PaymentCompletionServiceImpl paymentCompletionService;
 
@@ -189,5 +194,28 @@ class PaymentCompletionServiceTest {
         assertThat(invoice.getPaidByAccount()).isNull();
         assertThat(invoice.getBooking().getPaymentMethod()).isEqualTo(1);
         assertThat(invoice.getBooking().getBookingStatus()).isEqualTo(3);
+    }
+
+    @Test
+    void def02_secondCashierSeesCommittedPaidStateAndDoesNotCompleteAgain() {
+        // Thu ngân thứ hai nạp hóa đơn lúc còn PENDING rồi chờ khóa booking; thu ngân thứ nhất đã thu xong
+        Invoice invoice = buildInvoice(1, true);
+        Account cashier = Account.builder().accountId("cashier-002").build();
+        when(accountRepository.findById("cashier-002")).thenReturn(Optional.of(cashier));
+        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(invoice));
+        when(bookingRepository.findByIdWithLock("booking-001"))
+                .thenReturn(Optional.of(invoice.getBooking()));
+        when(invoiceRepository.findByIdForPaymentCompletion("invoice-001")).thenReturn(Optional.of(invoice));
+        doAnswer(inv -> {
+            invoice.setStatus(2);
+            return null;
+        }).when(entityManager).refresh(invoice);
+
+        Invoice result = paymentCompletionService.completeOffline("invoice-001", "cashier-002");
+
+        assertThat(result.getStatus()).isEqualTo(2);
+        assertThat(result.getPaidByAccount()).isNull();
+        verify(invoiceRepository, never()).save(any());
+        verify(notificationService, never()).createNotification(any(), any(), any(), anyInt(), any());
     }
 }

@@ -3,8 +3,11 @@ package com.andysmiledental.api.exception;
 import com.andysmiledental.api.dto.response.ApiResponse;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.sql.SQLException;
 
@@ -42,5 +45,17 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
         assertThat(response.getBody()).isNotNull();
         assertThat(response.getBody().getMessage()).startsWith("Lỗi hệ thống. Mã lỗi: ");
+    }
+
+    /** DEF-03: đường dẫn không khớp endpoint nào trả 404 message chung, không lộ đường dẫn. */
+    @Test
+    void unknownPathReturnsNotFound() {
+        NoResourceFoundException ex = new NoResourceFoundException(HttpMethod.GET, "/api/public/khong-ton-tai", "api/public/khong-ton-tai");
+
+        ResponseEntity<ApiResponse<Void>> response = handler.handleNoResource(ex);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getMessage()).isEqualTo("Không tìm thấy đường dẫn yêu cầu.");
     }
 }

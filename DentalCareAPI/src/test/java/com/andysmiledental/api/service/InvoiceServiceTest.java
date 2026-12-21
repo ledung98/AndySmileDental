@@ -1,5 +1,6 @@
 package com.andysmiledental.api.service;
 
+import jakarta.persistence.EntityManager;
 import com.andysmiledental.api.constant.InvoiceCollectionFlow;
 import com.andysmiledental.api.entity.*;
 import com.andysmiledental.api.exception.BadRequestException;
@@ -14,11 +15,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -46,6 +49,9 @@ class InvoiceServiceTest {
     @Mock BookingStatusHistoryRepository bookingStatusHistoryRepository;
     @Mock QueueCommandService queueCommandService;
     @Mock IdempotencyService idempotencyService;
+
+    // Service đọc lại hóa đơn sau khi khóa (DEF-02)
+    @Mock EntityManager entityManager;
 
     @InjectMocks
     InvoiceServiceImpl invoiceService;
@@ -227,5 +233,34 @@ class InvoiceServiceTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("OFFLINE");
         verifyNoInteractions(paymentCompletionService);
+    }
+
+    @Test
+    @DisplayName("A2.3 - DEF-02: markPaid replay trả trạng thái đã commit, không trả bản PENDING cũ")
+    void markPaid_replay_returnsCommittedStateAfterRefresh() {
+        // Request này nạp hóa đơn lúc còn PENDING rồi chờ khóa; request trước đã thu xong
+        Invoice stale = buildDraftInvoice(List.of());
+        stale.setStatus(1);
+        when(invoiceRepository.findById("invoice-001")).thenReturn(Optional.of(stale));
+        when(bookingRepository.findByIdWithLock("booking-001")).thenReturn(Optional.of(booking));
+        when(invoiceRepository.findByIdForPaymentCompletion("invoice-001")).thenReturn(Optional.of(stale));
+        doAnswer(inv -> {
+            stale.setStatus(2);
+            stale.setPaymentMethod(0);
+            stale.setPaidAt(LocalDateTime.now());
+            return null;
+        }).when(entityManager).refresh(stale);
+        when(idempotencyService.begin(anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(new IdempotencyService.IdempotencyDecision(new IdempotencyRecord(), true));
+
+        var response = invoiceService.markPaid("invoice-001", 0, "acc-cashier-001", "key-paid-001");
+
+        assertThat(response.getStatus()).isEqualTo(2);
+        assertThat(response.getPaidAt()).isNotNull();
+        verifyNoInteractions(paymentCompletionService);
+        InOrder order = inOrder(invoiceRepository, entityManager, idempotencyService);
+        order.verify(invoiceRepository).findByIdForPaymentCompletion("invoice-001");
+        order.verify(entityManager).refresh(stale);
+        order.verify(idempotencyService).begin(anyString(), anyString(), anyString(), anyString());
     }
 }

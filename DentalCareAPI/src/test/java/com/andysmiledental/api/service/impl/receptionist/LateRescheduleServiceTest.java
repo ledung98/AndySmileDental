@@ -50,7 +50,7 @@ class LateRescheduleServiceTest {
     @BeforeEach
     void setUp() {
         service = new ReceptionistBookingServiceImpl(bookings, histories, schedules,
-                accounts, queue, entries, idempotency, sse);
+                accounts, queue, org.mockito.Mockito.mock(com.andysmiledental.api.repository.MedicalRecordRepository.class), entries, idempotency, sse);
         clock = LocalDateTime.now().withSecond(0).withNano(0);
         origin = slot("a", "doctor-a", 1, clock.minusHours(1), 1, 2);
         target = slot("b", "doctor-a", 1, clock.plusHours(1), 0, 2);
@@ -371,7 +371,7 @@ class LateRescheduleServiceTest {
         QueueCommandService realQueue = new QueueCommandService(counters, entries, audits,
                 accounts, idempotency);
         return new ReceptionistBookingServiceImpl(bookings, histories, schedules, accounts,
-                realQueue, entries, idempotency, sse);
+                realQueue, org.mockito.Mockito.mock(com.andysmiledental.api.repository.MedicalRecordRepository.class), entries, idempotency, sse);
     }
 
     /** Đọc lượt chờ thực sự được tạo trong command. */

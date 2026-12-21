@@ -63,7 +63,7 @@ class PaymentApplicationServiceTest {
     void anotherPatientCannotCreatePaymentForInvoice() {
         when(invoiceRepository.findByIdForPaymentCompletion("INV-1")).thenReturn(Optional.of(invoice));
 
-        assertThatThrownBy(() -> service.start("INV-1", "stranger", false, "127.0.0.1"))
+        assertThatThrownBy(() -> service.start("INV-1", "stranger", false, "127.0.0.1", VnPayChannel.LINK, false))
                 .isInstanceOf(AccessDeniedException.class);
         verify(transactionRepository, never()).saveAndFlush(any());
     }
@@ -73,7 +73,7 @@ class PaymentApplicationServiceTest {
         invoice.setStatus(2);
         when(invoiceRepository.findByIdForPaymentCompletion("INV-1")).thenReturn(Optional.of(invoice));
 
-        assertThatThrownBy(() -> service.start("INV-1", "owner", false, "127.0.0.1"))
+        assertThatThrownBy(() -> service.start("INV-1", "owner", false, "127.0.0.1", VnPayChannel.LINK, false))
                 .isInstanceOf(ConflictException.class);
         verify(transactionRepository, never()).saveAndFlush(any());
     }
@@ -90,7 +90,7 @@ class PaymentApplicationServiceTest {
                 .thenReturn(List.of(attempt));
         when(gatewayClient.createPaymentUrl(attempt, "127.0.0.1", null)).thenReturn("https://sandbox.example/pay");
 
-        var result = service.start("INV-1", "owner", false, "127.0.0.1");
+        var result = service.start("INV-1", "owner", false, "127.0.0.1", VnPayChannel.LINK, false);
 
         assertThat(result.requestReference()).isEqualTo("REF-1");
         assertThat(result.qrImage()).isNull();

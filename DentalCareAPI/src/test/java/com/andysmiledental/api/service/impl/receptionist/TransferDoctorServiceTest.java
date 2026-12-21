@@ -45,7 +45,7 @@ class TransferDoctorServiceTest {
     void setUp() {
         service = new ReceptionistBookingServiceImpl(bookingRepository, historyRepository,
                 scheduleRepository, accountRepository, queueCommandService,
-                queueEntryRepository, idempotencyService, bookingSsePublisher);
+                org.mockito.Mockito.mock(com.andysmiledental.api.repository.MedicalRecordRepository.class), queueEntryRepository, idempotencyService, bookingSsePublisher);
         LocalDate workDate = LocalDate.of(2026, 11, 17);
         oldSchedule = schedule("schedule-a", "doctor-a", workDate, 2, 4);
         targetSchedule = schedule("schedule-b", "doctor-b", workDate, 1, 4);

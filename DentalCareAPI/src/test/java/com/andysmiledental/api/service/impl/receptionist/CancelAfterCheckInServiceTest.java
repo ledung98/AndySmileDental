@@ -62,6 +62,7 @@ class CancelAfterCheckInServiceTest {
                 doctorScheduleRepository,
                 accountRepository,
                 queueCommandService,
+                org.mockito.Mockito.mock(com.andysmiledental.api.repository.MedicalRecordRepository.class),
                 queueEntryRepository,
                 idempotencyService,
                 bookingSsePublisher);

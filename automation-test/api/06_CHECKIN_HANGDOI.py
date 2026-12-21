@@ -93,8 +93,6 @@ def body(r):
             r.case("Số thứ tự cấp tăng dần theo thời điểm check-in",
                    entry_2.get("queueNumber", 0) > entry_1.get("queueNumber", 0),
                    f"{entry_1.get('queueNumber')} rồi {entry_2.get('queueNumber')}")
-            r.known("Đánh dấu đến trễ theo BR-007",
-                    f"late={entry_1.get('late')}; QueueCommandService luôn gán late=false, chưa cài đặt")
             doctor_queue = ac.require(ac.send(doctor, "GET", "/doctor/queue", params={"date": TODAY}), "Hàng đợi bác sĩ")
             r.case("Bác sĩ A thấy bệnh nhân trong hàng đợi của mình",
                    find_entry((doctor_queue or {}).get("entries") or [], booking_1["bookingId"]) is not None)
