@@ -2,12 +2,10 @@
 -- PostgreSQL database dump
 --
 
-\restrict Bsdb5qP9RcDt7dmlQaLHXZLfq6AJKcAC6ysmtX3Ll7ds22wlgnpOB8DVgq7z1Gr
+\restrict TjczIrBOiFH01xe6Cdnb2XV076fPEh1jjpcSkqUSGofXqamBWD44dARDUVuE0uK
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
-
--- Started on 2026-11-25 01:19:48
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -21,29 +19,11 @@ SET xmloption = content;
 SET client_min_messages = warning;
 SET row_security = off;
 
---
--- TOC entry 4 (class 2615 OID 2200)
--- Name: public; Type: SCHEMA; Schema: -; Owner: -
---
-
-CREATE SCHEMA IF NOT EXISTS public;
-
-
---
--- TOC entry 5445 (class 0 OID 0)
--- Dependencies: 4
--- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
---
-
-COMMENT ON SCHEMA public IS 'standard public schema';
-
-
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
 
 --
--- TOC entry 219 (class 1259 OID 22716)
 -- Name: account; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -71,7 +51,6 @@ CREATE TABLE public.account (
 
 
 --
--- TOC entry 220 (class 1259 OID 22741)
 -- Name: account_role; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -82,7 +61,6 @@ CREATE TABLE public.account_role (
 
 
 --
--- TOC entry 221 (class 1259 OID 22748)
 -- Name: account_unlock_log; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -96,7 +74,82 @@ CREATE TABLE public.account_unlock_log (
 
 
 --
--- TOC entry 222 (class 1259 OID 22759)
+-- Name: article; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.article (
+    article_id character varying(36) NOT NULL,
+    article_type smallint DEFAULT 0 NOT NULL,
+    category_id character varying(36),
+    author_staff_id character varying(36),
+    medical_reviewer_staff_id character varying(36),
+    created_by_account_id character varying(36) NOT NULL,
+    updated_by_account_id character varying(36),
+    published_by_account_id character varying(36),
+    title character varying(255) NOT NULL,
+    slug character varying(255) NOT NULL,
+    excerpt character varying(1000),
+    content_json jsonb DEFAULT '{}'::jsonb NOT NULL,
+    content_text text,
+    reading_minutes smallint,
+    cover_image_url character varying(500),
+    cover_image_alt character varying(255),
+    meta_title character varying(255),
+    meta_description character varying(500),
+    focus_keyword character varying(150),
+    og_image_url character varying(500),
+    canonical_url character varying(500),
+    noindex boolean DEFAULT false NOT NULL,
+    status smallint DEFAULT 0 NOT NULL,
+    review_note text,
+    published_at timestamp(6) without time zone,
+    is_featured boolean DEFAULT false NOT NULL,
+    view_count bigint DEFAULT 0 NOT NULL,
+    extra jsonb DEFAULT '{}'::jsonb NOT NULL,
+    version bigint DEFAULT 0 NOT NULL,
+    is_deleted boolean DEFAULT false NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT ck_article_content_json_object CHECK ((jsonb_typeof(content_json) = 'object'::text)),
+    CONSTRAINT ck_article_extra_object CHECK ((jsonb_typeof(extra) = 'object'::text)),
+    CONSTRAINT ck_article_published_at CHECK (((status <> 2) OR (published_at IS NOT NULL))),
+    CONSTRAINT ck_article_reading_minutes CHECK (((reading_minutes IS NULL) OR (reading_minutes >= 0))),
+    CONSTRAINT ck_article_status CHECK (((status >= 0) AND (status <= 3))),
+    CONSTRAINT ck_article_type CHECK ((article_type >= 0)),
+    CONSTRAINT ck_article_view_count CHECK ((view_count >= 0))
+);
+
+
+--
+-- Name: article_category; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.article_category (
+    category_id character varying(36) NOT NULL,
+    parent_id character varying(36),
+    service_id integer,
+    name character varying(150) NOT NULL,
+    slug character varying(200) NOT NULL,
+    description text,
+    icon character varying(100),
+    cover_image_url character varying(500),
+    cover_image_alt character varying(255),
+    meta_title character varying(255),
+    meta_description character varying(500),
+    noindex boolean DEFAULT false NOT NULL,
+    show_in_menu boolean DEFAULT false NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    is_active boolean DEFAULT true NOT NULL,
+    is_deleted boolean DEFAULT false NOT NULL,
+    created_by_account_id character varying(36) NOT NULL,
+    updated_by_account_id character varying(36),
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT ck_article_category_not_self_parent CHECK (((parent_id IS NULL) OR ((parent_id)::text <> (category_id)::text)))
+);
+
+
+--
 -- Name: booking; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -133,7 +186,6 @@ CREATE TABLE public.booking (
 
 
 --
--- TOC entry 223 (class 1259 OID 22777)
 -- Name: booking_status_history; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -149,7 +201,38 @@ CREATE TABLE public.booking_status_history (
 
 
 --
--- TOC entry 225 (class 1259 OID 22789)
+-- Name: demo_seed_registry; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.demo_seed_registry (
+    id bigint NOT NULL,
+    table_name character varying(50) NOT NULL,
+    row_id character varying(64) NOT NULL,
+    action character varying(20) DEFAULT 'insert'::character varying NOT NULL,
+    created_at timestamp without time zone DEFAULT (now() AT TIME ZONE 'Asia/Ho_Chi_Minh'::text) NOT NULL
+);
+
+
+--
+-- Name: demo_seed_registry_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.demo_seed_registry_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: demo_seed_registry_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.demo_seed_registry_id_seq OWNED BY public.demo_seed_registry.id;
+
+
+--
 -- Name: dental_service; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -170,7 +253,6 @@ CREATE TABLE public.dental_service (
 
 
 --
--- TOC entry 224 (class 1259 OID 22788)
 -- Name: dental_service_service_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -185,7 +267,6 @@ ALTER TABLE public.dental_service ALTER COLUMN service_id ADD GENERATED BY DEFAU
 
 
 --
--- TOC entry 227 (class 1259 OID 22807)
 -- Name: department; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -202,7 +283,6 @@ CREATE TABLE public.department (
 
 
 --
--- TOC entry 226 (class 1259 OID 22806)
 -- Name: department_department_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -217,7 +297,6 @@ ALTER TABLE public.department ALTER COLUMN department_id ADD GENERATED BY DEFAUL
 
 
 --
--- TOC entry 229 (class 1259 OID 22823)
 -- Name: district; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -231,7 +310,6 @@ CREATE TABLE public.district (
 
 
 --
--- TOC entry 228 (class 1259 OID 22822)
 -- Name: district_district_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -246,7 +324,6 @@ ALTER TABLE public.district ALTER COLUMN district_id ADD GENERATED BY DEFAULT AS
 
 
 --
--- TOC entry 230 (class 1259 OID 22833)
 -- Name: doctor_certificate_image; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -261,7 +338,6 @@ CREATE TABLE public.doctor_certificate_image (
 
 
 --
--- TOC entry 231 (class 1259 OID 22845)
 -- Name: doctor_schedule; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -287,7 +363,6 @@ CREATE TABLE public.doctor_schedule (
 
 
 --
--- TOC entry 273 (class 1259 OID 25031)
 -- Name: idempotency_record; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -312,7 +387,6 @@ CREATE TABLE public.idempotency_record (
 
 
 --
--- TOC entry 232 (class 1259 OID 22865)
 -- Name: invoice; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -338,7 +412,6 @@ CREATE TABLE public.invoice (
 
 
 --
--- TOC entry 233 (class 1259 OID 22881)
 -- Name: invoice_item; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -355,7 +428,6 @@ CREATE TABLE public.invoice_item (
 
 
 --
--- TOC entry 234 (class 1259 OID 22895)
 -- Name: medical_record; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -380,7 +452,6 @@ CREATE TABLE public.medical_record (
 
 
 --
--- TOC entry 269 (class 1259 OID 24907)
 -- Name: medical_record_amendment; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -395,7 +466,6 @@ CREATE TABLE public.medical_record_amendment (
 
 
 --
--- TOC entry 236 (class 1259 OID 22913)
 -- Name: nation; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -406,7 +476,6 @@ CREATE TABLE public.nation (
 
 
 --
--- TOC entry 235 (class 1259 OID 22912)
 -- Name: nation_nation_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -421,7 +490,6 @@ ALTER TABLE public.nation ALTER COLUMN nation_id ADD GENERATED BY DEFAULT AS IDE
 
 
 --
--- TOC entry 237 (class 1259 OID 22922)
 -- Name: notification; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -439,7 +507,6 @@ CREATE TABLE public.notification (
 
 
 --
--- TOC entry 238 (class 1259 OID 22936)
 -- Name: patient; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -462,7 +529,6 @@ CREATE TABLE public.patient (
 
 
 --
--- TOC entry 239 (class 1259 OID 22955)
 -- Name: patient_booking_preference; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -478,7 +544,6 @@ CREATE TABLE public.patient_booking_preference (
 
 
 --
--- TOC entry 240 (class 1259 OID 22969)
 -- Name: patient_profile; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -499,7 +564,6 @@ CREATE TABLE public.patient_profile (
 
 
 --
--- TOC entry 241 (class 1259 OID 22982)
 -- Name: payment_schedule; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -517,7 +581,6 @@ CREATE TABLE public.payment_schedule (
 
 
 --
--- TOC entry 268 (class 1259 OID 24855)
 -- Name: payment_transaction; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -548,7 +611,6 @@ CREATE TABLE public.payment_transaction (
 
 
 --
--- TOC entry 243 (class 1259 OID 22996)
 -- Name: permission; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -561,7 +623,6 @@ CREATE TABLE public.permission (
 
 
 --
--- TOC entry 242 (class 1259 OID 22995)
 -- Name: permission_permission_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -607,12 +668,12 @@ CREATE TABLE public.prescription_item (
     days integer,
     quantity character varying(50),
     note character varying(255),
-    sort_order integer NOT NULL
+    sort_order integer NOT NULL,
+    CONSTRAINT ck_prescription_item_days CHECK (((days IS NULL) OR ((days >= 1) AND (days <= 365))))
 );
 
 
 --
--- TOC entry 245 (class 1259 OID 23009)
 -- Name: province; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -625,7 +686,6 @@ CREATE TABLE public.province (
 
 
 --
--- TOC entry 244 (class 1259 OID 23008)
 -- Name: province_province_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -640,7 +700,6 @@ ALTER TABLE public.province ALTER COLUMN province_id ADD GENERATED BY DEFAULT AS
 
 
 --
--- TOC entry 272 (class 1259 OID 24997)
 -- Name: queue_audit_event; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -661,7 +720,6 @@ CREATE TABLE public.queue_audit_event (
 
 
 --
--- TOC entry 270 (class 1259 OID 24932)
 -- Name: queue_counter; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -679,7 +737,6 @@ CREATE TABLE public.queue_counter (
 
 
 --
--- TOC entry 271 (class 1259 OID 24954)
 -- Name: queue_entry; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -713,7 +770,6 @@ CREATE TABLE public.queue_entry (
 
 
 --
--- TOC entry 246 (class 1259 OID 23020)
 -- Name: rating; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -729,7 +785,6 @@ CREATE TABLE public.rating (
 
 
 --
--- TOC entry 247 (class 1259 OID 23035)
 -- Name: record_entry; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -750,7 +805,6 @@ CREATE TABLE public.record_entry (
 
 
 --
--- TOC entry 248 (class 1259 OID 23048)
 -- Name: record_entry_braces; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -765,7 +819,6 @@ CREATE TABLE public.record_entry_braces (
 
 
 --
--- TOC entry 249 (class 1259 OID 23056)
 -- Name: record_entry_implant; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -780,7 +833,6 @@ CREATE TABLE public.record_entry_implant (
 
 
 --
--- TOC entry 250 (class 1259 OID 23063)
 -- Name: record_entry_single; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -792,7 +844,6 @@ CREATE TABLE public.record_entry_single (
 
 
 --
--- TOC entry 252 (class 1259 OID 23072)
 -- Name: role; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -805,7 +856,6 @@ CREATE TABLE public.role (
 
 
 --
--- TOC entry 251 (class 1259 OID 23071)
 -- Name: role_role_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -820,7 +870,6 @@ ALTER TABLE public.role ALTER COLUMN role_id ADD GENERATED BY DEFAULT AS IDENTIT
 
 
 --
--- TOC entry 254 (class 1259 OID 23085)
 -- Name: room; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -837,7 +886,6 @@ CREATE TABLE public.room (
 
 
 --
--- TOC entry 253 (class 1259 OID 23084)
 -- Name: room_room_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -852,7 +900,6 @@ ALTER TABLE public.room ALTER COLUMN room_id ADD GENERATED BY DEFAULT AS IDENTIT
 
 
 --
--- TOC entry 255 (class 1259 OID 23099)
 -- Name: service_order; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -869,7 +916,6 @@ CREATE TABLE public.service_order (
 
 
 --
--- TOC entry 256 (class 1259 OID 23112)
 -- Name: service_order_item; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -886,7 +932,6 @@ CREATE TABLE public.service_order_item (
 
 
 --
--- TOC entry 257 (class 1259 OID 23124)
 -- Name: staff; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -920,7 +965,6 @@ CREATE TABLE public.staff (
 
 
 --
--- TOC entry 258 (class 1259 OID 23149)
 -- Name: system_config; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -933,7 +977,6 @@ CREATE TABLE public.system_config (
 
 
 --
--- TOC entry 259 (class 1259 OID 23159)
 -- Name: temporary_user; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -956,7 +999,6 @@ CREATE TABLE public.temporary_user (
 
 
 --
--- TOC entry 265 (class 1259 OID 24810)
 -- Name: tooth_record; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -971,7 +1013,6 @@ CREATE TABLE public.tooth_record (
 
 
 --
--- TOC entry 264 (class 1259 OID 24809)
 -- Name: tooth_record_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -984,8 +1025,6 @@ CREATE SEQUENCE public.tooth_record_id_seq
 
 
 --
--- TOC entry 5446 (class 0 OID 0)
--- Dependencies: 264
 -- Name: tooth_record_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
@@ -993,7 +1032,6 @@ ALTER SEQUENCE public.tooth_record_id_seq OWNED BY public.tooth_record.id;
 
 
 --
--- TOC entry 260 (class 1259 OID 23176)
 -- Name: treatment_plan; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1022,7 +1060,6 @@ CREATE TABLE public.treatment_plan (
 
 
 --
--- TOC entry 261 (class 1259 OID 23197)
 -- Name: treatment_session; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1047,7 +1084,6 @@ CREATE TABLE public.treatment_session (
 
 
 --
--- TOC entry 263 (class 1259 OID 23213)
 -- Name: ward; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1061,7 +1097,6 @@ CREATE TABLE public.ward (
 
 
 --
--- TOC entry 262 (class 1259 OID 23212)
 -- Name: ward_ward_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -1076,7 +1111,6 @@ ALTER TABLE public.ward ALTER COLUMN ward_id ADD GENERATED BY DEFAULT AS IDENTIT
 
 
 --
--- TOC entry 267 (class 1259 OID 24831)
 -- Name: xray_image; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1090,7 +1124,6 @@ CREATE TABLE public.xray_image (
 
 
 --
--- TOC entry 266 (class 1259 OID 24830)
 -- Name: xray_image_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -1103,8 +1136,6 @@ CREATE SEQUENCE public.xray_image_id_seq
 
 
 --
--- TOC entry 5447 (class 0 OID 0)
--- Dependencies: 266
 -- Name: xray_image_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
 --
 
@@ -1112,7 +1143,13 @@ ALTER SEQUENCE public.xray_image_id_seq OWNED BY public.xray_image.id;
 
 
 --
--- TOC entry 5039 (class 2604 OID 24813)
+-- Name: demo_seed_registry id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.demo_seed_registry ALTER COLUMN id SET DEFAULT nextval('public.demo_seed_registry_id_seq'::regclass);
+
+
+--
 -- Name: tooth_record id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1120,7 +1157,6 @@ ALTER TABLE ONLY public.tooth_record ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
--- TOC entry 5041 (class 2604 OID 24834)
 -- Name: xray_image id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -1128,7 +1164,6 @@ ALTER TABLE ONLY public.xray_image ALTER COLUMN id SET DEFAULT nextval('public.x
 
 
 --
--- TOC entry 5072 (class 2606 OID 22740)
 -- Name: account account_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1137,7 +1172,6 @@ ALTER TABLE ONLY public.account
 
 
 --
--- TOC entry 5074 (class 2606 OID 22736)
 -- Name: account account_phone_number_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1146,7 +1180,6 @@ ALTER TABLE ONLY public.account
 
 
 --
--- TOC entry 5076 (class 2606 OID 22734)
 -- Name: account account_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1155,7 +1188,6 @@ ALTER TABLE ONLY public.account
 
 
 --
--- TOC entry 5080 (class 2606 OID 22747)
 -- Name: account_role account_role_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1164,7 +1196,6 @@ ALTER TABLE ONLY public.account_role
 
 
 --
--- TOC entry 5078 (class 2606 OID 22738)
 -- Name: account account_staff_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1173,7 +1204,6 @@ ALTER TABLE ONLY public.account
 
 
 --
--- TOC entry 5082 (class 2606 OID 22758)
 -- Name: account_unlock_log account_unlock_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1182,7 +1212,22 @@ ALTER TABLE ONLY public.account_unlock_log
 
 
 --
--- TOC entry 5084 (class 2606 OID 22776)
+-- Name: article_category article_category_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_category
+    ADD CONSTRAINT article_category_pkey PRIMARY KEY (category_id);
+
+
+--
+-- Name: article article_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article
+    ADD CONSTRAINT article_pkey PRIMARY KEY (article_id);
+
+
+--
 -- Name: booking booking_booking_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1191,7 +1236,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5086 (class 2606 OID 22774)
 -- Name: booking booking_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1200,7 +1244,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5089 (class 2606 OID 22787)
 -- Name: booking_status_history booking_status_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1209,7 +1252,14 @@ ALTER TABLE ONLY public.booking_status_history
 
 
 --
--- TOC entry 5091 (class 2606 OID 22805)
+-- Name: demo_seed_registry demo_seed_registry_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.demo_seed_registry
+    ADD CONSTRAINT demo_seed_registry_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: dental_service dental_service_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1218,7 +1268,6 @@ ALTER TABLE ONLY public.dental_service
 
 
 --
--- TOC entry 5093 (class 2606 OID 22821)
 -- Name: department department_department_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1227,7 +1276,6 @@ ALTER TABLE ONLY public.department
 
 
 --
--- TOC entry 5095 (class 2606 OID 22819)
 -- Name: department department_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1236,7 +1284,6 @@ ALTER TABLE ONLY public.department
 
 
 --
--- TOC entry 5097 (class 2606 OID 22832)
 -- Name: district district_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1245,7 +1292,6 @@ ALTER TABLE ONLY public.district
 
 
 --
--- TOC entry 5099 (class 2606 OID 22844)
 -- Name: doctor_certificate_image doctor_certificate_image_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1254,7 +1300,6 @@ ALTER TABLE ONLY public.doctor_certificate_image
 
 
 --
--- TOC entry 5101 (class 2606 OID 22864)
 -- Name: doctor_schedule doctor_schedule_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1263,7 +1308,6 @@ ALTER TABLE ONLY public.doctor_schedule
 
 
 --
--- TOC entry 5218 (class 2606 OID 25048)
 -- Name: idempotency_record idempotency_record_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1272,7 +1316,6 @@ ALTER TABLE ONLY public.idempotency_record
 
 
 --
--- TOC entry 5108 (class 2606 OID 22894)
 -- Name: invoice_item invoice_item_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1281,7 +1324,6 @@ ALTER TABLE ONLY public.invoice_item
 
 
 --
--- TOC entry 5106 (class 2606 OID 22880)
 -- Name: invoice invoice_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1290,7 +1332,6 @@ ALTER TABLE ONLY public.invoice
 
 
 --
--- TOC entry 5202 (class 2606 OID 24919)
 -- Name: medical_record_amendment medical_record_amendment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1299,7 +1340,6 @@ ALTER TABLE ONLY public.medical_record_amendment
 
 
 --
--- TOC entry 5110 (class 2606 OID 22911)
 -- Name: medical_record medical_record_booking_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1308,7 +1348,6 @@ ALTER TABLE ONLY public.medical_record
 
 
 --
--- TOC entry 5112 (class 2606 OID 22909)
 -- Name: medical_record medical_record_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1317,7 +1356,6 @@ ALTER TABLE ONLY public.medical_record
 
 
 --
--- TOC entry 5114 (class 2606 OID 22921)
 -- Name: nation nation_nation_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1326,7 +1364,6 @@ ALTER TABLE ONLY public.nation
 
 
 --
--- TOC entry 5116 (class 2606 OID 22919)
 -- Name: nation nation_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1335,7 +1372,6 @@ ALTER TABLE ONLY public.nation
 
 
 --
--- TOC entry 5118 (class 2606 OID 22935)
 -- Name: notification notification_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1344,7 +1380,6 @@ ALTER TABLE ONLY public.notification
 
 
 --
--- TOC entry 5126 (class 2606 OID 22966)
 -- Name: patient_booking_preference patient_booking_preference_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1353,7 +1388,6 @@ ALTER TABLE ONLY public.patient_booking_preference
 
 
 --
--- TOC entry 5120 (class 2606 OID 22952)
 -- Name: patient patient_identity_number_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1362,7 +1396,6 @@ ALTER TABLE ONLY public.patient
 
 
 --
--- TOC entry 5122 (class 2606 OID 22954)
 -- Name: patient patient_patient_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1371,7 +1404,6 @@ ALTER TABLE ONLY public.patient
 
 
 --
--- TOC entry 5124 (class 2606 OID 22950)
 -- Name: patient patient_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1380,7 +1412,6 @@ ALTER TABLE ONLY public.patient
 
 
 --
--- TOC entry 5131 (class 2606 OID 22981)
 -- Name: patient_profile patient_profile_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1389,7 +1420,6 @@ ALTER TABLE ONLY public.patient_profile
 
 
 --
--- TOC entry 5133 (class 2606 OID 22994)
 -- Name: payment_schedule payment_schedule_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1398,7 +1428,6 @@ ALTER TABLE ONLY public.payment_schedule
 
 
 --
--- TOC entry 5195 (class 2606 OID 24880)
 -- Name: payment_transaction payment_transaction_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1407,7 +1436,6 @@ ALTER TABLE ONLY public.payment_transaction
 
 
 --
--- TOC entry 5135 (class 2606 OID 23007)
 -- Name: permission permission_permission_code_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1416,20 +1444,11 @@ ALTER TABLE ONLY public.permission
 
 
 --
--- TOC entry 5137 (class 2606 OID 23005)
 -- Name: permission permission_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.permission
     ADD CONSTRAINT permission_pkey PRIMARY KEY (permission_id);
-
-
---
--- Name: prescription_item ck_prescription_item_days; Type: CHECK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.prescription_item
-    ADD CONSTRAINT ck_prescription_item_days CHECK ((days IS NULL) OR ((days >= 1) AND (days <= 365)));
 
 
 --
@@ -1457,7 +1476,6 @@ ALTER TABLE ONLY public.prescription
 
 
 --
--- TOC entry 5139 (class 2606 OID 23017)
 -- Name: province province_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1466,7 +1484,6 @@ ALTER TABLE ONLY public.province
 
 
 --
--- TOC entry 5141 (class 2606 OID 23019)
 -- Name: province province_province_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1475,7 +1492,6 @@ ALTER TABLE ONLY public.province
 
 
 --
--- TOC entry 5216 (class 2606 OID 25010)
 -- Name: queue_audit_event queue_audit_event_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1484,7 +1500,6 @@ ALTER TABLE ONLY public.queue_audit_event
 
 
 --
--- TOC entry 5204 (class 2606 OID 24946)
 -- Name: queue_counter queue_counter_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1493,7 +1508,6 @@ ALTER TABLE ONLY public.queue_counter
 
 
 --
--- TOC entry 5210 (class 2606 OID 24984)
 -- Name: queue_entry queue_entry_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1502,7 +1516,6 @@ ALTER TABLE ONLY public.queue_entry
 
 
 --
--- TOC entry 5143 (class 2606 OID 23034)
 -- Name: rating rating_booking_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1511,7 +1524,6 @@ ALTER TABLE ONLY public.rating
 
 
 --
--- TOC entry 5145 (class 2606 OID 23032)
 -- Name: rating rating_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1520,7 +1532,6 @@ ALTER TABLE ONLY public.rating
 
 
 --
--- TOC entry 5150 (class 2606 OID 23055)
 -- Name: record_entry_braces record_entry_braces_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1529,7 +1540,6 @@ ALTER TABLE ONLY public.record_entry_braces
 
 
 --
--- TOC entry 5152 (class 2606 OID 23062)
 -- Name: record_entry_implant record_entry_implant_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1538,7 +1548,6 @@ ALTER TABLE ONLY public.record_entry_implant
 
 
 --
--- TOC entry 5147 (class 2606 OID 23047)
 -- Name: record_entry record_entry_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1547,7 +1556,6 @@ ALTER TABLE ONLY public.record_entry
 
 
 --
--- TOC entry 5154 (class 2606 OID 23070)
 -- Name: record_entry_single record_entry_single_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1556,7 +1564,6 @@ ALTER TABLE ONLY public.record_entry_single
 
 
 --
--- TOC entry 5156 (class 2606 OID 23081)
 -- Name: role role_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1565,7 +1572,6 @@ ALTER TABLE ONLY public.role
 
 
 --
--- TOC entry 5158 (class 2606 OID 23083)
 -- Name: role role_role_name_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1574,7 +1580,6 @@ ALTER TABLE ONLY public.role
 
 
 --
--- TOC entry 5160 (class 2606 OID 23098)
 -- Name: room room_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1583,7 +1588,6 @@ ALTER TABLE ONLY public.room
 
 
 --
--- TOC entry 5164 (class 2606 OID 23123)
 -- Name: service_order_item service_order_item_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1592,7 +1596,6 @@ ALTER TABLE ONLY public.service_order_item
 
 
 --
--- TOC entry 5162 (class 2606 OID 23111)
 -- Name: service_order service_order_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1601,7 +1604,6 @@ ALTER TABLE ONLY public.service_order
 
 
 --
--- TOC entry 5166 (class 2606 OID 23148)
 -- Name: staff staff_email_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1610,7 +1612,6 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- TOC entry 5168 (class 2606 OID 23144)
 -- Name: staff staff_identity_number_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1619,7 +1620,6 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- TOC entry 5170 (class 2606 OID 23142)
 -- Name: staff staff_phone_number_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1628,7 +1628,6 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- TOC entry 5172 (class 2606 OID 23140)
 -- Name: staff staff_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1637,7 +1636,6 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- TOC entry 5174 (class 2606 OID 23146)
 -- Name: staff staff_profile_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1646,7 +1644,6 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- TOC entry 5176 (class 2606 OID 23158)
 -- Name: system_config system_config_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1655,7 +1652,6 @@ ALTER TABLE ONLY public.system_config
 
 
 --
--- TOC entry 5178 (class 2606 OID 23175)
 -- Name: temporary_user temporary_user_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1664,7 +1660,6 @@ ALTER TABLE ONLY public.temporary_user
 
 
 --
--- TOC entry 5187 (class 2606 OID 24823)
 -- Name: tooth_record tooth_record_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1673,7 +1668,6 @@ ALTER TABLE ONLY public.tooth_record
 
 
 --
--- TOC entry 5180 (class 2606 OID 23196)
 -- Name: treatment_plan treatment_plan_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1682,7 +1676,6 @@ ALTER TABLE ONLY public.treatment_plan
 
 
 --
--- TOC entry 5182 (class 2606 OID 23211)
 -- Name: treatment_session treatment_session_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1691,7 +1684,6 @@ ALTER TABLE ONLY public.treatment_session
 
 
 --
--- TOC entry 5221 (class 2606 OID 25050)
 -- Name: idempotency_record uk_idempotency_actor_command_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1700,7 +1692,6 @@ ALTER TABLE ONLY public.idempotency_record
 
 
 --
--- TOC entry 5197 (class 2606 OID 24884)
 -- Name: payment_transaction uk_payment_transaction_gateway_reference; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1709,7 +1700,6 @@ ALTER TABLE ONLY public.payment_transaction
 
 
 --
--- TOC entry 5199 (class 2606 OID 24882)
 -- Name: payment_transaction uk_payment_transaction_request_reference; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1718,7 +1708,6 @@ ALTER TABLE ONLY public.payment_transaction
 
 
 --
--- TOC entry 5206 (class 2606 OID 24948)
 -- Name: queue_counter uk_queue_counter_doctor_date; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1727,7 +1716,6 @@ ALTER TABLE ONLY public.queue_counter
 
 
 --
--- TOC entry 5213 (class 2606 OID 24986)
 -- Name: queue_entry uk_queue_entry_doctor_date_number; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1736,7 +1724,6 @@ ALTER TABLE ONLY public.queue_entry
 
 
 --
--- TOC entry 5128 (class 2606 OID 22968)
 -- Name: patient_booking_preference uq_patient_preference; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1745,7 +1732,6 @@ ALTER TABLE ONLY public.patient_booking_preference
 
 
 --
--- TOC entry 5184 (class 2606 OID 23222)
 -- Name: ward ward_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1754,7 +1740,6 @@ ALTER TABLE ONLY public.ward
 
 
 --
--- TOC entry 5190 (class 2606 OID 24843)
 -- Name: xray_image xray_image_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1763,7 +1748,34 @@ ALTER TABLE ONLY public.xray_image
 
 
 --
--- TOC entry 5087 (class 1259 OID 24851)
+-- Name: idx_article_category; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_article_category ON public.article USING btree (category_id);
+
+
+--
+-- Name: idx_article_category_parent; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_article_category_parent ON public.article_category USING btree (parent_id);
+
+
+--
+-- Name: idx_article_created_by; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_article_created_by ON public.article USING btree (created_by_account_id);
+
+
+--
+-- Name: idx_article_public_list; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_article_public_list ON public.article USING btree (article_type, status, published_at DESC) WHERE (is_deleted = false);
+
+
+--
 -- Name: idx_booking_schedule_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1771,7 +1783,6 @@ CREATE INDEX idx_booking_schedule_status ON public.booking USING btree (doctor_s
 
 
 --
--- TOC entry 5102 (class 1259 OID 24850)
 -- Name: idx_doctor_schedule_work_date; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1779,7 +1790,6 @@ CREATE INDEX idx_doctor_schedule_work_date ON public.doctor_schedule USING btree
 
 
 --
--- TOC entry 5219 (class 1259 OID 25055)
 -- Name: idx_idempotency_expires_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1787,7 +1797,6 @@ CREATE INDEX idx_idempotency_expires_at ON public.idempotency_record USING btree
 
 
 --
--- TOC entry 5103 (class 1259 OID 24853)
 -- Name: idx_invoice_paid_at; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1795,7 +1804,6 @@ CREATE INDEX idx_invoice_paid_at ON public.invoice USING btree (paid_at) WHERE (
 
 
 --
--- TOC entry 5104 (class 1259 OID 24852)
 -- Name: idx_invoice_status_created; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1803,7 +1811,6 @@ CREATE INDEX idx_invoice_status_created ON public.invoice USING btree (status, c
 
 
 --
--- TOC entry 5200 (class 1259 OID 24930)
 -- Name: idx_medical_record_amendment_record_edited; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1811,7 +1818,6 @@ CREATE INDEX idx_medical_record_amendment_record_edited ON public.medical_record
 
 
 --
--- TOC entry 5129 (class 1259 OID 24854)
 -- Name: idx_patient_profile_created; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1819,7 +1825,6 @@ CREATE INDEX idx_patient_profile_created ON public.patient_profile USING btree (
 
 
 --
--- TOC entry 5191 (class 1259 OID 24890)
 -- Name: idx_payment_transaction_invoice; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1827,7 +1832,6 @@ CREATE INDEX idx_payment_transaction_invoice ON public.payment_transaction USING
 
 
 --
--- TOC entry 5192 (class 1259 OID 24892)
 -- Name: idx_payment_transaction_pending_expiry; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1835,7 +1839,6 @@ CREATE INDEX idx_payment_transaction_pending_expiry ON public.payment_transactio
 
 
 --
--- TOC entry 5193 (class 1259 OID 24891)
 -- Name: idx_payment_transaction_status_created; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1857,7 +1860,6 @@ CREATE INDEX idx_prescription_patient_profile ON public.prescription USING btree
 
 
 --
--- TOC entry 5214 (class 1259 OID 25054)
 -- Name: idx_queue_audit_event_booking_created; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1865,7 +1867,6 @@ CREATE INDEX idx_queue_audit_event_booking_created ON public.queue_audit_event U
 
 
 --
--- TOC entry 5207 (class 1259 OID 25052)
 -- Name: idx_queue_entry_doctor_date_status; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1873,7 +1874,6 @@ CREATE INDEX idx_queue_entry_doctor_date_status ON public.queue_entry USING btre
 
 
 --
--- TOC entry 5208 (class 1259 OID 25053)
 -- Name: idx_queue_entry_sort; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1881,7 +1881,6 @@ CREATE INDEX idx_queue_entry_sort ON public.queue_entry USING btree (doctor_staf
 
 
 --
--- TOC entry 5185 (class 1259 OID 24829)
 -- Name: idx_tooth_record_medical_record; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1889,7 +1888,6 @@ CREATE INDEX idx_tooth_record_medical_record ON public.tooth_record USING btree 
 
 
 --
--- TOC entry 5188 (class 1259 OID 24849)
 -- Name: idx_xray_image_medical_record; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1897,7 +1895,6 @@ CREATE INDEX idx_xray_image_medical_record ON public.xray_image USING btree (med
 
 
 --
--- TOC entry 5211 (class 1259 OID 25051)
 -- Name: uk_queue_entry_active_booking; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1905,7 +1902,6 @@ CREATE UNIQUE INDEX uk_queue_entry_active_booking ON public.queue_entry USING bt
 
 
 --
--- TOC entry 5148 (class 1259 OID 24931)
 -- Name: uk_record_entry_medical_record_order; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -1913,7 +1909,20 @@ CREATE UNIQUE INDEX uk_record_entry_medical_record_order ON public.record_entry 
 
 
 --
--- TOC entry 5223 (class 2606 OID 23233)
+-- Name: ux_article_category_slug_alive; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_article_category_slug_alive ON public.article_category USING btree (slug) WHERE (is_deleted = false);
+
+
+--
+-- Name: ux_article_slug_alive; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ux_article_slug_alive ON public.article USING btree (slug) WHERE (is_deleted = false);
+
+
+--
 -- Name: account_role fk1f8y4iy71kb1arff79s71j0dh; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1922,7 +1931,6 @@ ALTER TABLE ONLY public.account_role
 
 
 --
--- TOC entry 5275 (class 2606 OID 23483)
 -- Name: treatment_plan fk269xuthtqamdqsod1q850incn; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1931,7 +1939,6 @@ ALTER TABLE ONLY public.treatment_plan
 
 
 --
--- TOC entry 5237 (class 2606 OID 23288)
 -- Name: district fk276utu38g5lgqeth6pwfm3rw2; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1940,7 +1947,6 @@ ALTER TABLE ONLY public.district
 
 
 --
--- TOC entry 5277 (class 2606 OID 23493)
 -- Name: treatment_session fk2nn28g6mi7ui9hqk4bwnskhw9; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1949,7 +1955,6 @@ ALTER TABLE ONLY public.treatment_session
 
 
 --
--- TOC entry 5250 (class 2606 OID 23363)
 -- Name: medical_record fk38q4n88825vewxjwp7xcnnnaa; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1958,7 +1963,6 @@ ALTER TABLE ONLY public.medical_record
 
 
 --
--- TOC entry 5260 (class 2606 OID 23403)
 -- Name: payment_schedule fk3xp6bduyisuaq0c2vtgmm1tqx; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1967,7 +1971,6 @@ ALTER TABLE ONLY public.payment_schedule
 
 
 --
--- TOC entry 5243 (class 2606 OID 23318)
 -- Name: invoice fk4jd6uuk7w0d72riyre2w14fl7; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1976,7 +1979,6 @@ ALTER TABLE ONLY public.invoice
 
 
 --
--- TOC entry 5264 (class 2606 OID 23423)
 -- Name: record_entry fk4oa3ruojrcn4qujvx6okolf21; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1985,7 +1987,6 @@ ALTER TABLE ONLY public.record_entry
 
 
 --
--- TOC entry 5256 (class 2606 OID 23383)
 -- Name: patient_profile fk5931n74bvjxiu94nngqxd2y5k; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -1994,7 +1995,6 @@ ALTER TABLE ONLY public.patient_profile
 
 
 --
--- TOC entry 5244 (class 2606 OID 23338)
 -- Name: invoice fk5cunrih62757jqqm6m2o76viy; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2003,7 +2003,6 @@ ALTER TABLE ONLY public.invoice
 
 
 --
--- TOC entry 5227 (class 2606 OID 23258)
 -- Name: booking fk5d27gr5397abh00v2veeajd1t; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2012,7 +2011,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5225 (class 2606 OID 23238)
 -- Name: account_unlock_log fk5jbgxiqnqvmeed8re9u117jlk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2021,7 +2019,6 @@ ALTER TABLE ONLY public.account_unlock_log
 
 
 --
--- TOC entry 5245 (class 2606 OID 23323)
 -- Name: invoice fk5ye72hviyql7xw5ipgt4ruf82; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2030,7 +2027,6 @@ ALTER TABLE ONLY public.invoice
 
 
 --
--- TOC entry 5274 (class 2606 OID 23473)
 -- Name: staff fk686rqn8cpu4ncey4odd8cw3hm; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2039,7 +2035,6 @@ ALTER TABLE ONLY public.staff
 
 
 --
--- TOC entry 5261 (class 2606 OID 23418)
 -- Name: rating fk6env65gabkbnarp62bgkx8ra0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2048,7 +2043,6 @@ ALTER TABLE ONLY public.rating
 
 
 --
--- TOC entry 5276 (class 2606 OID 23478)
 -- Name: treatment_plan fk6ro3oksfp6esntp3tlx9aq5a0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2057,7 +2051,6 @@ ALTER TABLE ONLY public.treatment_plan
 
 
 --
--- TOC entry 5257 (class 2606 OID 23388)
 -- Name: patient_profile fk7fionecmaocg9yo81non522v4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2066,7 +2059,6 @@ ALTER TABLE ONLY public.patient_profile
 
 
 --
--- TOC entry 5238 (class 2606 OID 23293)
 -- Name: doctor_certificate_image fk7ga2fjr9svod0un4mi73thc7j; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2075,7 +2067,6 @@ ALTER TABLE ONLY public.doctor_certificate_image
 
 
 --
--- TOC entry 5226 (class 2606 OID 23243)
 -- Name: account_unlock_log fk88pmnqtfdj6yqnmnvrbeolet2; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2084,7 +2075,6 @@ ALTER TABLE ONLY public.account_unlock_log
 
 
 --
--- TOC entry 5239 (class 2606 OID 23313)
 -- Name: doctor_schedule fk9k5tfe7i4606g7e5h4ah83hk8; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2093,7 +2083,86 @@ ALTER TABLE ONLY public.doctor_schedule
 
 
 --
--- TOC entry 5228 (class 2606 OID 24899)
+-- Name: article fk_article_author; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article
+    ADD CONSTRAINT fk_article_author FOREIGN KEY (author_staff_id) REFERENCES public.staff(staff_id);
+
+
+--
+-- Name: article fk_article_category; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article
+    ADD CONSTRAINT fk_article_category FOREIGN KEY (category_id) REFERENCES public.article_category(category_id);
+
+
+--
+-- Name: article_category fk_article_category_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_category
+    ADD CONSTRAINT fk_article_category_created_by FOREIGN KEY (created_by_account_id) REFERENCES public.account(account_id);
+
+
+--
+-- Name: article_category fk_article_category_parent; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_category
+    ADD CONSTRAINT fk_article_category_parent FOREIGN KEY (parent_id) REFERENCES public.article_category(category_id);
+
+
+--
+-- Name: article_category fk_article_category_service; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_category
+    ADD CONSTRAINT fk_article_category_service FOREIGN KEY (service_id) REFERENCES public.dental_service(service_id);
+
+
+--
+-- Name: article_category fk_article_category_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article_category
+    ADD CONSTRAINT fk_article_category_updated_by FOREIGN KEY (updated_by_account_id) REFERENCES public.account(account_id);
+
+
+--
+-- Name: article fk_article_created_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article
+    ADD CONSTRAINT fk_article_created_by FOREIGN KEY (created_by_account_id) REFERENCES public.account(account_id);
+
+
+--
+-- Name: article fk_article_medical_reviewer; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article
+    ADD CONSTRAINT fk_article_medical_reviewer FOREIGN KEY (medical_reviewer_staff_id) REFERENCES public.staff(staff_id);
+
+
+--
+-- Name: article fk_article_published_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article
+    ADD CONSTRAINT fk_article_published_by FOREIGN KEY (published_by_account_id) REFERENCES public.account(account_id);
+
+
+--
+-- Name: article fk_article_updated_by; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.article
+    ADD CONSTRAINT fk_article_updated_by FOREIGN KEY (updated_by_account_id) REFERENCES public.account(account_id);
+
+
+--
 -- Name: booking fk_booking_accepted_by_staff; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2102,7 +2171,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5229 (class 2606 OID 24894)
 -- Name: booking fk_booking_checked_in_by_account; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2111,7 +2179,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5284 (class 2606 OID 24925)
 -- Name: medical_record_amendment fk_medical_record_amendment_doctor; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2120,7 +2187,6 @@ ALTER TABLE ONLY public.medical_record_amendment
 
 
 --
--- TOC entry 5285 (class 2606 OID 24920)
 -- Name: medical_record_amendment fk_medical_record_amendment_record; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2129,7 +2195,6 @@ ALTER TABLE ONLY public.medical_record_amendment
 
 
 --
--- TOC entry 5283 (class 2606 OID 24885)
 -- Name: payment_transaction fk_payment_transaction_invoice; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2170,7 +2235,6 @@ ALTER TABLE ONLY public.prescription
 
 
 --
--- TOC entry 5289 (class 2606 OID 25021)
 -- Name: queue_audit_event fk_queue_audit_event_account; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2179,7 +2243,6 @@ ALTER TABLE ONLY public.queue_audit_event
 
 
 --
--- TOC entry 5290 (class 2606 OID 25016)
 -- Name: queue_audit_event fk_queue_audit_event_booking; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2188,7 +2251,6 @@ ALTER TABLE ONLY public.queue_audit_event
 
 
 --
--- TOC entry 5291 (class 2606 OID 25011)
 -- Name: queue_audit_event fk_queue_audit_event_entry; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2197,7 +2259,6 @@ ALTER TABLE ONLY public.queue_audit_event
 
 
 --
--- TOC entry 5292 (class 2606 OID 25026)
 -- Name: queue_audit_event fk_queue_audit_event_staff; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2206,7 +2267,6 @@ ALTER TABLE ONLY public.queue_audit_event
 
 
 --
--- TOC entry 5286 (class 2606 OID 24949)
 -- Name: queue_counter fk_queue_counter_doctor; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2215,7 +2275,6 @@ ALTER TABLE ONLY public.queue_counter
 
 
 --
--- TOC entry 5287 (class 2606 OID 24987)
 -- Name: queue_entry fk_queue_entry_booking; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2224,7 +2283,6 @@ ALTER TABLE ONLY public.queue_entry
 
 
 --
--- TOC entry 5288 (class 2606 OID 24992)
 -- Name: queue_entry fk_queue_entry_doctor; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2233,7 +2291,6 @@ ALTER TABLE ONLY public.queue_entry
 
 
 --
--- TOC entry 5272 (class 2606 OID 23468)
 -- Name: service_order_item fka3mw659fei9nufwgfclf01r0t; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2242,7 +2299,6 @@ ALTER TABLE ONLY public.service_order_item
 
 
 --
--- TOC entry 5230 (class 2606 OID 23263)
 -- Name: booking fkaaeactrpq6jlh2nvh05im5n3q; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2251,7 +2307,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5234 (class 2606 OID 23273)
 -- Name: booking_status_history fkapa8lf2cfut6lbtoc59s9stry; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2260,7 +2315,6 @@ ALTER TABLE ONLY public.booking_status_history
 
 
 --
--- TOC entry 5278 (class 2606 OID 23498)
 -- Name: treatment_session fkaxlp0dvl3xdjnh7quo7gr7icg; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2269,7 +2323,6 @@ ALTER TABLE ONLY public.treatment_session
 
 
 --
--- TOC entry 5258 (class 2606 OID 23393)
 -- Name: patient_profile fkb622x0x8inur8rr5oscdflpiy; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2278,7 +2331,6 @@ ALTER TABLE ONLY public.patient_profile
 
 
 --
--- TOC entry 5251 (class 2606 OID 23358)
 -- Name: medical_record fkbcsc5oepkn9j9acc21jj620n2; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2287,7 +2339,6 @@ ALTER TABLE ONLY public.medical_record
 
 
 --
--- TOC entry 5248 (class 2606 OID 23343)
 -- Name: invoice_item fkbu6tmpd0mtgu9wrw5bj5uv09v; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2296,7 +2347,6 @@ ALTER TABLE ONLY public.invoice_item
 
 
 --
--- TOC entry 5252 (class 2606 OID 23353)
 -- Name: medical_record fkbxja5fi07ktjk5qql4uv8bgnk; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2305,7 +2355,6 @@ ALTER TABLE ONLY public.medical_record
 
 
 --
--- TOC entry 5253 (class 2606 OID 23368)
 -- Name: medical_record fkd0mvs4mynorwwhkmyu1qxwibp; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2314,7 +2363,6 @@ ALTER TABLE ONLY public.medical_record
 
 
 --
--- TOC entry 5240 (class 2606 OID 23298)
 -- Name: doctor_schedule fkd56yeq2f65ud4i87a5i2kflfe; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2323,7 +2371,6 @@ ALTER TABLE ONLY public.doctor_schedule
 
 
 --
--- TOC entry 5255 (class 2606 OID 23378)
 -- Name: patient_booking_preference fkd7i1elmrdbtyk5rljp4j4x3hw; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2332,7 +2379,6 @@ ALTER TABLE ONLY public.patient_booking_preference
 
 
 --
--- TOC entry 5241 (class 2606 OID 23303)
 -- Name: doctor_schedule fkdxt1nwhmj0xyd3gwgsl25xcr4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2341,7 +2387,6 @@ ALTER TABLE ONLY public.doctor_schedule
 
 
 --
--- TOC entry 5249 (class 2606 OID 23348)
 -- Name: invoice_item fke29xa4hm2wbnyd9cf9vp26kky; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2350,7 +2395,6 @@ ALTER TABLE ONLY public.invoice_item
 
 
 --
--- TOC entry 5270 (class 2606 OID 23453)
 -- Name: service_order fke8bo4feo5sem7qtapytmomrgp; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2359,7 +2403,6 @@ ALTER TABLE ONLY public.service_order
 
 
 --
--- TOC entry 5235 (class 2606 OID 23278)
 -- Name: booking_status_history fkf1ydo2lt382cebesyw0dm1r7y; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2368,7 +2411,6 @@ ALTER TABLE ONLY public.booking_status_history
 
 
 --
--- TOC entry 5269 (class 2606 OID 23448)
 -- Name: room fkfbxs68qt7hfp6rkqan2eqbtyq; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2377,7 +2419,6 @@ ALTER TABLE ONLY public.room
 
 
 --
--- TOC entry 5265 (class 2606 OID 23428)
 -- Name: record_entry fkh4s258soiic3q2ayq2ni4lt5e; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2386,7 +2427,6 @@ ALTER TABLE ONLY public.record_entry
 
 
 --
--- TOC entry 5246 (class 2606 OID 23333)
 -- Name: invoice fkh5g42mhgiax0jeyixrm016vit; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2395,7 +2435,6 @@ ALTER TABLE ONLY public.invoice
 
 
 --
--- TOC entry 5273 (class 2606 OID 23463)
 -- Name: service_order_item fkh8labsloxykcwxglrud28wp9i; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2404,7 +2443,6 @@ ALTER TABLE ONLY public.service_order_item
 
 
 --
--- TOC entry 5271 (class 2606 OID 23458)
 -- Name: service_order fkh9dumgfnyrwvv8d96i3j02hn0; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2413,7 +2451,6 @@ ALTER TABLE ONLY public.service_order
 
 
 --
--- TOC entry 5254 (class 2606 OID 23373)
 -- Name: notification fkj0b1ncedmpl7sx7t7o54t26v2; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2422,7 +2459,6 @@ ALTER TABLE ONLY public.notification
 
 
 --
--- TOC entry 5259 (class 2606 OID 23398)
 -- Name: patient_profile fkj93i25fgdrsq3m63vsul7t1ep; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2431,7 +2467,6 @@ ALTER TABLE ONLY public.patient_profile
 
 
 --
--- TOC entry 5231 (class 2606 OID 23268)
 -- Name: booking fkjobqk7viejxo7v74ftc4h4myo; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2440,7 +2475,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5262 (class 2606 OID 23413)
 -- Name: rating fkkb6anuu408a7njo1apxc8ykd4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2449,7 +2483,6 @@ ALTER TABLE ONLY public.rating
 
 
 --
--- TOC entry 5268 (class 2606 OID 23443)
 -- Name: record_entry_single fkkely0c1yy88ypy8ha29j6tlc7; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2458,7 +2491,6 @@ ALTER TABLE ONLY public.record_entry_single
 
 
 --
--- TOC entry 5236 (class 2606 OID 23283)
 -- Name: dental_service fklhyx671tahp2hvqqv2euukc8y; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2467,7 +2499,6 @@ ALTER TABLE ONLY public.dental_service
 
 
 --
--- TOC entry 5232 (class 2606 OID 23248)
 -- Name: booking fklpwl2k6d7obp0qlqb802xpw82; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2476,7 +2507,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5222 (class 2606 OID 23223)
 -- Name: account fknawek0e0lorgo4u32eylhm522; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2485,7 +2515,6 @@ ALTER TABLE ONLY public.account
 
 
 --
--- TOC entry 5242 (class 2606 OID 23308)
 -- Name: doctor_schedule fko2e9jigbkyqg9pi37kw3o9f66; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2494,7 +2523,6 @@ ALTER TABLE ONLY public.doctor_schedule
 
 
 --
--- TOC entry 5279 (class 2606 OID 23488)
 -- Name: treatment_session fkqwguscoius2e9vge7r2tbvjy; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2503,7 +2531,6 @@ ALTER TABLE ONLY public.treatment_session
 
 
 --
--- TOC entry 5247 (class 2606 OID 23328)
 -- Name: invoice fkrch2yjeojq0tfujs4ksjh7qpf; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2512,7 +2539,6 @@ ALTER TABLE ONLY public.invoice
 
 
 --
--- TOC entry 5233 (class 2606 OID 23253)
 -- Name: booking fkrdlfw8dlowcde75tamyuqfsc9; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2521,7 +2547,6 @@ ALTER TABLE ONLY public.booking
 
 
 --
--- TOC entry 5267 (class 2606 OID 23438)
 -- Name: record_entry_implant fkrlage8qy5q1u75t2vu8k2rjg4; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2530,7 +2555,6 @@ ALTER TABLE ONLY public.record_entry_implant
 
 
 --
--- TOC entry 5224 (class 2606 OID 23228)
 -- Name: account_role fkrs2s3m3039h0xt8d5yhwbuyam; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2539,7 +2563,6 @@ ALTER TABLE ONLY public.account_role
 
 
 --
--- TOC entry 5280 (class 2606 OID 23503)
 -- Name: ward fkslko72wj5nauqvsgefqkvwpsb; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2548,7 +2571,6 @@ ALTER TABLE ONLY public.ward
 
 
 --
--- TOC entry 5263 (class 2606 OID 23408)
 -- Name: rating fksxjfkf3kxooiimj82b64wmgrx; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2557,7 +2579,6 @@ ALTER TABLE ONLY public.rating
 
 
 --
--- TOC entry 5266 (class 2606 OID 23433)
 -- Name: record_entry_braces fkt85rpt7m0ic26m930s5g3wvur; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2566,7 +2587,6 @@ ALTER TABLE ONLY public.record_entry_braces
 
 
 --
--- TOC entry 5281 (class 2606 OID 24824)
 -- Name: tooth_record tooth_record_medical_record_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2575,7 +2595,6 @@ ALTER TABLE ONLY public.tooth_record
 
 
 --
--- TOC entry 5282 (class 2606 OID 24844)
 -- Name: xray_image xray_image_medical_record_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2584,114 +2603,8 @@ ALTER TABLE ONLY public.xray_image
 
 
 --
--- Module Bài viết (migration_2026-12-05_article.sql), thêm tay sau bản dump
---
-
--- Danh mục bài viết, tối đa 2 cấp (kiểm ở Java). show_in_menu dùng cho menu header mức 2.
-CREATE TABLE IF NOT EXISTS public.article_category (
-    category_id varchar(36) CONSTRAINT article_category_pkey PRIMARY KEY,
-    parent_id varchar(36),
-    service_id integer,
-    name varchar(150) NOT NULL,
-    slug varchar(200) NOT NULL,
-    description text,
-    icon varchar(100),
-    cover_image_url varchar(500),
-    cover_image_alt varchar(255),
-    meta_title varchar(255),
-    meta_description varchar(500),
-    noindex boolean DEFAULT false NOT NULL,
-    show_in_menu boolean DEFAULT false NOT NULL,
-    sort_order integer DEFAULT 0 NOT NULL,
-    is_active boolean DEFAULT true NOT NULL,
-    is_deleted boolean DEFAULT false NOT NULL,
-    created_by_account_id varchar(36) NOT NULL,
-    updated_by_account_id varchar(36),
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT ck_article_category_not_self_parent CHECK (parent_id IS NULL OR parent_id <> category_id),
-    CONSTRAINT fk_article_category_parent FOREIGN KEY (parent_id) REFERENCES public.article_category(category_id),
-    CONSTRAINT fk_article_category_service FOREIGN KEY (service_id) REFERENCES public.dental_service(service_id),
-    CONSTRAINT fk_article_category_created_by FOREIGN KEY (created_by_account_id) REFERENCES public.account(account_id),
-    CONSTRAINT fk_article_category_updated_by FOREIGN KEY (updated_by_account_id) REFERENCES public.account(account_id)
-);
-
--- Slug không trùng trong các danh mục chưa xoá; danh mục đã xoá mềm nhả slug cho bản mới
-CREATE UNIQUE INDEX IF NOT EXISTS ux_article_category_slug_alive
-    ON public.article_category USING btree (slug) WHERE (is_deleted = false);
-
-CREATE INDEX IF NOT EXISTS idx_article_category_parent
-    ON public.article_category USING btree (parent_id);
-
--- Bài viết (article_type 0) và trang tĩnh như Giới thiệu (article_type 1).
--- status: 0 Nháp, 1 Chờ duyệt, 2 Đã đăng, 3 Ẩn. Hẹn giờ đăng = status 2 với published_at ở tương lai.
-CREATE TABLE IF NOT EXISTS public.article (
-    article_id varchar(36) CONSTRAINT article_pkey PRIMARY KEY,
-    article_type smallint DEFAULT 0 NOT NULL,
-    category_id varchar(36),
-    author_staff_id varchar(36),
-    medical_reviewer_staff_id varchar(36),
-    created_by_account_id varchar(36) NOT NULL,
-    updated_by_account_id varchar(36),
-    published_by_account_id varchar(36),
-    title varchar(255) NOT NULL,
-    slug varchar(255) NOT NULL,
-    excerpt varchar(1000),
-    content_json jsonb DEFAULT '{}'::jsonb NOT NULL,
-    content_text text,
-    reading_minutes smallint,
-    cover_image_url varchar(500),
-    cover_image_alt varchar(255),
-    meta_title varchar(255),
-    meta_description varchar(500),
-    focus_keyword varchar(150),
-    og_image_url varchar(500),
-    canonical_url varchar(500),
-    noindex boolean DEFAULT false NOT NULL,
-    status smallint DEFAULT 0 NOT NULL,
-    review_note text,
-    published_at timestamp(6) without time zone,
-    is_featured boolean DEFAULT false NOT NULL,
-    view_count bigint DEFAULT 0 NOT NULL,
-    extra jsonb DEFAULT '{}'::jsonb NOT NULL,
-    version bigint DEFAULT 0 NOT NULL,
-    is_deleted boolean DEFAULT false NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
-    CONSTRAINT ck_article_type CHECK (article_type >= 0),
-    CONSTRAINT ck_article_status CHECK (status >= 0 AND status <= 3),
-    CONSTRAINT ck_article_published_at CHECK (status <> 2 OR published_at IS NOT NULL),
-    CONSTRAINT ck_article_view_count CHECK (view_count >= 0),
-    CONSTRAINT ck_article_reading_minutes CHECK (reading_minutes IS NULL OR reading_minutes >= 0),
-    CONSTRAINT ck_article_content_json_object CHECK (jsonb_typeof(content_json) = 'object'),
-    CONSTRAINT ck_article_extra_object CHECK (jsonb_typeof(extra) = 'object'),
-    CONSTRAINT fk_article_category FOREIGN KEY (category_id) REFERENCES public.article_category(category_id),
-    CONSTRAINT fk_article_author FOREIGN KEY (author_staff_id) REFERENCES public.staff(staff_id),
-    CONSTRAINT fk_article_medical_reviewer FOREIGN KEY (medical_reviewer_staff_id) REFERENCES public.staff(staff_id),
-    CONSTRAINT fk_article_created_by FOREIGN KEY (created_by_account_id) REFERENCES public.account(account_id),
-    CONSTRAINT fk_article_updated_by FOREIGN KEY (updated_by_account_id) REFERENCES public.account(account_id),
-    CONSTRAINT fk_article_published_by FOREIGN KEY (published_by_account_id) REFERENCES public.account(account_id)
-);
-
-CREATE UNIQUE INDEX IF NOT EXISTS ux_article_slug_alive
-    ON public.article USING btree (slug) WHERE (is_deleted = false);
-
--- Trang danh sách công khai: lọc loại, trạng thái, sắp theo ngày đăng mới nhất
-CREATE INDEX IF NOT EXISTS idx_article_public_list
-    ON public.article USING btree (article_type, status, published_at DESC) WHERE (is_deleted = false);
-
-CREATE INDEX IF NOT EXISTS idx_article_category
-    ON public.article USING btree (category_id);
-
-CREATE INDEX IF NOT EXISTS idx_article_created_by
-    ON public.article USING btree (created_by_account_id);
-
-
--- Completed on 2026-11-25 01:19:49
-
---
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Bsdb5qP9RcDt7dmlQaLHXZLfq6AJKcAC6ysmtX3Ll7ds22wlgnpOB8DVgq7z1Gr
+\unrestrict TjczIrBOiFH01xe6Cdnb2XV076fPEh1jjpcSkqUSGofXqamBWD44dARDUVuE0uK
 
