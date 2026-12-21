@@ -247,7 +247,7 @@ export default function BookingDetailPage() {
         if (!isOutOfOrderReasonRequired(getErrorMessage(err))) throw err;
         // Người này không đứng đầu hàng chờ: hỏi lý do rồi gửi lại cùng khóa
         const reason = window.prompt("Bệnh nhân này chưa đến lượt. Nhập lý do tiếp nhận sai thứ tự:")?.trim();
-        if (!reason) throw new Error("Cần nhập lý do để tiếp nhận sai thứ tự.");
+        if (!reason) throw new Error("Cần nhập lý do để tiếp nhận sai thứ tự.", { cause: err });
         await acceptBooking(bookingId, key, reason);
       }
     }, "Chưa tiếp nhận được. Vui lòng thử lại.");
