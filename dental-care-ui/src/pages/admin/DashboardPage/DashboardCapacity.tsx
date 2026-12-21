@@ -18,9 +18,9 @@ export default function DashboardCapacity({ data }: Props) {
   const hasCapacity = data.days.some(day => day.capacity > 0)
 
   return (
-    <article aria-labelledby="capacity-title" className="card flex flex-col gap-4 p-5 md:p-6">
+    <section aria-labelledby="capacity-title" className="flex flex-col gap-4">
       <div>
-        <h2 id="capacity-title" className="text-base font-medium text-ink">Lấp đầy lịch {data.days.length} ngày tới</h2>
+        <h3 id="capacity-title" className="text-base font-medium text-ink">Lấp đầy lịch {data.days.length} ngày tới</h3>
         <p className="mt-1 text-sm text-muted">Lịch hẹn trên tổng số chỗ, theo lịch đã duyệt của bác sĩ</p>
       </div>
       {!hasCapacity ? <EmptyWidget message="Lịch bác sĩ trong những ngày tới: trống" /> : (
@@ -46,6 +46,6 @@ export default function DashboardCapacity({ data }: Props) {
           <p className="text-xs text-muted">Ngưỡng: dưới {LOW_FILL_RATE}% là nhóm tái khám, từ {HIGH_FILL_RATE}% là phương án thêm ca.</p>
         </>
       )}
-    </article>
+    </section>
   )
 }

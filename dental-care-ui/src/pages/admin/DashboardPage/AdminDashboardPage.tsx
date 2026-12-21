@@ -41,6 +41,7 @@ import { currentMonthValue, RANGE_OPTIONS, resolveRange } from './dashboardRange
 import type { RangeKey } from './dashboardRange'
 import DashboardPeakHours from './DashboardPeakHours'
 import DashboardRevenueChart from './DashboardRevenueChart'
+import DashboardDailyRevenueChart from './DashboardDailyRevenueChart'
 import DashboardServiceRevenue from './DashboardServiceRevenue'
 import { ErrorWidget, WidgetSkeleton } from './DashboardSkeleton'
 import DashboardTodayStrip from './DashboardTodayStrip'
@@ -64,6 +65,18 @@ interface DashboardData {
 type Section = keyof DashboardData
 const SECTIONS: Section[] = ['overview', 'operations', 'capacity', 'quality', 'revenue', 'trend', 'peak', 'services', 'treatment', 'doctors', 'actions']
 
+// Kiểu hiển thị của cụm doanh thu: một biểu đồ, hoặc cả ba cùng lúc
+type RevenueView = 'day' | 'month' | 'service' | 'all'
+const REVENUE_VIEWS: { key: RevenueView; label: string }[] = [
+  { key: 'day', label: 'Theo ngày' },
+  { key: 'month', label: 'Theo tháng' },
+  { key: 'service', label: 'Theo dịch vụ' },
+  { key: 'all', label: 'Tất cả' },
+]
+
+// Khung con bên trong ô nhóm, giúp tách các biểu đồ trong cùng một ô
+const PANEL = 'rounded-xl border border-line p-4 md:p-5'
+
 export default function AdminDashboardPage() {
   const [data, setData] = useState<Partial<DashboardData>>({})
   const [errors, setErrors] = useState<Section[]>([])
@@ -72,6 +85,7 @@ export default function AdminDashboardPage() {
   // Bộ lọc thời gian dùng chung cho nhóm tổng quan và bảng bác sĩ
   const [rangeKey, setRangeKey] = useState<RangeKey>('thisMonth')
   const [pickedMonth, setPickedMonth] = useState(currentMonthValue())
+  const [revenueView, setRevenueView] = useState<RevenueView>('all')
   const range = resolveRange(rangeKey, pickedMonth)
   const { from: rangeFrom, to: rangeTo } = range
   // Biểu đồ doanh thu theo tháng lấy năm của ngày bắt đầu kỳ
@@ -201,18 +215,61 @@ export default function AdminDashboardPage() {
 
       {renderSection('overview', 'h-96', 'Không thể tải tổng quan theo kỳ.', () => data.overview && <DashboardOverview data={data.overview} periodLabel={range.label} />)}
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {renderSection('revenue', 'h-80', 'Không thể tải biểu đồ doanh thu.', () => data.revenue && <DashboardRevenueChart current={data.revenue[0]} previous={data.revenue[1]} />)}
-        {renderSection('trend', 'h-80', 'Không thể tải kết quả lịch hẹn.', () => data.trend && <DashboardOutcomeChart trend={data.trend} />)}
+      <div className="grid grid-cols-1 gap-4">
+        <article aria-labelledby="revenue-group-title" className="card flex flex-col gap-6 p-5 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="revenue-group-title" className="text-lg font-medium text-ink">Doanh thu</h2>
+            <div role="group" aria-label="Kiểu hiển thị doanh thu" className="flex max-w-full flex-wrap gap-1 rounded-xl border border-line bg-surface-raised p-1">
+              {REVENUE_VIEWS.map(option => (
+                <button
+                  key={option.key}
+                  type="button"
+                  aria-pressed={revenueView === option.key}
+                  onClick={() => setRevenueView(option.key)}
+                  className={`min-h-9 rounded-lg px-3 text-sm font-medium transition-colors ${revenueView === option.key ? 'bg-[var(--ad-accent-soft)] text-[var(--ad-accent)]' : 'text-muted hover:text-ink'}`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {/* Tất cả: theo ngày và theo tháng đặt cạnh nhau, theo dịch vụ ở hàng dưới, cùng trong một cụm */}
+          <div className={revenueView === 'all' ? 'grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2' : 'grid grid-cols-1 gap-4'}>
+            {(revenueView === 'day' || revenueView === 'all') && (
+              <div className={PANEL}>
+                {renderSection('overview', 'h-80', 'Không thể tải doanh thu theo ngày.', () => data.overview && <DashboardDailyRevenueChart data={data.overview} periodLabel={range.label} />)}
+              </div>
+            )}
+            {(revenueView === 'month' || revenueView === 'all') && (
+              <div className={PANEL}>
+                {renderSection('revenue', 'h-80', 'Không thể tải biểu đồ doanh thu.', () => data.revenue && <DashboardRevenueChart current={data.revenue[0]} previous={data.revenue[1]} />)}
+              </div>
+            )}
+            {(revenueView === 'service' || revenueView === 'all') && (
+              <div className={revenueView === 'all' ? `${PANEL} xl:col-span-2` : PANEL}>
+                {renderSection('services', 'h-64', 'Không thể tải doanh thu theo dịch vụ.', () => data.services && <DashboardServiceRevenue data={data.services} />)}
+              </div>
+            )}
+          </div>
+        </article>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        {renderSection('peak', 'h-80', 'Không thể tải giờ cao điểm.', () => data.peak && <DashboardPeakHours data={data.peak} />)}
-        {renderSection('capacity', 'h-80', 'Không thể tải mức lấp đầy lịch sắp tới.', () => data.capacity && <DashboardCapacity data={data.capacity} />)}
-      </div>
+      <article aria-labelledby="appointment-group-title" className="card flex flex-col gap-6 p-5 md:p-6">
+        <h2 id="appointment-group-title" className="text-lg font-medium text-ink">Lịch hẹn</h2>
+        <div className="grid grid-cols-1 items-stretch gap-4 xl:grid-cols-2">
+          <div className={PANEL}>
+            {renderSection('trend', 'h-80', 'Không thể tải kết quả lịch hẹn.', () => data.trend && <DashboardOutcomeChart trend={data.trend} />)}
+          </div>
+          <div className={PANEL}>
+            {renderSection('peak', 'h-80', 'Không thể tải giờ cao điểm.', () => data.peak && <DashboardPeakHours data={data.peak} />)}
+          </div>
+        </div>
+        <div className={PANEL}>
+          {renderSection('capacity', 'h-64', 'Không thể tải mức lấp đầy lịch sắp tới.', () => data.capacity && <DashboardCapacity data={data.capacity} />)}
+        </div>
+      </article>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        {renderSection('services', 'h-80', 'Không thể tải doanh thu theo dịch vụ.', () => data.services && <DashboardServiceRevenue data={data.services} />)}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {renderSection('treatment', 'h-80', 'Không thể tải điều trị dài hạn.', () => data.treatment && <DashboardTreatment data={data.treatment} />)}
         {renderSection('doctors', 'h-80', 'Không thể tải danh sách bác sĩ.', () => data.doctors && <DashboardDoctors data={data.doctors} />)}
       </div>

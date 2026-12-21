@@ -349,7 +349,7 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                         .build();
                 recordEntryImplantRepository.save(implant);
             }
-            // case 3 = CONSULTATION: không có bảng detail riêng
+            default -> { } // case 3 = CONSULTATION: không có bảng detail riêng
         }
     }
 
@@ -396,6 +396,7 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                 if (request.getStage() != null)          implant.setStage(request.getStage());
                 recordEntryImplantRepository.save(implant);
             }
+            default -> { } // CONSULTATION: không có bảng detail riêng
         }
     }
 
@@ -470,6 +471,7 @@ public class MedicalRecordServiceImpl implements IMedicalRecordService {
                                     .torqueNcm(i.getTorqueNcm())
                                     .boneGraftUsed(i.isBoneGraftUsed())
                                     .stage(i.getStage()));
+            default -> { } // CONSULTATION: không có bảng detail riêng
         }
 
         return builder.build();

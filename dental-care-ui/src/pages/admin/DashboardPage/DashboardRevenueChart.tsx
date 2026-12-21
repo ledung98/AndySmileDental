@@ -27,11 +27,11 @@ export default function DashboardRevenueChart({ current, previous }: Props) {
   }
 
   return (
-    <article aria-labelledby="rev-chart-title" className="card flex flex-col gap-4 p-5 md:p-6">
+    <section aria-labelledby="rev-chart-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap justify-between gap-3">
         <div>
-          <h2 id="rev-chart-title" className="text-base font-medium text-ink">Doanh thu theo tháng</h2>
-          <p className="mt-1 text-sm text-muted">Hoá đơn đã thanh toán, đơn vị triệu đồng{runningMonth !== null && '. Vòng rỗng: tháng đang chạy, số ngày còn thiếu'}</p>
+          <h3 id="rev-chart-title" className="text-base font-medium text-ink">Doanh thu theo tháng</h3>
+          <p className="mt-1 text-sm text-muted">Doanh thu hoá đơn, đơn vị triệu đồng{runningMonth !== null && '. Vòng rỗng: tháng hiện tại, số liệu đến hôm nay'}</p>
         </div>
         <div className="flex items-center gap-4 text-sm text-muted">
           <span className="flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-4 rounded bg-[var(--ad-done)]" />{current.year}</span>
@@ -65,6 +65,6 @@ export default function DashboardRevenueChart({ current, previous }: Props) {
           </ResponsiveContainer>
         </div>
       )}
-    </article>
+    </section>
   )
 }

@@ -234,10 +234,42 @@
 						<id>report</id>
 						<phase>test</phase>
 						<goals><goal>report</goal></goals>
+							<configuration>
+								<!-- Chi do 24 lop loi theo phu luc F.3 (doc/testing/COVERAGE_REPORT.md), khong do ca DTO, entity, cau hinh -->
+								<includes>
+									<include>**/service/impl/patient/PatientBookingServiceImpl*.class</include>
+									<include>**/service/impl/receptionist/ReceptionistBookingServiceImpl*.class</include>
+									<include>**/service/impl/doctor/DoctorBookingServiceImpl*.class</include>
+									<include>**/service/impl/doctor/DoctorScheduleServiceImpl*.class</include>
+									<include>**/service/impl/receptionist/ReceptionistServiceImpl*.class</include>
+									<include>**/service/impl/shared/QueueCommandService*.class</include>
+									<include>**/service/impl/shared/QueueQueryServiceImpl*.class</include>
+									<include>**/service/impl/shared/IdempotencyService*.class</include>
+									<include>**/service/impl/shared/MedicalRecordServiceImpl*.class</include>
+									<include>**/service/impl/doctor/DoctorRecordAccessGuard*.class</include>
+									<include>**/service/impl/shared/ClinicalCompletionValidator*.class</include>
+									<include>**/service/impl/shared/PrescriptionServiceImpl*.class</include>
+									<include>**/service/impl/shared/InvoiceServiceImpl*.class</include>
+									<include>**/payment/service/impl/PaymentApplicationServiceImpl*.class</include>
+									<include>**/payment/service/impl/PaymentCompletionServiceImpl*.class</include>
+									<include>**/payment/service/VnPayNotificationService*.class</include>
+									<include>**/payment/service/PaymentReconciliationService*.class</include>
+									<include>**/payment/gateway/vnpay/VnPayQueryClient*.class</include>
+									<include>**/payment/gateway/vnpay/VnPayGatewayClient*.class</include>
+									<include>**/service/impl/shared/AuthServiceImpl*.class</include>
+									<include>**/security/JwtTokenProvider*.class</include>
+									<include>**/security/JwtAuthenticationFilter*.class</include>
+									<include>**/filter/RateLimitingFilter*.class</include>
+									<include>**/service/impl/shared/LoginAttemptService*.class</include>
+									<include>**/security/JwtAuthenticationEntryPoint*.class</include>
+									<include>**/security/CustomUserDetailsService*.class</include>
+									<include>**/payment/gateway/vnpay/VnPaySignatureVerifier*.class</include>
+								</includes>
+							</configuration>
 					</execution>
 				</executions>
 			</plugin>
-			<!-- SpotBugs: phan tich tinh bytecode, chi chay khi go lenh thu cong (khong gan vao build/CI).
+			<!-- SpotBugs: phan tich tinh bytecode, khong gan vao build; CI chay rieng o job spotbugs (chi bao cao, khong lam CI do).
 			     Lenh: ./mvnw compile spotbugs:spotbugs  -> bao cao target/spotbugsXml.xml -->
 			<plugin>
 				<groupId>com.github.spotbugs</groupId>

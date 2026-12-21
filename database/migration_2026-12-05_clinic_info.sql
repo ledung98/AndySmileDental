@@ -1,4 +1,0 @@
--- Thông tin liên hệ công khai của phòng khám cho trang Giới thiệu (GET /api/public/clinic/info)
--- Chỉ thêm dữ liệu vào system_config, không đổi schema. Key đã có thì giữ nguyên (ON CONFLICT DO NOTHING).
--- Admin sửa giá trị ở trang Cấu hình hệ thống. clinic_address và clinic_phone cũng hiện ở đầu đơn thuốc PDF.
--- clinic_hours: mỗi mục cách nhau bằng dấu chấm phẩy. clinic_map_url: chỉ nhận link https.

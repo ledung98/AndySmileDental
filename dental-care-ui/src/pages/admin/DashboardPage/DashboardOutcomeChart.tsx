@@ -44,10 +44,10 @@ export default function DashboardOutcomeChart({ trend }: Props) {
   const summary = counted.length === 0 ? '' : `Ngày vượt mục tiêu ${LOST_RATE_TARGET}%: ${overDays} trên ${counted.length}`
 
   return (
-    <article aria-labelledby="outcome-title" className="card flex flex-col gap-4 p-5 md:p-6">
+    <section aria-labelledby="outcome-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap justify-between gap-3">
         <div>
-          <h2 id="outcome-title" className="text-base font-medium text-ink">Tỉ lệ vắng và huỷ theo ngày</h2>
+          <h3 id="outcome-title" className="text-base font-medium text-ink">Tỉ lệ vắng và huỷ theo ngày</h3>
           <p className="mt-1 text-sm text-muted">{summary || `Mục tiêu của phòng khám: dưới ${LOST_RATE_TARGET}%`}</p>
         </div>
         <ul className="m-0 flex list-none flex-wrap items-center gap-4 p-0 text-sm text-muted">
@@ -84,6 +84,6 @@ export default function DashboardOutcomeChart({ trend }: Props) {
           </ResponsiveContainer>
         </div>
       )}
-    </article>
+    </section>
   )
 }

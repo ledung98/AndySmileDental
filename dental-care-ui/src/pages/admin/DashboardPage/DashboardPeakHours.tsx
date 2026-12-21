@@ -33,10 +33,10 @@ export default function DashboardPeakHours({ data }: Props) {
   const peakLabel = peak ? `${DAYS.find(day => day.value === peak.day)?.label ?? ''} lúc ${peak.hour}h` : ''
 
   return (
-    <article aria-labelledby="peak-title" className="card flex flex-col gap-4 p-5 md:p-6">
+    <section aria-labelledby="peak-title" className="flex flex-col gap-4">
       <div className="flex flex-wrap justify-between gap-3">
         <div>
-          <h2 id="peak-title" className="text-base font-medium text-ink">Giờ cao điểm</h2>
+          <h3 id="peak-title" className="text-base font-medium text-ink">Giờ cao điểm</h3>
           <p className="mt-1 text-[13px] text-muted">Số lịch hẹn trung bình mỗi giờ, {data.weeks} tuần gần nhất</p>
         </div>
         {peak && <span className="self-start text-[13px] text-muted">Đông nhất: <span className="font-medium text-ink">{peakLabel}</span></span>}
@@ -82,6 +82,6 @@ export default function DashboardPeakHours({ data }: Props) {
           </div>
         </>
       )}
-    </article>
+    </section>
   )
 }

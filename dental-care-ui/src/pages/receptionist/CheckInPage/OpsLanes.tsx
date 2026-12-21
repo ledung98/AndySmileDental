@@ -138,7 +138,8 @@ export function PaymentsLane({ invoices, loading, inProgressCount, onCollect }: 
 }
 
 // Danh sách chỉ đọc cho bộ lọc Đang khám và Hoàn tất
-export function ReadOnlyList({ id, title, rows, emptyText, actionLabel, onAction }: { id: string; title: string; rows: { key: string; primary: string; secondary: string; badge: string; badgeClass: string }[]; emptyText: string; actionLabel?: string; onAction?: (key: string) => Promise<void> }) {
+// actionNote thay cho nút hành động khi dòng không thể thao tác, ví dụ ca không có đơn thuốc.
+export function ReadOnlyList({ id, title, rows, emptyText, actionLabel, onAction }: { id: string; title: string; rows: { key: string; primary: string; secondary: string; badge: string; badgeClass: string; actionNote?: string }[]; emptyText: string; actionLabel?: string; onAction?: (key: string) => Promise<void> }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
 
   // Chặn bấm lặp trong lúc thao tác riêng của một dòng đang chạy.
@@ -164,11 +165,13 @@ export function ReadOnlyList({ id, title, rows, emptyText, actionLabel, onAction
               </span>
               <span className="flex shrink-0 items-center gap-2">
                 <span className={row.badgeClass}>{row.badge}</span>
-                {onAction && actionLabel && (
+                {onAction && actionLabel && (row.actionNote ? (
+                  <span className="text-sm text-muted">{row.actionNote}</span>
+                ) : (
                   <button type="button" className="btn btn-secondary min-h-10" disabled={busyKey !== null} onClick={() => void handleAction(row.key)}>
                     {busyKey === row.key ? "Đang tải..." : actionLabel}
                   </button>
-                )}
+                ))}
               </span>
             </li>
           ))}

@@ -1,5 +1,6 @@
 // Trang cấu hình hệ thống — Admin chỉnh sửa các tham số vận hành phòng khám
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { getAllConfigs, updateConfig } from "../../../api/systemConfigApi";
 import type {
@@ -40,6 +41,30 @@ const CONFIG_LABELS: Record<string, { label: string; hint: string }> = {
   max_login_attempts: {
     label: "Số lần đăng nhập sai tối đa",
     hint: "Quá số lần này thì khoá tài khoản, chỉ người quản trị mở khoá được",
+  },
+  clinic_name: {
+    label: "Tên phòng khám",
+    hint: "Tên phòng khám, hiện ở trang Giới thiệu",
+  },
+  clinic_phone: {
+    label: "Số điện thoại",
+    hint: "Hotline phòng khám, hiện ở trang Giới thiệu và đơn thuốc",
+  },
+  clinic_email: {
+    label: "Email liên hệ",
+    hint: "Email liên hệ hiện ở trang Giới thiệu",
+  },
+  clinic_address: {
+    label: "Địa chỉ",
+    hint: "Địa chỉ phòng khám, hiện ở trang Giới thiệu và đơn thuốc",
+  },
+  clinic_hours: {
+    label: "Giờ làm việc",
+    hint: "Các mục cách nhau bằng dấu chấm phẩy",
+  },
+  clinic_map_url: {
+    label: "Liên kết Google Maps",
+    hint: "Link Google Maps (https) của phòng khám",
   },
 };
 
@@ -135,6 +160,8 @@ export default function SystemConfigPage() {
 
   // Lọc theo search
   const filtered = configs.filter((c) => {
+    // Cấu hình giao diện trang chủ đã có màn riêng, ẩn khỏi trang này
+    if (c.configKey.startsWith("landing_theme")) return false;
     const label = CONFIG_LABELS[c.configKey]?.label ?? c.configKey;
     return (
       c.configKey.toLowerCase().includes(search.toLowerCase()) ||
@@ -162,7 +189,7 @@ export default function SystemConfigPage() {
       </div>
 
       {/* Table */}
-      <div className="card overflow-hidden">
+      <div className="card">
         {loading ? (
           // Skeleton loader
           <div className="p-4 space-y-3">
@@ -198,12 +225,12 @@ export default function SystemConfigPage() {
             <p className="text-sm">Không tìm thấy cấu hình nào</p>
           </div>
         ) : (
+          <div className="overflow-x-auto">
           <table className="data-table">
             <thead>
               <tr>
                 <th>Tên cấu hình</th>
-                <th>Key</th>
-                <th>Giá trị hiện tại</th>
+                <th className="w-64">Giá trị hiện tại</th>
                 <th>Mô tả</th>
                 <th>Cập nhật lần cuối</th>
                 <th>Hành động</th>
@@ -218,12 +245,10 @@ export default function SystemConfigPage() {
                       {meta?.label ?? config.configKey}
                     </td>
                     <td>
-                      <span className="badge badge-neutral font-mono">
-                        {config.configKey}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="badge badge-info">
+                      <span
+                        className="badge badge-info max-w-full"
+                        style={{ whiteSpace: "normal", wordBreak: "break-all" }}
+                      >
                         {config.configValue}
                       </span>
                     </td>
@@ -246,11 +271,13 @@ export default function SystemConfigPage() {
               })}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
       {/* Modal chỉnh sửa */}
-      {editTarget && (
+      {/* Portal ra body: khung trang có transform (animate-pageIn) làm position fixed bị gò vào vùng nội dung */}
+      {editTarget && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/40 backdrop-blur-sm">
           <DialogA11y onClose={() => setEditTarget(null)} />
           <div className="card w-full max-w-md p-6 space-y-4 rounded-xl">
@@ -313,7 +340,8 @@ export default function SystemConfigPage() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

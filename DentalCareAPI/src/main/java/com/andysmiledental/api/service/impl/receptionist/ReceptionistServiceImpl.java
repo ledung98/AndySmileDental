@@ -1,6 +1,7 @@
 package com.andysmiledental.api.service.impl.receptionist;
 
 import com.andysmiledental.api.constant.BookingStatus;
+import org.hibernate.Hibernate;
 import com.andysmiledental.api.dto.request.receptionist.UnlockAccountRequest;
 import com.andysmiledental.api.dto.request.receptionist.WalkInBookingRequest;
 import com.andysmiledental.api.dto.request.receptionist.WalkInPatientRequest;
@@ -209,9 +210,9 @@ public class ReceptionistServiceImpl implements IReceptionistService {
                 .orElseThrow(() -> new NotFoundException("Không tìm thấy slot lịch làm việc"));
 
         // Trigger lazy load trong cùng transaction đang giữ lock
-        schedule.getDoctor().getStaffId();
-        schedule.getService().getServiceId();
-        if (schedule.getRoom() != null) schedule.getRoom().getRoomName();
+        Hibernate.initialize(schedule.getDoctor());
+        Hibernate.initialize(schedule.getService());
+        if (schedule.getRoom() != null) Hibernate.initialize(schedule.getRoom());
 
         // Kiểm tra slot còn chỗ
         long reservationCount = bookingRepository.countReservationsByScheduleId(schedule.getDoctorScheduleId());

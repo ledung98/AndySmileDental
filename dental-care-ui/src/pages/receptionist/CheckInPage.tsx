@@ -8,7 +8,7 @@ import PageHeader from "../../components/ui/PageHeader";
 import { checkIn, getTodayBookings } from "../../api/receptionistApi";
 import { acknowledgeReceptionistAvailabilitySignal, getReceptionistAvailabilitySignals, getReceptionistQueue } from "../../api/queueApi";
 import { getPendingInvoices } from "../../api/cashierApi";
-import { getReceptionistPrescriptionPdf } from "../../api/prescriptionApi";
+import { getReceptionistPrescription, getReceptionistPrescriptionPdf } from "../../api/prescriptionApi";
 import type { BookingTaskResponse } from "../../api/doctorBookingApi";
 import type { InvoiceResponse } from "../../api/invoiceApi";
 import type { DoctorAvailabilitySignal, QueueEntrySummary } from "../../types/queue";
@@ -33,6 +33,17 @@ interface CheckInPageProps {
 }
 
 const REFRESH_MS = 30_000;
+
+// has: ca có đơn, none: ca chưa kê đơn, error: không tải được trạng thái đơn
+type PrescriptionStatus = "has" | "none" | "error";
+
+// Dòng chữ hiện ở cột hành động khi ca không in được đơn; "has" để undefined nên hiện nút In đơn thuốc
+const NOTE_BY_STATUS: Record<PrescriptionStatus | "checking", string | undefined> = {
+  checking: "Đang kiểm tra đơn...",
+  none: "Không có đơn thuốc",
+  error: "Chưa tải được đơn thuốc, sẽ thử lại sau",
+  has: undefined,
+};
 
 // Lọc theo tên, mã bệnh nhân, mã lịch hoặc số điện thoại, không phân biệt hoa thường và dấu cách thừa
 const matches = (keyword: string, ...values: (string | null | undefined)[]) => {
@@ -69,6 +80,9 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
   const [transferTarget, setTransferTarget] = useState<BookingTaskResponse | null>(null);
   const [payingInvoice, setPayingInvoice] = useState<InvoiceResponse | null>(null);
   const checkInKeys = useRef(new Map<string, string>());
+  // Trạng thái đơn thuốc của từng ca hoàn tất: có đơn, không có đơn, hoặc không tải được
+  const [prescriptionStatus, setPrescriptionStatus] = useState<Record<string, PrescriptionStatus>>({});
+  const prescriptionStatusRef = useRef<Record<string, PrescriptionStatus>>({});
   const isToday = date === todayIso();
 
   const setSectionError = (section: string, failed: boolean) =>
@@ -148,6 +162,28 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refreshAll(); }, REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [refreshAll]);
+
+  // Kiểm tra đơn thuốc cho các ca hoàn tất chưa biết trạng thái hoặc đã lỗi trước đó, không gọi lại ca đã có kết quả
+  useEffect(() => {
+    const known = prescriptionStatusRef.current;
+    const pending = doneBookings.filter(booking => known[booking.bookingId] === undefined || known[booking.bookingId] === "error");
+    if (pending.length === 0) return;
+    let cancelled = false;
+    void Promise.all(pending.map(async (booking): Promise<[string, PrescriptionStatus]> => {
+      try {
+        const response = await getReceptionistPrescription(booking.bookingId);
+        return [booking.bookingId, response.data.data !== null ? "has" : "none"];
+      } catch {
+        return [booking.bookingId, "error"];
+      }
+    })).then(entries => {
+      if (cancelled) return;
+      const next = { ...prescriptionStatusRef.current, ...Object.fromEntries(entries) };
+      prescriptionStatusRef.current = next;
+      setPrescriptionStatus(next);
+    });
+    return () => { cancelled = true; };
+  }, [doneBookings]);
 
   // Phím "/" đưa con trỏ vào ô tìm chung, trừ khi đang gõ trong một ô khác
   useEffect(() => {
@@ -321,6 +357,8 @@ export default function CheckInPage({ adminMode = false }: CheckInPageProps) {
               secondary: `${booking.startTime.slice(0, 5)} · ${booking.serviceName}${booking.doctorName ? ` · ${formatDoctorName(booking.doctorName)}` : ""}`,
               badge: "Hoàn tất",
               badgeClass: "badge badge-success",
+              // Ca không có đơn thì hiện dòng chữ thay cho nút in, ca chưa kiểm tra xong thì hiện trạng thái đang kiểm tra
+              actionNote: NOTE_BY_STATUS[prescriptionStatus[booking.bookingId] ?? "checking"],
             }))}
             actionLabel="In đơn thuốc"
             onAction={async bookingId => {

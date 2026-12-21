@@ -1,10 +1,8 @@
-// Nhóm "Kỳ này phòng khám làm ăn thế nào?": bốn thẻ so với kỳ trước và biểu đồ doanh thu theo ngày
+// Nhóm chỉ số chính trong kỳ: bốn thẻ so với kỳ trước. Biểu đồ doanh thu theo ngày nằm trong cụm Doanh thu
 import type { ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Minus } from 'lucide-react'
-import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import type { AdminOverview } from '../../../types/dashboard'
-import { chartTooltipStyle, formatCurrency, formatDayMonth, formatMillions } from './dashboardUtils'
-import { EmptyWidget } from './DashboardSkeleton'
+import { formatDayMonth, formatMillions } from './dashboardUtils'
 
 interface Props { data: AdminOverview; periodLabel: string }
 
@@ -48,22 +46,6 @@ function Sparkline({ values }: { values: number[] }) {
   )
 }
 
-interface ChartPoint { label: string; revenue: number; visits: number }
-
-// Tooltip riêng để hiện doanh thu, số lượt khám và doanh thu trung bình mỗi lượt của ngày đang rê chuột
-function RevenueTooltip({ active, payload }: { active?: boolean; payload?: { payload: ChartPoint }[] }) {
-  const point = payload?.[0]?.payload
-  if (!active || !point) return null
-  return (
-    <div style={chartTooltipStyle} className="px-3 py-2">
-      <p className="font-medium">{point.label}</p>
-      <p>Doanh thu: {formatCurrency(point.revenue)}</p>
-      <p>Hoàn tất: {point.visits} ca</p>
-      {point.visits > 0 && <p>Mỗi lượt: {formatCurrency(Math.round(point.revenue / point.visits))}</p>}
-    </div>
-  )
-}
-
 export default function DashboardOverview({ data, periodLabel }: Props) {
   const { current, previous, change } = data
   const revenueSeries = data.trend.map(point => point.revenue)
@@ -79,15 +61,6 @@ export default function DashboardOverview({ data, periodLabel }: Props) {
     { label: 'Tỉ lệ vắng và hủy', group: 'Lâm sàng', value: current.lostRate.toLocaleString('vi-VN', { maximumFractionDigits: 1 }), unit: '%', note: `kỳ trước ${formatPercent(previous.lostRate)}`, chip: <ChangeChip change={change.lostRate} lowerIsBetter /> },
     { label: 'Bệnh nhân mới', group: 'Tăng trưởng', value: String(current.newPatients), unit: 'hồ sơ', note: `kỳ trước ${previous.newPatients}`, chip: <ChangeChip change={change.newPatients} /> },
   ]
-  // Đơn vị trục doanh thu: triệu đồng khi có ngày từ 1 triệu trở lên, ngược lại dùng nghìn đồng để nhãn không bị làm tròn về 0
-  const maxRevenue = revenueSeries.reduce((max, value) => Math.max(max, value), 0)
-  const useMillions = maxRevenue >= 1_000_000
-  const revenueUnit = useMillions ? 'triệu đồng' : 'nghìn đồng'
-  const formatRevenueTick = (value: number) => useMillions
-    ? (value / 1_000_000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })
-    : Math.round(value / 1_000).toLocaleString('vi-VN')
-  const hasData = data.trend.some(point => point.revenue > 0 || point.completedVisits > 0)
-  const chartData: ChartPoint[] = data.trend.map(point => ({ label: formatDayMonth(point.date), revenue: point.revenue, visits: point.completedVisits }))
 
   return (
     <section aria-labelledby="overview-title" className="flex flex-col gap-4">
@@ -120,26 +93,6 @@ export default function DashboardOverview({ data, periodLabel }: Props) {
           </article>
         ))}
       </div>
-
-      <article aria-labelledby="overview-chart-title" className="card flex flex-col gap-4 p-5 md:p-6">
-        <div>
-          <h3 id="overview-chart-title" className="text-base font-medium text-ink">Doanh thu theo ngày</h3>
-          <p className="mt-1 text-sm text-muted">Theo ngày thu tiền, đơn vị {revenueUnit}; chú thích kèm số lượt khám hoàn tất</p>
-        </div>
-        {!hasData ? <EmptyWidget message="Doanh thu và lượt khám hoàn tất trong kỳ: trống" /> : (
-          <div role="img" aria-label={`Doanh thu theo ngày, ${periodLabel}`}>
-            <ResponsiveContainer width="100%" height={260}>
-              <AreaChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid stroke="var(--color-neutral-100)" vertical={false} />
-                <XAxis dataKey="label" tickLine={false} axisLine={false} fontSize={12} minTickGap={24} tick={{ fill: 'var(--color-neutral-500)' }} />
-                <YAxis tickFormatter={formatRevenueTick} domain={[0, 'auto']} tickLine={false} axisLine={false} width={40} fontSize={12} tick={{ fill: 'var(--color-neutral-500)' }} />
-                <Tooltip content={<RevenueTooltip />} />
-                <Area type="monotone" dataKey="revenue" stroke="var(--ad-done)" strokeWidth={2} fill="var(--ad-done)" fillOpacity={0.1} dot={false} activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--color-surface-raised)' }} isAnimationActive={false} />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        )}
-      </article>
     </section>
   )
 }

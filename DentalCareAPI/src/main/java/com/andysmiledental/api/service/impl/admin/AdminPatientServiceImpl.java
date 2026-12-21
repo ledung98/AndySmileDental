@@ -1,6 +1,7 @@
 package com.andysmiledental.api.service.impl.admin;
 
 import com.andysmiledental.api.dto.request.admin.MergePatientRequest;
+import org.hibernate.Hibernate;
 import com.andysmiledental.api.dto.response.admin.PatientDetailResponse;
 import com.andysmiledental.api.dto.response.admin.PatientResponse;
 import com.andysmiledental.api.dto.response.booking.BookingResponse;
@@ -197,7 +198,7 @@ public class AdminPatientServiceImpl implements IAdminPatientService {
             Account account = profile.getAccount();
             if (account == null) return null;
             // Truy cập field để trigger Hibernate load proxy — phát hiện account "ma" sớm
-            String ignored = account.getAccountId();
+            Hibernate.initialize(account);
             return account;
         } catch (Exception e) {
             // Bỏ qua: account bị xoá cứng khỏi DB, patient_profile còn account_id cũ
