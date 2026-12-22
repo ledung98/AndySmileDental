@@ -81,7 +81,8 @@
 }
 
 .animate-pageIn {
-  animation: pageIn 0.2s ease-out both;
+  /* backwards, không dùng both: giữ transform sau khi chạy xong sẽ làm modal "fixed" bên trong bị lệch khỏi màn hình */
+  animation: pageIn 0.2s ease-out backwards;
 }
 
 @keyframes fadeIn {

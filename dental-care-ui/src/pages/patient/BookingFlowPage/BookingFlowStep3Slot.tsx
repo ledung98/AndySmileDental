@@ -4,7 +4,7 @@ import type { AvailableSlotItem, DentalServiceItem } from "../../../api/bookingP
 import { isSlotStarted } from "../../../utils/bookingUtils";
 import BookingFlowDatePicker from "./BookingFlowDatePicker";
 import { BookingFlowCardSkeleton } from "./BookingFlowStepBar";
-import { fmtTimeRange } from "./bookingFlowDates";
+import { fmtStartTime } from "./bookingFlowDates";
 
 interface Step3SlotProps {
   service: DentalServiceItem;
@@ -101,7 +101,7 @@ export default function BookingFlowStep3Slot({
                         ].join(" ")}
                       >
                         <span className="block text-sm font-semibold text-ink tabular-nums">
-                          {fmtTimeRange(slot.startTime, slot.endTime, service.durationMinutes)}
+                          {fmtStartTime(slot.startTime)}
                         </span>
                         <span
                           className={`block text-xs mt-0.5 ${

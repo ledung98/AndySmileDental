@@ -1,5 +1,5 @@
 import type { AvailableSlotItem, DentalServiceItem } from "../../../api/bookingPublicApi";
-import { fmtLongDate, fmtTimeRange } from "./bookingFlowDates";
+import { fmtLongDate, fmtStartTime } from "./bookingFlowDates";
 import { fmtPrice } from "./bookingFlowConstants";
 
 interface SummaryProps {
@@ -36,7 +36,7 @@ export default function BookingFlowSummary({ service, doctorName, workDate, slot
       k: "Giờ",
       v: conflict
         ? `${slot.startTime.slice(0, 5)} (vừa hết chỗ)`
-        : fmtTimeRange(slot.startTime, slot.endTime, service?.durationMinutes),
+        : fmtStartTime(slot.startTime),
       step: 2,
       warn: conflict,
     });

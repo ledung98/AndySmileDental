@@ -6,7 +6,7 @@ import type {
   PatientProfileResponse,
 } from "../../../api/bookingPublicApi";
 import { RELATIONSHIP_LABELS, fmtPrice } from "./bookingFlowConstants";
-import { fmtDayMonth, fmtLongDate, fmtTimeRange, dowShort } from "./bookingFlowDates";
+import { fmtDayMonth, fmtLongDate, fmtStartTime, dowShort } from "./bookingFlowDates";
 
 // Khung vừa hết chỗ lúc bấm xác nhận: giữ hồ sơ và ghi chú, gợi ý tối đa 3 khung gần nhất
 export interface SlotConflict {
@@ -58,7 +58,7 @@ export default function BookingFlowStep4Confirm({
   onBack,
 }: Step4ConfirmProps) {
   const [showAllProfiles, setShowAllProfiles] = useState(false);
-  const timeRange = fmtTimeRange(selectedSlot.startTime, selectedSlot.endTime, selectedService.durationMinutes);
+  const timeLabel = fmtStartTime(selectedSlot.startTime);
 
   // Hồ sơ đang chọn luôn nằm trong phần hiển thị, kể cả khi danh sách đang thu gọn
   const selectedIndex = profiles.findIndex((p) => p.patientProfileId === selectedProfileId);
@@ -114,7 +114,7 @@ export default function BookingFlowStep4Confirm({
       {/* Tóm tắt ở điện thoại; máy tính đã có cột "Lựa chọn của bạn" */}
       <div className="lg:hidden rounded-2xl border border-brand/15 bg-brand-soft/60 p-4 space-y-1 text-sm">
         <p className="font-medium text-ink">{selectedService.serviceName}</p>
-        <p className="text-muted">{fmtLongDate(selectedSlot.workDate)} · {timeRange}</p>
+        <p className="text-muted">{fmtLongDate(selectedSlot.workDate)} · {timeLabel}</p>
         <p className="text-muted">
           {selectedSlot.doctorName}
           {selectedSlot.roomName ? ` · ${selectedSlot.roomName}` : ""}
@@ -233,7 +233,7 @@ export default function BookingFlowStep4Confirm({
           <ChevronLeft size={14} /> Quay lại
         </button>
         <div className="hidden sm:block flex-1 min-w-0 text-xs text-muted truncate">
-          {fmtLongDate(selectedSlot.workDate)} · {timeRange}
+          {fmtLongDate(selectedSlot.workDate)} · {timeLabel}
         </div>
         <button
           type="button"

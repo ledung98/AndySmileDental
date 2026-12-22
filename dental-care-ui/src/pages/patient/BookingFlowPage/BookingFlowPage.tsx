@@ -24,7 +24,7 @@ import type {
 } from "../../../api/bookingPublicApi";
 
 import { loadBookingDraft, saveBookingDraft, clearBookingDraft } from "./bookingFlowDraft";
-import { addDays, fmtLongDate, fmtTimeRange, todayLocalIso } from "./bookingFlowDates";
+import { addDays, fmtLongDate, fmtStartTime, todayLocalIso } from "./bookingFlowDates";
 import BookingFlowStepBar from "./BookingFlowStepBar";
 import BookingFlowStep1Service from "./BookingFlowStep1Service";
 import BookingFlowStep2Doctor from "./BookingFlowStep2Doctor";
@@ -420,7 +420,6 @@ export default function BookingFlowPage() {
     return (
       <BookingFlowSuccess
         bookingResult={bookingResult}
-        durationMinutes={selectedService?.durationMinutes}
         onRestart={handleRestart}
         onBookForOther={handleBookForOther}
       />
@@ -481,7 +480,7 @@ export default function BookingFlowPage() {
               {selectedDoctorName && step >= 2 && <span>{selectedDoctorName}</span>}
               {workDate && step >= 1 && <span>{fmtLongDate(workDate)}</span>}
               {selectedSlot && (
-                <span>{fmtTimeRange(selectedSlot.startTime, selectedSlot.endTime, selectedService?.durationMinutes)}</span>
+                <span>{fmtStartTime(selectedSlot.startTime)}</span>
               )}
             </div>
           )}

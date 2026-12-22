@@ -2,21 +2,19 @@ import { useState } from "react";
 import { Check, CalendarDays, RotateCcw, Home, Clipboard, Copy, UserPlus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { fmtTimeRange } from "./bookingFlowDates";
+import { fmtStartTime } from "./bookingFlowDates";
 import type { BookingResult } from "../../../api/bookingPublicApi";
 import BookingFlowReveal from "./BookingFlowReveal";
 
 interface BookingFlowSuccessProps {
   bookingResult: BookingResult;
-  // Thời lượng dịch vụ (phút) để tính giờ kết thúc thật cho Google Calendar
-  durationMinutes?: number;
   // Đưa luồng đặt lịch về bước 1; navigate("/booking") không remount vì đang ở đúng route này
   onRestart: () => void;
   // Đặt cùng khung giờ cho người thân: về bước xác nhận, chọn hồ sơ khác
   onBookForOther: () => void;
 }
 
-export default function BookingFlowSuccess({ bookingResult, durationMinutes, onRestart, onBookForOther }: BookingFlowSuccessProps) {
+export default function BookingFlowSuccess({ bookingResult, onRestart, onBookForOther }: BookingFlowSuccessProps) {
   const navigate = useNavigate();
   const [copied, setCopied] = useState(false);
 
@@ -50,7 +48,7 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
       toast.error("Không sao chép được, hãy ghi lại mã lịch hẹn");
     }
   };
-  const timeRange = fmtTimeRange(bookingResult.startTime, bookingResult.endTime, durationMinutes);
+  const timeLabel = fmtStartTime(bookingResult.startTime);
 
   const dateStr = new Date(bookingResult.workDate + "T00:00:00").toLocaleDateString("vi-VN", {
     weekday: "long",
@@ -59,17 +57,15 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
     year: "numeric",
   });
 
-  // Link thêm vào Google Calendar: giờ kết thúc khớp với giờ hiển thị (fmtTimeRange),
-  // tức giờ bắt đầu cộng thời lượng dịch vụ; thiếu thời lượng thì lấy giờ kết thúc của khung, cuối cùng mặc định 30 phút
-  const hasDuration = !!durationMinutes && durationMinutes > 0;
+  // Link thêm vào Google Calendar bắt buộc có giờ kết thúc: lấy giờ kết thúc của khung, thiếu thì cộng 30 phút
   const startDt = bookingResult.workDate.replace(/-/g, "") + "T" +
     bookingResult.startTime.replace(/:/g, "").slice(0, 6);
   const endDt = (() => {
-    if (!hasDuration && bookingResult.endTime) {
+    if (bookingResult.endTime) {
       return bookingResult.workDate.replace(/-/g, "") + "T" + bookingResult.endTime.replace(/:/g, "").slice(0, 4) + "00";
     }
     const [h, m] = bookingResult.startTime.split(":").map(Number);
-    const totalMin = Math.min(h * 60 + m + (hasDuration ? durationMinutes : 30), 23 * 60 + 59);
+    const totalMin = Math.min(h * 60 + m + 30, 23 * 60 + 59);
     const eh = Math.floor(totalMin / 60).toString().padStart(2, "0");
     const em = (totalMin % 60).toString().padStart(2, "0");
     return bookingResult.workDate.replace(/-/g, "") + "T" + eh + em + "00";
@@ -133,7 +129,7 @@ export default function BookingFlowSuccess({ bookingResult, durationMinutes, onR
             </div>
             <div className="flex justify-between">
               <span className="text-muted">Giờ</span>
-              <span className="font-medium text-brand tabular-nums">{timeRange}</span>
+              <span className="font-medium text-brand tabular-nums">{timeLabel}</span>
             </div>
             {bookingResult.roomName && (
               <div className="flex justify-between">

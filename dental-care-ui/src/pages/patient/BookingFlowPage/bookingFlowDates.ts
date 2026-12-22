@@ -55,12 +55,5 @@ export const monthGrid = (monthIso: string) => {
   return Array.from({ length: 42 }, (_, i) => addDays(start, i));
 };
 
-// "08:00 đến 08:25": giờ kết thúc theo thời lượng dịch vụ (thời gian khám thật, như canvas);
-// không có thời lượng thì dùng giờ kết thúc của khung
-export const fmtTimeRange = (start: string, end?: string | null, durationMinutes?: number) => {
-  const s = start.slice(0, 5);
-  if (!durationMinutes) return end ? `${s} đến ${end.slice(0, 5)}` : s;
-  const [h, m] = s.split(":").map(Number);
-  const total = h * 60 + m + durationMinutes;
-  return `${s} đến ${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
-};
+// Chỉ hiện giờ bắt đầu cho bệnh nhân: "08:00". Thời lượng dịch vụ không phải giờ kết thúc của khung
+export const fmtStartTime = (start: string) => start.slice(0, 5);
